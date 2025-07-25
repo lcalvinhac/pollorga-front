@@ -18,7 +18,7 @@ const DateSelect = ({ onChange, disabled, value }: DateSelectProps) => {
 
     useEffect(() => {
         setInternalDate(currentDate)
-    }, [value]);
+    }, [currentDate]);
 
     const days: string[] = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
     const currentYear = new Date().getFullYear();

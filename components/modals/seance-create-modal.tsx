@@ -24,8 +24,6 @@ interface SeanceModalProps {
   defaultTime?: string;
 }
 
-
-
 const SeanceModal = ({
   children,
   patientId,
@@ -34,42 +32,28 @@ const SeanceModal = ({
   defaultDate,
   defaultTime
 }: SeanceModalProps) => {
+
   const { isOpen, onClose, onOpen, seanceInfo, setSeanceInfo} = useSeanceModal();
 
-
-
-  // Initialize all values in useState
   const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId || "");
   const [date, setDate] = useState<string | undefined>(defaultDate);
   const [time, setTime] = useState<string | undefined>(defaultTime);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceCount, setRecurrenceCount] = useState(10);
   const [isTimeSlotAvailable, setIsTimeSlotAvailable] = useState<boolean>(true);
-  const [overlappingSeanceInfos, setOverlappingSeanceInfos] = useState<{ startTime: number; endTime: number; patientName: string }>({
-    startTime: 0,
-    endTime: 0,
-    patientName: ""
-  });
+  const [overlappingSeanceInfos, setOverlappingSeanceInfos] = useState<{ startTime: number; endTime: number; patientName: string }>({ startTime: 0, endTime: 0, patientName: "" });
 
   useEffect(() => {
-  if (defaultTime) {
-    setSeanceInfo("time", defaultTime);
-  }
-}, [defaultTime, setSeanceInfo]);
+    if (defaultTime) {
+      setSeanceInfo("time", defaultTime);
+    }
+  }, [defaultTime, setSeanceInfo]);
 
-useEffect(() => {
-  // Only check if both date and defaultTime are set
-  if (date && defaultTime && seanceInfo.duration) {
-    checkTimeSlotAvailability(date, defaultTime);
-  }
-}, [date, defaultTime, seanceInfo.duration]);
-
-  // Add this function after the other handler functions
   const checkTimeSlotAvailability = async (dateToCheck: string, timeToCheck: string) => {
     if (!dateToCheck || !timeToCheck || !seanceInfo.duration) {
       setIsTimeSlotAvailable(true);
-      return;
-    }
+        return;
+      }
 
     try {
       const hasConflict = await checkTimeSlot.mutate({
@@ -90,6 +74,15 @@ useEffect(() => {
       setIsTimeSlotAvailable(false);
     }
   };
+
+  useEffect(() => {
+
+    if (date && defaultTime && seanceInfo.duration) {
+      checkTimeSlotAvailability(date, defaultTime);
+    }
+
+  }, [date, defaultTime, seanceInfo.duration, checkTimeSlotAvailability]);
+
 
   // Keep only the duration sync effect
   useEffect(() => {

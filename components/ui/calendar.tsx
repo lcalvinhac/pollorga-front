@@ -63,7 +63,7 @@ function Calendar({
         ...classNames,
       }}
       formatters={{
-        formatCaption: (month: Date, options) => {
+        formatCaption: (month: Date) => {
           const formatted = format(month, "LLLL yyyy", { locale: fr });
           return formatted.charAt(0).toUpperCase() + formatted.slice(1);
         }

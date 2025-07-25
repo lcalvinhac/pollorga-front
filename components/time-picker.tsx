@@ -21,12 +21,6 @@ const TimePicker = ({
     onChange
 }: TimePickerProps) => {
 
-    const currentTime = value ? value : "";
-    const [internalTime, setInternalTime] = useState(currentTime);
-
-    useEffect(() => {
-        setInternalTime(currentTime)
-    }, [value])
     const [isOpen, setIsOpen] = useState(false);
 
     // Parallax effect
