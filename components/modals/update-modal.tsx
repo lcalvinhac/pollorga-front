@@ -52,7 +52,7 @@ export const UpdateModal = ({
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
-            <TimePicker selectedTime={time} onTimeChange={setTime} />
+            <TimePicker value={time} onChange={setTime} />
 
           </div>
         </AlertDialogHeader>
