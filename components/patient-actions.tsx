@@ -83,6 +83,7 @@ export const PatientActions = ({
             sideOffset={sideOffset}
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Actif */}
             <DropdownMenuItem
               onClick={() => onUpdateStatus("active")}
               className="p-3 cursor-pointer hover:bg-none"
@@ -94,6 +95,8 @@ export const PatientActions = ({
                 </div>
               </div>
             </DropdownMenuItem>
+
+            {/* Terminé */}
             <DropdownMenuItem
               onClick={() => onUpdateStatus("completed")}
               className="p-3 cursor-pointer hover:bg-backgroundLight/10"
@@ -105,6 +108,8 @@ export const PatientActions = ({
                 </div>
               </div>
             </DropdownMenuItem>
+
+            {/* En cours */}
             <DropdownMenuItem
               onClick={() => onUpdateStatus("pending")}
               className="p-3 cursor-pointer"
