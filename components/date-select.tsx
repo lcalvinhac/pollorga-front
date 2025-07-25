@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
     Select,
     SelectContent,
@@ -13,7 +13,7 @@ interface DateSelectProps {
 }
 
 const DateSelect = ({ onChange, disabled, value }: DateSelectProps) => {
-    const currentDate = value ? new Date(value) : new Date();
+    const currentDate = useMemo(() => value ? new Date(value) : new Date(), [value]);
     const [internalDate, setInternalDate] = useState(currentDate);
 
     useEffect(() => {

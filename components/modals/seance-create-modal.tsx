@@ -1,7 +1,7 @@
 ﻿import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
 import { useSeanceModal } from "@/store/use-seance-modal";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
@@ -49,7 +49,8 @@ const SeanceModal = ({
     }
   }, [defaultTime, setSeanceInfo]);
 
-  const checkTimeSlotAvailability = async (dateToCheck: string, timeToCheck: string) => {
+  const checkTimeSlot = useApiMutation(api.seance.check_time_slot);
+  const checkTimeSlotAvailability = useCallback(async (dateToCheck: string, timeToCheck: string) => {
     if (!dateToCheck || !timeToCheck || !seanceInfo.duration) {
       setIsTimeSlotAvailable(true);
         return;
@@ -73,7 +74,7 @@ const SeanceModal = ({
       console.error('Error checking time slot:', error);
       setIsTimeSlotAvailable(false);
     }
-  };
+  }, [checkTimeSlot, seanceInfo.duration]);
 
   useEffect(() => {
 
@@ -93,7 +94,6 @@ const SeanceModal = ({
 
   const addSeance = useApiMutation(api.seance.create)
   const patients = useQuery(api.patients.get_all)
-  const checkTimeSlot = useApiMutation(api.seance.check_time_slot);
 
 
 
