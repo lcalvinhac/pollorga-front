@@ -51,7 +51,7 @@ export const SplitSeanceModal = ({
           </div>
           <div className="space-y-2">
             <Label>Nouvelle heure</Label>
-            <TimePicker selectedTime={time} onTimeChange={setTime} />
+            <TimePicker value={time} onChange={setTime} />
           </div>
           <div className="space-y-2">
             <Label>Durée à reporter</Label>
