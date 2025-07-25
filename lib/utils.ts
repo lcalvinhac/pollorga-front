@@ -1,0 +1,55 @@
+import { clsx, type ClassValue } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+};
+
+export function formatDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+};
+
+export function formatDateToFrLocale(dateStr: string): string {
+    const date = new Date(dateStr);
+    const formattedDate = Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
+
+    return formattedDate.replace(/^\d{2} (\w)/, (match, p1) => match.replace(p1, p1.toUpperCase()));
+};
+
+export function timeToMinutes(time: string): number {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+};
+
+export function minutesToTime(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    const paddedHours = String(hours).padStart(2, '0');
+    const paddedMinutes = String(mins).padStart(2, '0');
+    return `${paddedHours}:${paddedMinutes}`;
+};
+
+export function durationToMinutes(duration: string): number {
+    return parseInt(duration) || 0;
+};
+
+export function calculateAge(dateOfBirth: string): number {
+    const dob = new Date(dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const monthDifference = today.getMonth() - dob.getMonth();
+
+    if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < dob.getDate())) {
+        age--;
+    }
+
+    return age;
+}
+
+export function capitalize(value: string) {
+    return value.charAt(0).toUpperCase() + value.slice(1);
+}

@@ -1,0 +1,184 @@
+"use client"
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu"
+import { Pencil, HandCoins, ClockFading, CalendarX2, Shuffle, Info } from "lucide-react";
+import { toast } from "sonner";
+import { useApiMutation } from "@/hooks/use-api-mutation";
+import { api } from "@/convex/_generated/api";
+import { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
+import { ConfirmModal } from "@/components/modals/confirm-modal";
+import { UpdateModal } from "@/components/modals/update-modal";
+import { SplitSeanceModal } from "@/components/modals/split-seance-modal";
+import { useState } from "react";
+import { NoteModal } from "@/components/modals/note-modal";
+import { useQuery } from "convex/react";
+import { Id } from "@/convex/_generated/dataModel";
+import { useRouter } from "next/navigation";
+
+interface SeanceActionsProps {
+  children: React.ReactNode;
+  side?: DropdownMenuContentProps["side"];
+  sideOffset?: DropdownMenuContentProps["sideOffset"];
+  id: Id<"seances">;
+  date: string;
+  time: string;
+  duration: string;
+  patientId: string;
+}
+
+export const SeanceActions = ({
+  children,
+  side,
+  sideOffset,
+  id,
+  date,
+  time,
+  duration,
+  patientId,
+}: SeanceActionsProps) => {
+  const removeSeance = useApiMutation(api.seance.remove);
+  const updateSeance = useApiMutation(api.seance.update_date);
+  const splitSeance = useApiMutation(api.seance.split_seance);
+  const addNote = useApiMutation(api.notes.add);
+  const updateNote = useApiMutation(api.notes.update);
+  const removeNote = useApiMutation(api.notes.remove);
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const router = useRouter();
+
+  const existingNote = useQuery(api.notes.get_seance_note, { seanceId: id });
+
+  const onNoteSubmit = (text: string) => {
+    if (existingNote) {
+      updateNote.mutate({ id: existingNote._id, text })
+        .then(() => {
+          toast.success("Note mise à jour !");
+          setIsNoteModalOpen(false);
+        })
+        .catch(() => toast.error("La note n'a pas pu être mise à jour..."));
+    } else {
+      addNote.mutate({ text, patientId, seanceId: id })
+        .then(() => {
+          toast.success("Note ajoutée !");
+          setIsNoteModalOpen(false);
+        })
+        .catch(() => toast.error("La note n'a pas pu être ajoutée..."));
+    }
+  };
+
+  const onDeleteNote = () => {
+    if (!existingNote) return;
+
+    removeNote.mutate({ id: existingNote._id })
+      .then(() => {
+        toast.success("Note supprimée !");
+        setIsNoteModalOpen(false);
+      })
+      .catch(() => toast.error("La note n'a pas pu être supprimée..."));
+  };
+
+  const onUpdate = (newDate: string, newTime: string) => {
+    updateSeance.mutate({ id, date: newDate, time: newTime })
+      .then(() => toast.success("Séance modifiée !"))
+      .catch(() => toast.error("La séance n'a pas pu être modifiée..."));
+  };
+
+  const onDelete = () => {
+    removeSeance.mutate({ id })
+    .then(() => toast.success("Séance supprimée !"))
+    .catch(() => toast.error("La séance n'a pas pu être supprimée..."))
+  }
+
+  const onSplitSeance = (newDate: string, newTime: string, newDuration: string) => {
+    splitSeance.mutate({
+      id,
+      newDate,
+      newTime,
+      newDuration,
+    })
+    .then(() => toast.success("Séance scindée avec succès !"))
+    .catch(() => toast.error("Erreur lors de la scission de la séance"));
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        {children}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side={side}
+        sideOffset={sideOffset}
+        className="w-60"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Informations du patient */}
+        <DropdownMenuItem onSelect={() => router.push(`/patients/${patientId}`)} className="p-3 cursor-pointer">
+          <Info className="h-4 w-4 mr-2"/>
+          Informations du patient
+        </DropdownMenuItem>
+
+        {/* Facturation */}
+        <DropdownMenuItem onSelect={() => router.push(`/facturation/${patientId}?date=${date}`)} className="p-3 cursor-pointer">
+          <HandCoins className="h-4 w-4 mr-2"/>
+          Facturation
+        </DropdownMenuItem>
+
+        {/* Ajouter / Modifier une note */}
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault();
+            setIsNoteModalOpen(true);
+          }}
+          className="p-3 cursor-pointer"
+        >
+          <Pencil className="h-4 w-4 mr-2"/>
+          {existingNote ? (
+            <span className="flex items-center gap-2">
+              Modifier la note
+            </span>
+          ) : (
+            "Ajouter une note"
+          )}
+        </DropdownMenuItem>
+
+        {/* Déplacer la séance */}
+        <UpdateModal header="Déplacer la séance" onConfirm={onUpdate} disabled={updateSeance.pending} currentDate={date} currentTime={time}>
+          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+            <Shuffle className="h-4 w-4 mr-2"/>
+            Déplacer la séance
+          </DropdownMenuItem>
+        </UpdateModal>
+
+        {/* Scinder la séance */}
+        <SplitSeanceModal header="Déplacer la séance écourtée" onConfirm={onSplitSeance} disabled={splitSeance.pending} originalDuration={duration}>
+          <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
+            <ClockFading className="h-4 w-4 mr-2"/>
+            Séance écourtée ?
+          </DropdownMenuItem>
+        </SplitSeanceModal>
+
+        {/* Supprimer la séance */}
+        <ConfirmModal header="Supprimer la séance" description="La séance sera définitivement supprimée. Continuer ?" onConfirm={onDelete} disabled={removeSeance.pending}>
+          <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-400">
+            <CalendarX2 className="h-4 w-4 mr-2"/>
+            Supprimer
+          </DropdownMenuItem>
+        </ConfirmModal>
+
+        <NoteModal
+          isOpen={isNoteModalOpen}
+          onClose={() => setIsNoteModalOpen(false)}
+          onSubmit={onNoteSubmit}
+          onDelete={existingNote ? onDeleteNote : undefined}
+          disabled={addNote.pending || updateNote.pending || removeNote.pending}
+          initialText={existingNote?.text}
+          mode={existingNote ? "edit" : "create"}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

@@ -1,0 +1,353 @@
+﻿import { useApiMutation } from "@/hooks/use-api-mutation";
+import { api } from "@/convex/_generated/api";
+import { useSeanceModal } from "@/store/use-seance-modal";
+import React, { useEffect, useState } from "react";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Label } from "../ui/label";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { toast } from "sonner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import TimePicker from "../time-picker";
+import { Checkbox } from "../ui/checkbox";
+import { addWeeks } from 'date-fns';
+import { useQuery } from "convex/react";
+import DateSelect from "../date-select";
+import { formatDate } from "@/lib/utils";
+
+interface SeanceModalProps {
+  children: React.ReactNode;
+  patientId?: string;
+  header: string;
+  description?: string;
+  defaultDate?: string;  // Changed from Date to string
+  defaultTime?: string;
+}
+
+
+
+const SeanceModal = ({
+  children,
+  patientId,
+  header,
+  description,
+  defaultDate,
+  defaultTime
+}: SeanceModalProps) => {
+  const { isOpen, onClose, onOpen, seanceInfo, setSeanceInfo} = useSeanceModal();
+
+
+
+  // Initialize all values in useState
+  const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId || "");
+  const [date, setDate] = useState<string | undefined>(defaultDate);
+  const [time, setTime] = useState<string | undefined>(defaultTime);
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurrenceCount, setRecurrenceCount] = useState(10);
+  const [isTimeSlotAvailable, setIsTimeSlotAvailable] = useState<boolean>(true);
+  const [overlappingSeanceInfos, setOverlappingSeanceInfos] = useState<{ startTime: number; endTime: number; patientName: string }>({
+    startTime: 0,
+    endTime: 0,
+    patientName: ""
+  });
+
+  useEffect(() => {
+  if (defaultTime) {
+    setSeanceInfo("time", defaultTime);
+  }
+}, [defaultTime, setSeanceInfo]);
+
+useEffect(() => {
+  // Only check if both date and defaultTime are set
+  if (date && defaultTime && seanceInfo.duration) {
+    checkTimeSlotAvailability(date, defaultTime);
+  }
+}, [date, defaultTime, seanceInfo.duration]);
+
+  // Add this function after the other handler functions
+  const checkTimeSlotAvailability = async (dateToCheck: string, timeToCheck: string) => {
+    if (!dateToCheck || !timeToCheck || !seanceInfo.duration) {
+      setIsTimeSlotAvailable(true);
+      return;
+    }
+
+    try {
+      const hasConflict = await checkTimeSlot.mutate({
+        date: dateToCheck,
+        time: timeToCheck,
+        duration: seanceInfo.duration,
+      });
+      setIsTimeSlotAvailable(!hasConflict.result);
+      if (hasConflict.result) {
+        setOverlappingSeanceInfos({
+          startTime: hasConflict.startTime,
+          endTime: hasConflict.endTime,
+          patientName: hasConflict.patientName
+        });
+      }
+    } catch (error) {
+      console.error('Error checking time slot:', error);
+      setIsTimeSlotAvailable(false);
+    }
+  };
+
+  // Keep only the duration sync effect
+  useEffect(() => {
+    if (seanceInfo.type === "Bilan" || seanceInfo.type === "Bilan d'évolution") {
+      setSeanceInfo("duration", "150");
+    }
+  }, [seanceInfo.type, setSeanceInfo]);
+
+  const addSeance = useApiMutation(api.seance.create)
+  const patients = useQuery(api.patients.get_all)
+  const checkTimeSlot = useApiMutation(api.seance.check_time_slot);
+
+
+
+  const handleDateChange = (date: Date | null) => {
+    if (date) {
+      const formattedDate = formatDate(date);
+      setDate(formattedDate);
+      setSeanceInfo("date", formattedDate);
+      if (time) {
+        checkTimeSlotAvailability(formattedDate, time);
+      }
+    } else {
+      setDate(undefined);
+      setSeanceInfo("date", "");
+      setIsTimeSlotAvailable(true);
+    }
+  }
+
+  const handleTypeChange = (type: string) => {
+    setSeanceInfo("type", type ? type : "");
+
+    if (type === "Bilan" || type === "Bilan d'évolution") {
+      setSeanceInfo("duration", "150");
+    } else {
+      setSeanceInfo("duration", "");
+    }
+  };
+
+  const handleDurationChange = (duration: string) => {
+    setSeanceInfo("duration", duration);
+  };
+
+  const handleTimeChange = (time: string) => {
+    if (time) {
+      setTime(time);
+      setSeanceInfo("time", time);
+      if (date) {
+        checkTimeSlotAvailability(date, time);
+      }
+    } else {
+      setTime(undefined);
+      setSeanceInfo("time", "");
+      setIsTimeSlotAvailable(true);
+    }
+  };
+
+  const generateRecurringDates = (startDateStr: string, frequency: 'weekly' | 'biweekly', count: number) => {
+    const dates = [];
+    const [year, month, day] = startDateStr.split('-').map(Number);
+    let currentDate = new Date(year, month - 1, day);  // month - 1 because JS months are 0-based
+
+    for (let i = 0; i < count; i++) {
+      dates.push(formatDate(currentDate));
+      currentDate = addWeeks(currentDate, frequency === 'weekly' ? 1 : 2);
+    }
+
+    return dates;
+  };
+
+  const handleRecurrenceFrequencyChange = (frequency: string) => {
+    setSeanceInfo("recurrenceFrequency", frequency as 'weekly' | 'biweekly');
+  };
+
+  const getSeancePayload = (date: string) => {
+    return {
+      patientId: selectedPatientId,
+      date,
+      time: seanceInfo.time,
+      duration: seanceInfo.duration,
+      type: seanceInfo.type
+    };
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!date || !selectedPatientId || !seanceInfo.duration) return;
+
+    try {
+      if (isRecurring && seanceInfo.recurrenceFrequency) {
+        const dates = generateRecurringDates(date, seanceInfo.recurrenceFrequency, recurrenceCount);
+
+        // Create multiple seances if no conflicts
+        for (const recurringDate of dates) {
+          await addSeance.mutate(getSeancePayload(recurringDate));
+        }
+        toast.success(`${dates.length} séances ajoutées!`);
+      } else {
+
+        // Create single seance if no conflict
+        await addSeance.mutate(getSeancePayload(date));
+        toast.success("Séance ajoutée!");
+      }
+      onClose();
+    } catch (error) {
+      console.error(error);
+      toast.error("Erreur lors de la création des séances");
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open: boolean) => (open ? onOpen(): onClose())}>
+      <DialogTrigger asChild>
+        {children}
+      </DialogTrigger>
+      <DialogContent>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <DialogHeader>
+            <DialogTitle>{header}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
+
+          {/* Patient Select */}
+          {!patientId && (
+            <div className="space-y-2">
+              <Label htmlFor="patient" className="text-xs font-normal">Patient</Label>
+              <Select onValueChange={setSelectedPatientId} value={selectedPatientId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Sélectionner un patient..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {patients?.map((patient) => (
+                    <SelectItem key={patient._id} value={patient._id}>
+                      {patient.firstName} {patient.lastName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* Seance Type Select */}
+          <div className="space-y-2">
+            <Label htmlFor="type" className="text-xs font-normal">Type de séance</Label>
+            <Select onValueChange={handleTypeChange} value={seanceInfo.type}>
+              <SelectTrigger>
+                <SelectValue placeholder="Sélectionner un type..."/>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Suivi">Séance de suivi</SelectItem>
+                <SelectItem value="Bilan">Bilan</SelectItem>
+                <SelectItem value="Bilan d'évolution">Bilan d&apos;évolution</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Seance Duration Select */}
+          <div className="space-y-2">
+            <Label htmlFor="type" className="text-xs font-normal">Durée de la séance</Label>
+            <Select
+              onValueChange={handleDurationChange}
+              value={seanceInfo.duration}
+              disabled={!seanceInfo.type || seanceInfo.type === "Bilan" || seanceInfo.type === "Bilan d'évolution"}
+            >
+              <SelectTrigger>
+                <SelectValue>
+                  {seanceInfo.type === "Bilan" || seanceInfo.type === "Bilan d'évolution"
+                      ? "2h30"
+                      : seanceInfo.duration || "Sélectionner une durée"
+                    }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {seanceInfo.type === "Suivi" ? (
+                  <>
+                    <SelectItem value="30">30min</SelectItem>
+                    <SelectItem value="45">45min</SelectItem>
+                  </>
+                ) : (
+                  <SelectItem value="150">2h30</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Seance Date & Time Select */}
+          <div className="grid grid-cols-2 gap-8">
+            <div className="space-y-2">
+              <Label htmlFor="date" className="text-xs font-normal">Date</Label>
+              <DateSelect
+                value={date}
+                onChange={handleDateChange}
+                disabled={false}
+                />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="time" className="text-xs font-normal">Heure</Label>
+              <TimePicker value={time} onChange={handleTimeChange} />
+            </div>
+
+          </div>
+
+          {/* Seance Recurrence Select */}
+          <div className="flex flex-col w-full gap-4 min-h-36 py-2">
+            <div className="flex gap-2">
+              <Checkbox
+                checked={isRecurring}
+                onCheckedChange={(checked: boolean) => {
+                  setIsRecurring(!!checked);
+                  setSeanceInfo("isRecurring", !!checked ? "true" : "false");
+                }}
+              />
+              <Label>Récurrence ?</Label>
+            </div>
+            {isRecurring && (
+              <div className="space-y-4">
+                <Select onValueChange={handleRecurrenceFrequencyChange}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sélectionner la fréquence..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="weekly">Hebdomadaire</SelectItem>
+                    <SelectItem value="biweekly">Bihebdomadaire</SelectItem>
+                  </SelectContent>
+                </Select>
+                <div className="flex items-center gap-2">
+                  <Label>Nombre de séances:</Label>
+                  <Input
+                    type="number"
+                    min={2}
+                    max={56}
+                    value={recurrenceCount}
+                    onChange={(e) => setRecurrenceCount(Number(e.target.value))}
+                    className="w-20"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+          {date && time && (
+            <div className="text-center text-accent/80">
+              {isTimeSlotAvailable ? null : <div>Le créneau sélectionné n&apos;est pas disponible<br /><span className="text-xs font-bold">[{overlappingSeanceInfos.startTime}-{overlappingSeanceInfos.endTime}] - {overlappingSeanceInfos.patientName}</span></div>}
+            </div>
+          )}
+
+          <DialogFooter>
+            <DialogClose asChild>
+                <Button variant={"link"}>Annuler</Button>
+            </DialogClose>
+            <Button disabled={addSeance.pending || !isTimeSlotAvailable} type="submit" className="w-32">
+                Enregistrer
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export default SeanceModal;

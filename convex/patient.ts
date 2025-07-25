@@ -1,0 +1,94 @@
+import { v } from "convex/values";
+import { mutation } from "./_generated/server";
+import { Triggers } from "convex-helpers/server/triggers";
+import { DataModel } from "./_generated/dataModel";
+import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
+
+const triggers = new Triggers<DataModel>();
+
+export const create = mutation({
+    args: {
+        firstName: v.string(),
+        lastName: v.string(),
+        email: v.string(),
+        DoB: v.string(),
+        directPayment: v.optional(v.boolean())
+    },
+    handler: async (ctx, args) => {
+        const identity = await ctx.auth.getUserIdentity();
+
+        if (!identity) {
+            throw new Error("Unauthorized!")
+        }
+
+        await ctx.db.insert("patients", {
+            firstName: args.firstName,
+            lastName: args.lastName,
+            email: args.email,
+            DoB: args.DoB,
+            status: "pending",
+            directPayment: args.directPayment || false,
+            userId: identity.subject
+        })
+    }
+});
+
+triggers.register("patients", async (ctx, change) => {
+    if (change.operation === "delete") {
+      for await (const seance of ctx.db.query("seances")
+        .filter((q) => q.eq(q.field("patientId"), change.id))) {
+        await ctx.db.delete(seance._id);
+      }
+    } else if (change.operation === "insert") {
+      // When a new patient is created, ensure status is pending
+      const patient = change.newDoc;
+      if (!patient.status) {
+        await ctx.db.patch(patient._id, { status: "pending" });
+      }
+    }
+  });
+
+export const customRemove = customMutation(mutation, customCtx(triggers.wrapDB))
+export const remove = customRemove({
+    args: {id: v.id("patients")},
+    handler: async (ctx, args) => {
+        const identity = await ctx.auth.getUserIdentity();
+
+        if (!identity) {
+            throw new Error("Unauthorized!")
+        }
+        await ctx.db.delete(args.id)
+    }
+})
+
+export const update = mutation({
+    args: {
+        id: v.id("patients"),
+        firstName: v.string(),
+        lastName: v.string(),
+        email: v.string(),
+        DoB: v.string(),
+        directPayment: v.boolean()
+    },
+    handler: async (ctx, args) => {
+        ctx.db.patch(args.id, {
+            firstName: args.firstName,
+            lastName: args.lastName,
+            email: args.email,
+            DoB: args.DoB,
+            directPayment: args.directPayment
+        })
+    }
+})
+
+export const updateStatus = mutation({
+    args: {
+        id: v.id("patients"),
+        status: v.string()
+    },
+    handler: async (ctx, args) => {
+        ctx.db.patch(args.id, {
+            status: args.status
+        })
+    }
+});

@@ -1,0 +1,50 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+import { Triggers } from "convex-helpers/server/triggers";
+import { DataModel } from "./_generated/dataModel";
+
+const triggers = new Triggers<DataModel>();
+
+triggers.register("patients", async (ctx, change) => {
+    if (change.operation === "delete") {
+      // Find all seances associated with the deleted patientId
+      for await (const seance of ctx.db.query("seances")
+          .filter(q => q.eq(q.field("patientId"), change.id))) {
+        // Delete each seance
+        await ctx.db.delete(seance._id);
+      }
+    }
+  });
+
+export default defineSchema({
+    seances: defineTable({
+        patientId: v.id("patients"),
+        userId: v.string(),
+        date: v.string(),
+        time: v.string(),
+        duration: v.string(),
+        type: v.string(),
+        isBilled: v.boolean(),
+        isPayed: v.boolean(),
+        isSplitted: v.boolean(),
+        parentSeanceId: v.optional(v.id("seances")),
+        childSeanceId: v.optional(v.id("seances")),
+    }).index("by_date", ["date"]),
+    patients: defineTable({
+        firstName: v.string(),
+        lastName: v.string(),
+        email: v.string(),
+        DoB: v.string(),
+        status: v.string(),
+        directPayment: v.boolean(),
+        userId: v.string(),
+    }),
+    notes: defineTable({
+      text: v.string(),
+      patientId: v.id("patients"),
+      seanceId: v.id("seances"),
+      userId: v.string(),
+    }),
+});
+

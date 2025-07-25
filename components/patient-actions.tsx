@@ -1,0 +1,137 @@
+﻿"use client"
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu"
+import { CalendarPlus, Dot, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { useApiMutation } from "@/hooks/use-api-mutation";
+import { api } from "@/convex/_generated/api";
+import { ConfirmModal } from "./modals/confirm-modal";
+import { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
+import SeanceModal from "./modals/seance-create-modal";
+import { useSeanceModal } from "@/store/use-seance-modal";
+import { Button } from "./ui/button";
+
+interface PatientActionsProps {
+  children: React.ReactNode;
+  side?: DropdownMenuContentProps["side"];
+  sideOffset?: DropdownMenuContentProps["sideOffset"]
+  id: string;
+}
+
+export const PatientActions = ({
+  children,
+  side,
+  sideOffset,
+  id,
+}: PatientActionsProps) => {
+
+  const removePatient = useApiMutation(api.patient.remove)
+  const updatePatientStatus = useApiMutation(api.patient.updateStatus)
+
+  const onUpdateStatus = (status: string) => {
+    updatePatientStatus.mutate({ id, status })
+      .then(() => toast.success("Statut du patient mis à jour !"))
+      .catch(() => toast.error("Impossible de  mettre à jour le statut du patient..."))
+  }
+
+  const { onOpen } = useSeanceModal();
+
+  const onDelete = () => {
+    removePatient.mutate({ id: id })
+      .then(() => toast.success("Patient supprimé!"))
+      .catch(() => toast.error("La suppression du patient a échoué..."))
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        {children}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side={side}
+        sideOffset={sideOffset}
+        className="w-60"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Seance Create Button */}
+        <SeanceModal
+          patientId={id}
+          header="Ajouter une séance ?"
+          description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
+        >
+          <Button onClick={() => onOpen()} variant={"ghost"} className="w-full flex justify-start font-normal">
+            <CalendarPlus className="h-4 w-4 mr-2" />
+            Ajouter une séance
+          </Button>
+        </SeanceModal>
+
+        {/* Status Dropdown Menu */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+              <DropdownMenuItem>
+                <Dot className="h-4 w-4 mr-2" />
+                Statut du suivi
+              </DropdownMenuItem>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="left"
+            sideOffset={sideOffset}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <DropdownMenuItem
+              onClick={() => onUpdateStatus("active")}
+              className="p-3 cursor-pointer hover:bg-none"
+            >
+              <div className="flex justify-center flex-1">
+                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[#3369DB] bg-[#EDF2FE] w-full" >
+                  <div className="h-[0.375rem] rounded-full aspect-square bg-[#3369DB]" />
+                  Actif
+                </div>
+              </div>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onUpdateStatus("completed")}
+              className="p-3 cursor-pointer hover:bg-backgroundLight/10"
+            >
+              <div className="flex justify-center flex-1">
+                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[#33DBA6] bg-[#E3FEF1] w-full" >
+                  <div className="h-[0.375rem] rounded-full aspect-square bg-[#33DBA6]" />
+                  Terminé
+                </div>
+              </div>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onUpdateStatus("pending")}
+              className="p-3 cursor-pointer"
+            >
+              <div className="flex justify-center flex-1">
+                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[#DBA633] bg-[#FEF6E3] w-full" >
+                  <div className="h-[0.375rem] rounded-full aspect-square bg-[#DBA633]" />
+                  En attente
+                </div>
+              </div>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Delete Button */}
+        <ConfirmModal
+          header="Supprimer le patient ?"
+          description="Cette action supprimera le patient et les séances associées définitivement. Êtes-vous sûr de continuer ?"
+          onConfirm={onDelete}
+          disabled={removePatient.pending}
+        >
+          <Button variant={"ghost"} className="w-full flex justify-start font-normal text-red-400">
+            <Trash2 className="h-4 w-4 mr-2" />
+            Supprimer
+          </Button>
+        </ConfirmModal>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
