@@ -81,6 +81,7 @@ const BillingPage = () => {
         try {
             // Create a temporary div to hold the invoice HTML
             const element = document.createElement('div');
+            element.style.display = "padding: 40px;";
             element.innerHTML = invoiceHTML;
 
             const opt = {
