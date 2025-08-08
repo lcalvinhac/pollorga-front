@@ -13,7 +13,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ChevronDown, Download, Send } from "lucide-react";
-import html2pdf from "html2pdf.js";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
@@ -74,29 +73,37 @@ const BillingPage = () => {
 
     const handleDownload = async () => {
         if (!invoiceHTML) {
-            toast.warning("Veuillez générer la facture pour pouvoir la télécharger!")
+            toast.warning("Veuillez générer la facture pour pouvoir la télécharger!");
             return;
         }
 
         try {
-            // Create a temporary div to hold the invoice HTML
-            const element = document.createElement('div');
-            element.style.display = "padding: 40px;";
-            element.innerHTML = invoiceHTML;
+            const response = await fetch("/api/generate-pdf", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    htmlContent: invoiceHTML,
+                    fileName: `${patient?.lastName}_${patient?.firstName}.pdf`,
+                }),
+            });
 
-            const opt = {
-                margin: 1,
-                filename: `${patient?.lastName}_${patient?.firstName}.pdf`,
-                image: { type: 'png', quality: 0.98 },
-                html2canvas: { scale: 2 },
-            };
+            if (!response.ok) {
+                throw new Error("Failed to generate PDF");
+            }
 
-            html2pdf().set(opt).from(element).save();
+            const { pdf } = await response.json();
+            const pdfBlob = new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: "application/pdf" });
+
+            // Create a link to download the PDF
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(pdfBlob);
+            link.download = `${patient?.lastName}_${patient?.firstName}.pdf`;
+            link.click();
         } catch (error) {
             console.error("Le téléchargement a échoué", error);
             toast.error("Le téléchargement a échoué");
         }
-    }
+    };
 
     const handleSendEmail = async () => {
         if (!invoiceHTML || !patient?.email) {
@@ -105,56 +112,58 @@ const BillingPage = () => {
         }
 
         try {
-            // Generate PDF
-            const element = document.createElement('div');
-            element.innerHTML = invoiceHTML;
+            const response = await fetch("/api/generate-pdf", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    htmlContent: invoiceHTML,
+                    fileName: `${patient?.lastName}_${patient?.firstName}.pdf`,
+                }),
+            });
 
-            // Generate PDF as Blob
-            const fileName = `${patient.lastName}_${patient.firstName}_${Date.now()}.pdf`;
-            const pdfBlob = await html2pdf().set({
-                margin: 1,
-                filename: fileName,
-                image: { type: 'jpeg', quality: 1 },
-                html2canvas: { scale: 2 },
-                jsPDF: { unit: 'cm', format: 'a4', orientation: 'portrait' }
-            }).from(element).outputPdf('blob');
+            if (!response.ok) {
+                throw new Error("Failed to generate PDF");
+            }
+
+            const { pdf } = await response.json();
+            const pdfBlob = new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: "application/pdf" });
 
             // Create FormData and append the file
             const formData = new FormData();
-            formData.append('file', pdfBlob, fileName);
-            formData.append('filename', fileName);
+            formData.append("file", pdfBlob, `${patient?.lastName}_${patient?.firstName}.pdf`);
+            formData.append("filename", `${patient?.lastName}_${patient?.firstName}.pdf`);
 
             // Upload to Vercel Blob through API route
-            const uploadResponse = await fetch('/api/upload', {
-                method: 'POST',
+            const uploadResponse = await fetch("/api/upload", {
+                method: "POST",
                 body: formData,
             });
 
             if (!uploadResponse.ok) {
-                throw new Error('Failed to upload file');
+                throw new Error("Failed to upload file");
             }
 
             const { url } = await uploadResponse.json();
 
-            const month = new Intl.DateTimeFormat('fr-FR', { month: 'long' })
+            const month = new Intl.DateTimeFormat("fr-FR", { month: "long" })
                 .format(new Date(selectedSeances[0].date))
                 .charAt(0).toUpperCase() +
-                new Intl.DateTimeFormat('fr-FR', { month: 'long' })
+                new Intl.DateTimeFormat("fr-FR", { month: "long" })
                 .format(new Date(selectedSeances[0].date))
                 .slice(1);
 
-            const response = await fetch('/api/send', {
+            const emailResponse = await fetch("/api/send", {
                 method: "POST",
                 body: JSON.stringify({
                     email: patient.email,
                     date: month,
                     message: document.querySelector("textarea")?.value,
-                    pdfUrl: url, // Send the URL instead of base64
+                    pdfUrl: url,
                 }),
             });
 
-            if (!response.ok) {
-                throw new Error(response.statusText);
+            if (!emailResponse.ok) {
+                throw new Error(emailResponse.statusText);
             }
 
             toast.success("Email envoyé avec succès!");
@@ -163,8 +172,6 @@ const BillingPage = () => {
                 seance.isBilled = true;
                 updateSeance.mutate({ id: seance.id, isBilled: true });
             });
-
-
         } catch (error) {
             console.error("Erreur lors de l'envoi:", error);
             toast.error("L'envoi de l'email a échoué");
