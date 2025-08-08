@@ -26,7 +26,6 @@ export async function POST(req: Request) {
         // Return the PDF as a base64 string
         return NextResponse.json({ pdf: Buffer.from(pdfBuffer).toString("base64") });
     } catch (error) {
-        console.error("Error generating PDF:", error);
-        return NextResponse.json({ error: "Failed to generate PDF" }, { status: 500 });
+        return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
     }
 }
