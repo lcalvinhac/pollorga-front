@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type * as puppeteerType from "puppeteer-core";
 
 export async function POST(req: NextRequest) {
     const { htmlContent, fileName } = await req.json();
@@ -11,8 +12,8 @@ export async function POST(req: NextRequest) {
     let page;
     // Ensure Puppeteer is installed and available
     try {
-        let puppeteer: any,
-        launchOptions: any = {
+        let puppeteer: typeof puppeteerType,
+        launchOptions: puppeteerType.LaunchOptions = {
             headless: true,
         };
 
@@ -25,12 +26,12 @@ export async function POST(req: NextRequest) {
                 executablePath: await chromium.executablePath(),
             };
         } else {
-            puppeteer = await import("puppeteer");
+            puppeteer = await import("puppeteer") as unknown as typeof import("puppeteer-core");
         }
         browser = await puppeteer.launch(launchOptions);
         page = await browser.newPage();
     } catch (error) {
-        return NextResponse.json({ error: "Failed to launch Puppeteer browser" }, { status: 500 });
+        return NextResponse.json({ error: error }, { status: 500 });
     }
 
     // Set the content of the page to the provided HTML and download as PDF
