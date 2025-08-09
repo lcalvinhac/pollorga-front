@@ -6,11 +6,11 @@ interface EmailTemplateProps {
   pdfUrl: string;
 }
 
-export default function EmailTemplate({ date, message, pdfUrl }: EmailTemplateProps) {
+export function EmailTemplate({ date, message, pdfUrl }: EmailTemplateProps) {
   return (
     <div>
       <h1>Votre facture pour {date}</h1>
-      {message && <p>{message}</p>}
+      <p>{message ?? ""}</p>
       <p>Vous pouvez télécharger votre facture en cliquant sur le lien suivant :</p>
       <p><a href={pdfUrl}>Télécharger la facture</a></p>
     </div>

@@ -1,5 +1,5 @@
 import { put } from '@vercel/blob';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
@@ -8,10 +8,7 @@ export async function POST(request: NextRequest) {
     const filename = formData.get('filename') as string;
 
     if (!file || !filename) {
-      return Response.json(
-        { error: 'File and filename are required' },
-        { status: 400 }
-      );
+      return NextResponse.json( { error: 'File and filename are required' }, { status: 400 });
     }
 
     const { url } = await put(filename, file, {
@@ -19,11 +16,9 @@ export async function POST(request: NextRequest) {
       token: process.env.BLOB_READ_WRITE_TOKEN
     });
 
-    return Response.json({ url });
+    return NextResponse.json({ url });
   } catch (error) {
-    return Response.json(
-      { error: error },
-      { status: 500 }
-    );
+    console.log("Error uploading file:", error);
+    return NextResponse.json({ error: error }, { status: 500 });
   }
 }
