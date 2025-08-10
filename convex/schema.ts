@@ -30,7 +30,9 @@ export default defineSchema({
         isSplitted: v.boolean(),
         parentSeanceId: v.optional(v.id("seances")),
         childSeanceId: v.optional(v.id("seances")),
-    }).index("by_date", ["date"]),
+    })
+    .index("by_date", ["date"])
+    .index("by_patient_by_date", ["patientId", "date"]),
     patients: defineTable({
         firstName: v.string(),
         lastName: v.string(),

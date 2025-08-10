@@ -4,6 +4,7 @@ import { Triggers } from "convex-helpers/server/triggers";
 import { DataModel, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
 import { minutesToTime, timeToMinutes } from "@/lib/utils";
+import { CarTaxiFront } from "lucide-react";
 
 const triggers = new Triggers<DataModel>();
 
@@ -84,6 +85,8 @@ export const create = customCreate({
             if (existingSeance) {
                 throw new Error("Time slot already booked");
             }
+            const patient = await ctx.db.get(args.patientId);
+            if (!patient) throw new Error("Patient not found");
 
             const seance = await ctx.db.insert("seances", {
                 patientId: args.patientId,
@@ -92,11 +95,10 @@ export const create = customCreate({
                 duration: args.duration,
                 type: args.type,
                 isBilled: false,
-                isPayed: false,
+                isPayed: patient.directPayment,
                 isSplitted: false,
                 userId: identity.subject
             })
-
 
             return seance
 
@@ -117,6 +119,46 @@ export const remove = customRemove({
             throw new Error("Unauthorized!")
         }
         await ctx.db.delete(args.id)
+    }
+})
+
+export const update_billing_status = mutation({
+    args: {
+        patientId: v.id("patients"),
+        month: v.number(),
+        year: v.number(),
+        isPayed: v.boolean(),
+    },
+    handler: async (ctx, args) => {
+        const startOfMonth = `${args.year}-${String(args.month).padStart(2, "0")}-01`;
+        const lastDayOfMonth = new Date(args.year, args.month, 0).getDate(); // Get last day of month
+        const endOfMonth = `${args.year}-${String(args.month).padStart(2, "0")}-${String(lastDayOfMonth).padStart(2, "0")}`;
+
+        const seances = await ctx.db
+            .query("seances")
+            .withIndex("by_patient_by_date")
+            .filter((q) =>
+                q.and(
+                    q.eq(q.field("patientId"), args.patientId),
+                    q.gte(q.field("date"), startOfMonth),
+                    q.lte(q.field("date"), endOfMonth),
+                )
+            )
+            .collect();
+
+
+        const updatePromises = seances.map(seance =>
+            ctx.db.patch(seance._id, {
+                isPayed: args.isPayed,
+            })
+        )
+        await Promise.all(updatePromises);
+
+        return {
+            success: true,
+            updatedCount: seances.length,
+            message: `${seances.length} séances on été mise à jour pour le patient ${args.patientId}`
+        }
     }
 })
 

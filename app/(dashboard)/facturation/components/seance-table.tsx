@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import MonthNavigator from "./month-navigator";
 
 export interface Seance {
     id: string;
@@ -60,9 +60,13 @@ const SeanceTable = ({
     setSelectedSeances,
     initialDate
 }: SeanceTableProps) => {
-    const [currentDate, setCurrentDate] = useState(() =>
-        initialDate ? new Date(initialDate) : new Date()
-    );
+    const [currentDate, setCurrentDate] = useState(() => {
+        const date = initialDate ? new Date(initialDate) : new Date();
+        return {
+            month: date.getMonth() + 1,
+            year: date.getFullYear()
+        };
+    });
 
     useEffect(() => {
         setSelectedSeances([]);
@@ -70,21 +74,11 @@ const SeanceTable = ({
 
     const seancesData = useQuery(api.seance.monthly_seance_by_patient_id, {
         id: patientId as Id<"patients">,
-        month: currentDate.getMonth() + 1,
-        year: currentDate.getFullYear()
+        month: currentDate.month,
+        year: currentDate.year
     });
 
-    const nextMonth = () => {
-        setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1));
-    };
 
-    const previousMonth = () => {
-        setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1));
-    };
-
-    const goToCurrentMonth = () => {
-        setCurrentDate(new Date());
-    };
 
     const aggregatedSeances = useMemo(() => {
         if (!seancesData) return [];
@@ -128,21 +122,23 @@ const SeanceTable = ({
         );
     };
 
+    const now = new Date();
+    const isCurrentMonth = currentDate.month === now.getMonth() + 1 && currentDate.year === now.getFullYear();
+
+    const goToCurrentMonth = () => {
+        const now = new Date();
+        setCurrentDate({
+            month: now.getMonth() + 1,
+            year: now.getFullYear()
+        })
+    }
+
+
     return (
         <div className="flex flex-col h-full">
-            <div className="flex items-center mb-4 gap-4">
-                <Button variant="link" className="text-sm w-[120px]" onClick={previousMonth}>
-                    <ChevronLeft size={14}/>
-                    Précédent
-                </Button>
-                <h2 className="text-lg text-center font-semibold min-w-40">
-                    {currentDate.toLocaleString('fr-FR', { month: 'long', year: 'numeric' })}
-                </h2>
-                <Button variant="link" className="w-[120px]" onClick={nextMonth}>
-                    Suivant
-                    <ChevronRight size={14} />
-                </Button>
-                {currentDate.getMonth() !== new Date().getMonth() && (
+            <div className="flex items-center mb-4 justify-between w-full">
+                <MonthNavigator currentDate={currentDate} onChange={setCurrentDate} />
+                {!isCurrentMonth && (
                     <Button variant="default" onClick={goToCurrentMonth} className="w-[120px]">
                         Mois actuel
                     </Button>

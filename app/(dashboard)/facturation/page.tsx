@@ -1,17 +1,19 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PersonStandingIcon, TrendingUp } from "lucide-react";
+import { PersonStandingIcon } from "lucide-react";
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Label, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts";
 import MonthNavigator from "./components/month-navigator";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
+import { Id } from "@/convex/_generated/dataModel";
 
 const chartConfig = {
   billedSeances: {
@@ -23,7 +25,7 @@ const chartConfig = {
     color: "hsl(var(--chart-1))",
   },
   unbilledSeances: {
-    label: "unbilledSeances",
+    label: "Séances non facturées",
     color: "lightgrey",
   },
 } satisfies ChartConfig
@@ -45,6 +47,8 @@ export default function BillingPage() {
     year: date.year
   });
 
+  const updateBillingStatus = useMutation(api.seance.update_billing_status);
+
   const stats = monthlySeances?.reduce(
     (acc, billing) => {
       acc.total += billing.sessionCount;
@@ -55,14 +59,39 @@ export default function BillingPage() {
     { total: 0, billed: 0, paid: 0 }
   ) ?? { total: 0, billed: 0, paid: 0 };
 
-  const billingProgress = ((stats.billed / stats.total) * 100).toFixed(1);
-  const paymentProgress = ((stats.paid / stats.billed) * 100).toFixed(1);
+  const monthTotal = monthlySeances?.reduce((total, billing) => {
+    if (billing.directPayment) {
+      return total + billing.total;
+    }
+    const paidRatio = billing.sessionCount > 0 ? billing.paidCount / billing.sessionCount : 0;
+    return total + (billing.total * paidRatio)
+  }, 0) ?? 0;
+
+  const billingProgress = stats.total > 0 ? ((stats.billed / stats.total) * 100).toFixed(1) : "0.0";
+  const paymentProgress = stats.billed > 0 ?((stats.paid / stats.billed) * 100).toFixed(1) : "0.0";
   const chartData = [{ unbilledSeances: stats.total - (stats.billed + stats.paid), billedSeances: stats.billed, payedSeances: stats.paid }]
 
+  const setBillingState = async (patientId: string, currentPaymentStatus: boolean, patientName: string) => {
+    try {
+      await updateBillingStatus({
+        patientId: patientId as Id<"patients">,
+        month: date.month,
+        year: date.year,
+        isPayed: currentPaymentStatus
+      });
+
+      toast.success("Statut de facturation mis à jour pour " + patientName);
+
+    } catch (error) {
+      console.error("Impossible de mettre à jour le statut de facturation", error);
+      toast.error(`Impossible de mettre à jour le statut de facturation pour ${patientName}`);
+    }
+  }
+
   return (
-    <div className="p-6">
+    <div className="flex flex-col p-6 gap-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold mb-6">Résumé de la facturation</h1>
+        <h1 className="text-2xl font-bold">Résumé de la facturation</h1>
         <MonthNavigator
           currentDate={date}
           onChange={(newDate) => setDate(newDate)}
@@ -110,15 +139,15 @@ export default function BillingPage() {
         </Card>
 
         {/* Diagramme état de facturation */}
-        <div className="col-span-1">
+        <div className="">
         <Card className="flex flex-col">
           <CardHeader className="items-center pb-0">
             <CardTitle>Etat de la facturation</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-1 items-center pb-0">
+          <CardContent className="flex flex-1 items-center">
             <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full max-w-[250px]">
-              <RadialBarChart data={chartData} startAngle={90} endAngle={-270} innerRadius={80} outerRadius={110}>
-                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+              <RadialBarChart data={chartData} startAngle={90} endAngle={-270} innerRadius={100} outerRadius={150}>
+                <ChartTooltip cursor={false} content={<ChartTooltipContent className="bg-white" />} />
                 <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
                   <Label
                     content={({ viewBox }) => {
@@ -131,6 +160,9 @@ export default function BillingPage() {
                             <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 4} className="fill-muted-foreground">
                               séances ce mois-ci
                             </tspan>
+                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 48} className="fill-muted-foreground text-2xl">
+                              {monthTotal.toFixed(0)}€
+                            </tspan>
                           </text>
                         )
                       }
@@ -141,32 +173,26 @@ export default function BillingPage() {
                   dataKey="payedSeances"
                   fill="var(--color-payedSeances)"
                   stackId="a"
-                  cornerRadius={5}
-                  className="stroke-transparent stroke-2"
+                  cornerRadius={99}
+                  className="stroke-transparent"
                 />
                 <RadialBar
                   dataKey="billedSeances"
                   fill="var(--color-billedSeances)"
                   stackId="a"
-                  cornerRadius={5}
-                  className="stroke-transparent stroke-2"
+                  cornerRadius={99}
+                  className="stroke-transparent"
                 />
                 <RadialBar
                   dataKey="unbilledSeances"
                   stackId="a"
-                  cornerRadius={5}
+                  cornerRadius={99}
                   fill="var(--color-unbilledSeances)"
-                  className="stroke-transparent stroke-2"
+                  className="stroke-transparent"
                 />
               </RadialBarChart>
             </ChartContainer>
           </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium leading-none">
-              Trending up by 5.2% this month <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="leading-none text-muted-foreground">Showing total visitors for the last 6 months</div>
-          </CardFooter>
         </Card>
 
         </div>
@@ -182,28 +208,32 @@ export default function BillingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {monthlySeances?.map((billing) => (
-                <TableRow key={billing.patientId} className="cursor-pointer">
-                  <TableCell className="flex gap-2 items-center" onClick={() => router.push(`/facturation/${billing.patientId}`)}>
-                    <div className="flex items-center gap-2 justify-start w-full">
-                      <PersonStandingIcon size={20}/>
-                      {billing.patientName}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {billing.sessionCount}
-                  </TableCell>
-                  <TableCell>
-                    <Switch />
-                  </TableCell>
-                  <TableCell>
-                    {billing.directPayment ? "Paiement direct" : "Facturation"}
-                  </TableCell>
-                  <TableCell>
-                    {billing.total}€
-                  </TableCell>
-                </TableRow>
-              ))}
+              {monthlySeances?.map((billing) => {
+                return (
+                  <TableRow key={billing.patientId} className="cursor-pointer">
+                    <TableCell onClick={() => router.push(`/facturation/${billing.patientId}`)}>
+                      <div className="flex gap-2 items-center">
+                        <PersonStandingIcon size={20}/>
+                        {billing.patientName}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {billing.sessionCount}
+                    </TableCell>
+                    <TableCell>
+                      {billing.directPayment ?
+                        "-" : <Switch onCheckedChange={(e) => setBillingState(billing.patientId, e.valueOf(), billing.patientName)}/>
+                      }
+                    </TableCell>
+                    <TableCell>
+                      {billing.directPayment ? "Paiement direct" : "Facturation"}
+                    </TableCell>
+                    <TableCell>
+                      {billing.total}€
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         </div>

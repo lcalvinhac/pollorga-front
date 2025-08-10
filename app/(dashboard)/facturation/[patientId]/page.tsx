@@ -17,6 +17,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { formatDateToFrLocale } from "@/lib/utils";
+import { LoadingSpinner } from "@/components/auth/loading";
 
 const BillingPage = () => {
     const router = useRouter();
@@ -31,6 +32,7 @@ const BillingPage = () => {
     const [isNewPatient, setIsNewPatient] = useState(false);
     const [invoiceHTML, setInvoiceHTML] = useState<string | null>(null);
     const [isSendEnabled, setIsSendEnabled] = useState<boolean>(false)
+    const [isSending, setIsSending] = useState<boolean>(false);
 
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
@@ -106,6 +108,7 @@ const BillingPage = () => {
     };
 
     const handleSendEmail = async () => {
+        setIsSending(true);
         if (!invoiceHTML || !patient?.email) {
             toast.warning("Veuillez générer la facture et vérifier l'email du patient");
             return;
@@ -167,6 +170,7 @@ const BillingPage = () => {
             }
 
             toast.success("Email envoyé avec succès!");
+            setIsSending(false);
             setIsSendEnabled(false);
             selectedSeances.forEach((seance) => {
                 seance.isBilled = true;
@@ -175,11 +179,15 @@ const BillingPage = () => {
         } catch (error) {
             console.error("Erreur lors de l'envoi:", error);
             toast.error("L'envoi de l'email a échoué");
+            setIsSending(false);
         }
     }
 
     return (
         <div className="flex h-full gap-8 p-6">
+            {isSending && (
+                <LoadingSpinner size={64} variant="fullscreen" text={"Envoi du mail en cours..."}/>
+            )}
             {/* Left Section - Séance Selection */}
             <div className="w-1/2 flex flex-col h-full gap-8 overflow-auto no-scrollbar">
 

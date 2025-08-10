@@ -20,6 +20,14 @@ export function formatDateToFrLocale(dateStr: string): string {
     return formattedDate.replace(/^\d{2} (\w)/, (match, p1) => match.replace(p1, p1.toUpperCase()));
 };
 
+export const nextMonth = (prev: Date) => {
+    return new Date(prev.getFullYear(), prev.getMonth() + 1);
+};
+
+export const previousMonth = (prev: Date) => {
+    return new Date(prev.getFullYear(), prev.getMonth() - 1);
+};
+
 export function timeToMinutes(time: string): number {
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;

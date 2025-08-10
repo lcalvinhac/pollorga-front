@@ -3,7 +3,7 @@
 import { ClerkProvider, useAuth } from "@clerk/nextjs"
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { AuthLoading, Authenticated, ConvexReactClient } from "convex/react";
-import { Loading } from "@/components/auth/loading";
+import { LoadingSpinner } from "@/components/auth/loading";
 
 interface ConvexClientProviderProps {
   children: React.ReactNode;
@@ -22,7 +22,7 @@ export const ConvexClientProvider = ({
           {children}
         </Authenticated>
         <AuthLoading>
-          <Loading />
+          <LoadingSpinner size={64} variant="fullscreen" text="Bienvenue sur Pollorga, ça arrive fort..."/>
         </AuthLoading>
       </ConvexProviderWithClerk>
     </ClerkProvider>
