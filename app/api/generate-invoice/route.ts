@@ -1,0 +1,310 @@
+import { NextRequest, NextResponse } from "next/server";
+
+interface Seance {
+  date: string;
+  type: string;
+  duration: number;
+}
+
+interface InvoiceData {
+  firstName: string;
+  lastName: string;
+  isNew: boolean;
+  seances: Seance[];
+}
+
+export async function POST(request: NextRequest) {
+    try {
+        const data: InvoiceData = await request.json();
+
+        if (!data.firstName || !data.lastName || !data.seances?.length) {
+            return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+        }
+
+        const html = generateInvoiceHtml(data);
+
+        return NextResponse.json({ html})
+    } catch (error) {
+        console.error("Impossible de générer la facture:", error);
+        return NextResponse.json({ error: "Impossible de générer la facture:" }, { status: 500 });
+    }
+}
+
+function generateInvoiceHtml(data: InvoiceData): string {
+    const { firstName, lastName, isNew, seances } = data;
+
+    const totalAmount = seances.reduce((sum, seance) => {
+        const rate = seance.duration === 45 ? 50 : 65;
+        return sum + rate;
+    }, 0);
+
+    const firstSeanceDate = new Date(seances[0].date);
+    const month = firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+
+    return `
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Facture - ${firstName} ${lastName}</title>
+      <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+
+        body {
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+          line-height: 1.6;
+          color: #333;
+          background: #fff;
+        }
+
+        .invoice-container {
+          max-width: 800px;
+          margin: 0 auto;
+          padding: 40px 20px;
+          background: white;
+        }
+
+        .invoice-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 40px;
+          border-bottom: 3px solid #667eea;
+          padding-bottom: 20px;
+        }
+
+        .practitioner-info h1 {
+          color: #667eea;
+          font-size: 28px;
+          font-weight: 600;
+          margin-bottom: 5px;
+        }
+
+        .practitioner-info p {
+          color: #666;
+          font-size: 14px;
+        }
+
+        .invoice-details {
+          text-align: right;
+        }
+
+        .invoice-details h2 {
+          color: #333;
+          font-size: 24px;
+          margin-bottom: 10px;
+        }
+
+        .invoice-details p {
+          color: #666;
+          font-size: 14px;
+        }
+
+        .patient-info {
+          background: #f8f9ff;
+          border: 1px solid #e3e8ff;
+          border-radius: 8px;
+          padding: 20px;
+          margin-bottom: 30px;
+        }
+
+        .patient-info h3 {
+          color: #4c51bf;
+          font-size: 18px;
+          margin-bottom: 10px;
+        }
+
+        .patient-info p {
+          color: #5a5a5a;
+          font-size: 16px;
+        }
+
+        .new-patient-badge {
+          display: inline-block;
+          background: #fef3c7;
+          color: #d97706;
+          padding: 4px 12px;
+          border-radius: 20px;
+          font-size: 12px;
+          font-weight: 600;
+          margin-left: 10px;
+          text-transform: uppercase;
+        }
+
+        .seances-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 30px;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+          border-radius: 8px;
+          overflow: hidden;
+        }
+
+        .seances-table th {
+          background: #667eea;
+          color: white;
+          padding: 15px;
+          text-align: left;
+          font-weight: 600;
+        }
+
+        .seances-table td {
+          padding: 15px;
+          border-bottom: 1px solid #e5e7eb;
+        }
+
+        .seances-table tr:nth-child(even) {
+          background: #f9fafb;
+        }
+
+        .seances-table tr:hover {
+          background: #f3f4f6;
+        }
+
+        .total-section {
+          background: #f0fdf4;
+          border: 1px solid #bbf7d0;
+          border-radius: 8px;
+          padding: 20px;
+          margin-bottom: 30px;
+        }
+
+        .total-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        }
+
+        .total-row:last-child {
+          margin-bottom: 0;
+          padding-top: 10px;
+          border-top: 2px solid #16a34a;
+          font-size: 18px;
+          font-weight: 600;
+          color: #16a34a;
+        }
+
+        .payment-info {
+          background: #fff7ed;
+          border: 1px solid #fed7aa;
+          border-radius: 8px;
+          padding: 20px;
+          margin-bottom: 20px;
+        }
+
+        .payment-info h4 {
+          color: #ea580c;
+          font-size: 16px;
+          margin-bottom: 10px;
+        }
+
+        .payment-info p {
+          color: #5a5a5a;
+          font-size: 14px;
+          margin-bottom: 5px;
+        }
+
+        .footer {
+          text-align: center;
+          color: #9ca3af;
+          font-size: 12px;
+          border-top: 1px solid #e5e7eb;
+          padding-top: 20px;
+        }
+
+        @media print {
+          body { background: white; }
+          .invoice-container { padding: 20px; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="invoice-container">
+        <!-- Header -->
+        <div class="invoice-header">
+          <div class="practitioner-info">
+            <h1>Louis Pollart</h1>
+            <p>Praticien en Thérapies Manuelles</p>
+            <p>📧 facturation@pollorga.org</p>
+          </div>
+          <div class="invoice-details">
+            <h2>FACTURE</h2>
+            <p>Date: ${new Date().toLocaleDateString('fr-FR')}</p>
+            <p>Période: ${month}</p>
+          </div>
+        </div>
+
+        <!-- Patient Info -->
+        <div class="patient-info">
+          <h3>
+            Patient: ${firstName} ${lastName}
+            ${isNew ? '<span class="new-patient-badge">Nouveau Patient</span>' : ''}
+          </h3>
+          <p>Facture pour les séances du mois de ${month}</p>
+        </div>
+
+        <!-- Seances Table -->
+        <table class="seances-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type de séance</th>
+              <th>Durée</th>
+              <th>Tarif</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${seances.map(seance => {
+              const rate = seance.duration === 45 ? 50 : 65;
+              return `
+                <tr>
+                  <td>${seance.date}</td>
+                  <td>${seance.type}</td>
+                  <td>${seance.duration} min</td>
+                  <td>${rate} €</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+
+        <!-- Total Section -->
+        <div class="total-section">
+          <div class="total-row">
+            <span>Nombre de séances:</span>
+            <span>${seances.length}</span>
+          </div>
+          <div class="total-row">
+            <span>Sous-total:</span>
+            <span>${totalAmount} €</span>
+          </div>
+          <div class="total-row">
+            <span><strong>TOTAL À PAYER:</strong></span>
+            <span><strong>${totalAmount} €</strong></span>
+          </div>
+        </div>
+
+        <!-- Payment Info -->
+        <div class="payment-info">
+          <h4>💳 Informations de paiement</h4>
+          <p><strong>Mode de paiement:</strong> Espèces / Chèque / Virement</p>
+          <p><strong>Échéance:</strong> Paiement à réception de facture</p>
+          <p><strong>Note:</strong> Cette facture peut être utilisée pour vos remboursements mutuelle/assurance.</p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+          <p>Merci pour votre confiance • Louis Pollart - Praticien en Thérapies Manuelles</p>
+          <p>Cette facture a été générée automatiquement le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
+        </div>
+      </div>
+    </body>
+    </html>
+    `
+}

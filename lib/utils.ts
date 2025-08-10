@@ -5,6 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 };
 
+export function formatMonth(date: string): string {
+    const month = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(new Date(date));
+    return month.slice(1);
+};
+
 export function formatDate(date: Date): string {
     const year = date.getFullYear();
     const month = (date.getMonth() + 1).toString().padStart(2, '0');

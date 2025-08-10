@@ -8,7 +8,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
-import axios from "axios";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -16,7 +15,7 @@ import { ChevronDown, Download, Send } from "lucide-react";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
-import { formatDateToFrLocale } from "@/lib/utils";
+import { formatDateToFrLocale, formatMonth } from "@/lib/utils";
 import { LoadingSpinner } from "@/components/auth/loading";
 
 const BillingPage = () => {
@@ -51,9 +50,9 @@ const BillingPage = () => {
         });
 
         const invoiceData = {
-            first_name: patient?.firstName,
-            last_name: patient?.lastName,
-            is_new: isNewPatient,
+            firstName: patient?.firstName,
+            lastName: patient?.lastName,
+            isNew: isNewPatient,
             seances: sortedSeances.map((seance) => ({
                 date: formatDateToFrLocale(seance.date),
                 type: seance.type,
@@ -62,11 +61,19 @@ const BillingPage = () => {
         }
 
         try {
-            const response = await axios.post(
-                "https://gipqr664qltvefiyhf6dxgjcbm0rgufh.lambda-url.eu-west-3.on.aws/generate",
-                invoiceData
-            );
-            setInvoiceHTML(response.data);
+            const response = await fetch("/api/generate-invoice", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(invoiceData)
+            });
+
+            if (!response.ok) {
+                throw new Error("Impossible de générer la facture");
+            }
+            const { html } = await response.json();
+            setInvoiceHTML(html);
         } catch (error) {
             console.error("Error generating invoice:", error);
             toast.error("Erreur lors de la génération de la facture");
@@ -109,13 +116,15 @@ const BillingPage = () => {
 
     const handleSendEmail = async () => {
         setIsSending(true);
+
         if (!invoiceHTML || !patient?.email) {
             toast.warning("Veuillez générer la facture et vérifier l'email du patient");
+            setIsSending(false);
             return;
         }
 
         try {
-            const response = await fetch("/api/generate-pdf", {
+            const generatePdf = await fetch("/api/generate-pdf", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -124,49 +133,32 @@ const BillingPage = () => {
                 }),
             });
 
-            if (!response.ok) {
-                throw new Error("Failed to generate PDF");
+            if (!generatePdf.ok) {
+                const error = await generatePdf.text();
+                throw new Error(`Impossible de générer le fichier PDF: ${error}`);
             }
+            const { pdf: pdfBase64 } = await generatePdf.json();
 
-            const { pdf } = await response.json();
-            const pdfBlob = new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: "application/pdf" });
-
-            // Create FormData and append the file
-            const formData = new FormData();
-            formData.append("file", pdfBlob, `${patient?.lastName}_${patient?.firstName}.pdf`);
-            formData.append("filename", `${patient?.lastName}_${patient?.firstName}.pdf`);
-
-            // Upload to Vercel Blob through API route
-            const uploadResponse = await fetch("/api/upload", {
-                method: "POST",
-                body: formData,
-            });
-
-            if (!uploadResponse.ok) {
-                throw new Error("Failed to upload file");
+            if (!pdfBase64) {
+                throw new Error("Le contenu du PDF est vide");
             }
-
-            const { url } = await uploadResponse.json();
-
-            const month = new Intl.DateTimeFormat("fr-FR", { month: "long" })
-                .format(new Date(selectedSeances[0].date))
-                .charAt(0).toUpperCase() +
-                new Intl.DateTimeFormat("fr-FR", { month: "long" })
-                .format(new Date(selectedSeances[0].date))
-                .slice(1);
 
             const emailResponse = await fetch("/api/send", {
                 method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
                 body: JSON.stringify({
                     email: patient.email,
-                    date: month,
-                    message: document.querySelector("textarea")?.value,
-                    pdfUrl: url,
+                    date: formatMonth(selectedSeances[0].date),
+                    message: document.querySelector("textarea")?.value || "",
+                    pdfContent: pdfBase64
                 }),
             });
 
             if (!emailResponse.ok) {
-                throw new Error(emailResponse.statusText);
+                const error = await emailResponse.json();
+                throw new Error(error.error || emailResponse.statusText);
             }
 
             toast.success("Email envoyé avec succès!");
@@ -178,7 +170,8 @@ const BillingPage = () => {
             });
         } catch (error) {
             console.error("Erreur lors de l'envoi:", error);
-            toast.error("L'envoi de l'email a échoué");
+            toast.error(`L'envoi de l'email a échoué`);
+        } finally {
             setIsSending(false);
         }
     }
