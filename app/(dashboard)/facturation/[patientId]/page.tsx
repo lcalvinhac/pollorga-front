@@ -54,7 +54,7 @@ const BillingPage = () => {
             lastName: patient?.lastName,
             isNew: isNewPatient,
             seances: sortedSeances.map((seance) => ({
-                date: formatDateToFrLocale(seance.date),
+                date: seance.date,
                 type: seance.type,
                 duration: parseInt(seance.duration)
             }))

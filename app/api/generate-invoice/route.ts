@@ -1,3 +1,4 @@
+import { capitalize } from "@/lib/utils";
 import { NextRequest, NextResponse } from "next/server";
 
 interface Seance {
@@ -39,7 +40,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
     }, 0);
 
     const firstSeanceDate = new Date(seances[0].date);
-    const month = firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    const month = capitalize(firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
 
     return `
 <!DOCTYPE html>
@@ -230,7 +231,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
         <div class="invoice-header">
           <div class="practitioner-info">
             <h1>Louis Pollart</h1>
-            <p>Praticien en Thérapies Manuelles</p>
+            <p>Psychomotricien</p>
             <p>📧 facturation@pollorga.org</p>
           </div>
           <div class="invoice-details">
@@ -246,7 +247,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
             Patient: ${firstName} ${lastName}
             ${isNew ? '<span class="new-patient-badge">Nouveau Patient</span>' : ''}
           </h3>
-          <p>Facture pour les séances du mois de ${month}</p>
+          <p>Facture pour les séances du mois de : ${month}</p>
         </div>
 
         <!-- Seances Table -->
@@ -300,8 +301,8 @@ function generateInvoiceHtml(data: InvoiceData): string {
 
         <!-- Footer -->
         <div class="footer">
-          <p>Merci pour votre confiance • Louis Pollart - Praticien en Thérapies Manuelles</p>
-          <p>Cette facture a été générée automatiquement le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
+          <p>Merci pour votre confiance • Louis Pollart - Psychomotricien</p>
+          <p>Cette facture a été générée le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
         </div>
       </div>
     </body>
