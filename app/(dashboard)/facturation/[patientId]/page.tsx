@@ -15,7 +15,7 @@ import { ChevronDown, Download, Send } from "lucide-react";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
-import { formatDateToFrLocale, formatMonth } from "@/lib/utils";
+import { formatMonth } from "@/lib/utils";
 import { LoadingSpinner } from "@/components/auth/loading";
 
 const BillingPage = () => {
