@@ -32,7 +32,7 @@ const TimePicker = ({
         <div className="flex flex-col items-center justify-center">
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <DialogTrigger asChild>
-                        <Button variant={"outline"} className="w-full bg-white font-normal justify-start">
+                        <Button variant={"outline"} className="w-full font-normal justify-start">
                             {value || (
                                 <div className="flex gap-2 items-center">
                                     <Clock size={18}/>

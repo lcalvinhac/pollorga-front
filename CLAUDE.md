@@ -1,0 +1,48 @@
+# pollorga-front
+
+Application de gestion de cabinet (patients, séances, agenda, facturation). UI en français.
+
+## Stack
+
+- Next.js 15 (App Router) + React 18 + TypeScript strict
+- Convex (base de données + fonctions serveur), authentification Clerk (`@clerk/nextjs`)
+- Tailwind CSS 3 + composants Radix/shadcn (`components/ui/`), `framer-motion`, `recharts`, `sonner`
+- Zustand pour l'état UI (`store/`)
+- Factures : génération PDF via `puppeteer-core` + `@sparticuz/chromium` (sur Vercel), envoi par email via Resend, stockage `@vercel/blob`
+- Alias d'import : `@/*` → racine du projet
+
+## Commandes
+
+```bash
+npm run dev     # next dev (http://localhost:3000)
+npm run build   # next build
+npm run start   # next start (après build)
+npm run lint    # next lint
+npx convex dev  # synchronise convex/ avec le déploiement de dev (à lancer en parallèle de npm run dev)
+tsc --noEmit    # vérification des erreurs de typage à chaque review
+```
+
+**Aucun test n'est configuré** (pas de runner ni de script `test`). Avant de conclure une modification, lancer `npm run lint` et `npm run build` (le build exécute aussi le typecheck). Ne pas inventer de commande de test.
+
+## Où se trouve la logique serveur
+
+- **`convex/`** : logique métier et accès aux données (queries/mutations). Fichiers : `patient.ts`, `patients.ts`, `seance.ts`, `notes.ts`, `invoice.ts`, `schema.ts`, `auth.config.js`. `convex/_generated/` est généré : ne pas l'éditer à la main.
+- **`app/api/`** : routes Next.js pour ce que Convex ne fait pas : `generate-pdf` (Puppeteer), `generate-invoice`, `send` (email Resend).
+- **`middleware.ts`** : middleware Clerk. Toute route est protégée sauf `/sign-in` et `/sign-up`.
+- Côté client : `providers/convex-client-provider.tsx`, `hooks/use-api-mutation.ts` (wrapper de `useMutation`).
+
+## Règles à ne pas enfreindre
+
+1. **Ne jamais exposer un secret côté client.** Seules les variables `NEXT_PUBLIC_*` (ex. `NEXT_PUBLIC_CONVEX_URL`) sont publiques. `RESEND_API_KEY` et toute autre clé ne s'utilisent que dans `app/api/` ou `convex/`, jamais dans un composant `"use client"`. Ne jamais préfixer un secret par `NEXT_PUBLIC_`.
+2. **Ne jamais committer `.env.local`** (ignoré par git) ni afficher/copier son contenu dans le code, les logs ou les messages de commit. Si une nouvelle variable est nécessaire, la documenter ici sans sa valeur.
+3. **Toute fonction Convex doit vérifier l'identité** (`ctx.auth.getUserIdentity()`) et filtrer par `userId` (`identity.subject`) : un utilisateur ne doit jamais lire ou modifier les données d'un autre. Ne pas faire confiance à un `userId` fourni par le client.
+4. **Les routes `app/api/` doivent vérifier l'authentification** (le middleware les protège, mais valider aussi les entrées) et ne rien logger de sensible. Données de santé : ne pas logger de contenu de patient, de notes ou de PDF (par ex. retirer le `console.log` du payload dans `app/api/send/route.ts`).
+5. **Ne pas modifier `convex/_generated/`**, ni le schéma (`convex/schema.ts`) sans penser à la migration des données existantes (voir `convex/migrateUserId.ts` comme exemple).
+6. **Puppeteer** : `puppeteer-core` et `@sparticuz/chromium` sont déclarés dans `serverExternalPackages` (`next.config.ts`) ; ne pas les importer côté client et conserver la branche `process.env.VERCEL`.
+
+## Conventions
+
+- Composants UI réutilisables dans `components/ui/` ; composants de page dans `app/(dashboard)/**/_components/` ; modales dans `components/modals/`.
+- Utiliser `cn()` de `lib/utils.ts` pour fusionner les classes Tailwind.
+- Textes d'interface en français ; garder le vocabulaire existant (séance, patient, facturation, agenda).
+- Les dates sont manipulées en `string` dans le schéma Convex (`date`, `time`) ; utiliser `date-fns` / `@js-temporal/polyfill` déjà présents plutôt qu'une nouvelle lib.

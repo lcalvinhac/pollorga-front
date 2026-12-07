@@ -62,7 +62,7 @@ export const NoteModal = ({
                 >
                   <Button
                     variant={"ghost"}
-                    className="text-sm justify-start font-normal p-3 cursor-pointer text-red-400"
+                    className="text-sm justify-start font-normal p-3 cursor-pointer text-destructive"
                   >
                     <Trash2 className="h-4 w-4"/>
                     Supprimer
@@ -75,7 +75,7 @@ export const NoteModal = ({
           placeholder="Écrivez votre note ici..."
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="min-h-[200px] bg-white"
+          className="min-h-[200px] bg-card"
         />
         <div className="flex justify-end gap-2">
           <Button variant="link" onClick={onClose}>

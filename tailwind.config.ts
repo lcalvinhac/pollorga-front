@@ -9,7 +9,13 @@ export default {
   ],
   theme: {
   	extend: {
+		fontFamily: {
+			sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+			mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
+		},
 		boxShadow: {
+			card: "0 1px 2px 0 rgba(29, 38, 51, 0.04), 0 1px 3px 0 rgba(29, 38, 51, 0.06)",
+			lift: "0 4px 12px -2px rgba(29, 38, 51, 0.10), 0 2px 4px -2px rgba(29, 38, 51, 0.06)",
 			inset: "inset -2px 2px 2px 0 rgba(186, 186, 186, 0.25), inset 2px -2px 2px 0 rgba(186, 186, 186, 0.25) ",
 			"right-md": "2px 0 2px 0 rgba(217, 217, 217, 0.5);",
 			"bottom-md": "0 2px 2px 0 rgba(217, 217, 217, 0.5);"
@@ -44,7 +50,20 @@ export default {
   			},
   			destructive: {
   				DEFAULT: 'hsl(var(--destructive))',
-  				foreground: 'hsl(var(--destructive-foreground))'
+  				foreground: 'hsl(var(--destructive-foreground))',
+  				soft: 'hsl(var(--destructive-soft))'
+  			},
+  			brand: {
+  				DEFAULT: 'hsl(var(--brand))',
+  				soft: 'hsl(var(--brand-soft))'
+  			},
+  			gold: {
+  				DEFAULT: 'hsl(var(--gold))',
+  				soft: 'hsl(var(--gold-soft))'
+  			},
+  			success: {
+  				DEFAULT: 'hsl(var(--success))',
+  				soft: 'hsl(var(--success-soft))'
   			},
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',

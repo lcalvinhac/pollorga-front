@@ -42,27 +42,31 @@ const PatientPage = () => {
     };
 
     if (!patient) {
-        return <div>Loading...</div>;
+        return (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                Chargement du patient…
+            </div>
+        );
     }
 
     return (
-        <div className="h-full flex gap-4">
+        <div className="grid h-full grid-cols-1 gap-6 overflow-y-auto p-8 lg:grid-cols-2">
             {/* Left Section */}
-            <div className="flex flex-col h-full w-1/2 p-12 gap-3 shadow-right-md border-r">
-                <div className="flex flex-col gap-2 items-start">
-                    <h2 className="font-medium text-2xl">
-                        {patient?.firstName} {patient?.lastName},
-                        <span className="text-muted-foreground ml-2">
+            <section className="flex flex-col gap-6 rounded-xl border bg-card p-8 shadow-card">
+                <div className="flex flex-col items-start gap-3">
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        {patient?.firstName} {patient?.lastName}
+                        <span className="ml-2 font-normal text-muted-foreground tabular">
                             {calculateAge(patient.DoB)} ans
                         </span>
-                    </h2>
+                    </h1>
                     <PatientStatus patientId={patient._id} status={patient.status as "active" | "completed" | "pending"} />
                 </div>
                 <PatientForm disabled={disabled}/>
                 <div>
                     {disabled ? (
                         <Button onClick={() => setDisabled(!disabled)}>
-                            <ClipboardPlus size={24} />
+                            <ClipboardPlus />
                             Modifier les informations personnelles
                         </Button>
                     ) : (
@@ -73,7 +77,7 @@ const PatientPage = () => {
                         </div>
                     )}
                 </div>
-            </div>
+            </section>
             {/* Right Section */}
             <PatientNotes patientId={patient?._id} />
         </div>

@@ -1,6 +1,11 @@
 import { v } from "convex/values";
 import { mutation } from "./_generated/server";
 
+/**
+ * @deprecated Non utilisé par l'application et barème « exemple » faux.
+ * Les prix réels sont dans lib/pricing.ts. À supprimer (puis relancer `npx convex dev`
+ * pour régénérer convex/_generated).
+ */
 export const generate = mutation({
   args: {
     seances: v.array(v.object({

@@ -1,4 +1,5 @@
 import { capitalize } from "@/lib/utils";
+import { getSeancePrice } from "@/lib/pricing";
 import { NextRequest, NextResponse } from "next/server";
 
 interface Seance {
@@ -22,6 +23,14 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
         }
 
+        const untariffed = data.seances.filter((seance) => getSeancePrice(seance.type, seance.duration, data.isNew) === null);
+        if (untariffed.length > 0) {
+            return NextResponse.json(
+                { error: `Aucun tarif pour : ${untariffed.map((s) => `${s.date} (${s.type}, ${s.duration} min)`).join(", ")}` },
+                { status: 422 },
+            );
+        }
+
         const html = generateInvoiceHtml(data);
 
         return NextResponse.json({ html})
@@ -34,10 +43,8 @@ export async function POST(request: NextRequest) {
 function generateInvoiceHtml(data: InvoiceData): string {
     const { firstName, lastName, isNew, seances } = data;
 
-    const totalAmount = seances.reduce((sum, seance) => {
-        const rate = seance.duration === 45 ? 50 : 65;
-        return sum + rate;
-    }, 0);
+    const rateOf = (seance: Seance) => getSeancePrice(seance.type, seance.duration, isNew);
+    const totalAmount = seances.reduce((sum, seance) => sum + (rateOf(seance) ?? 0), 0);
 
     const firstSeanceDate = new Date(seances[0].date);
     const month = capitalize(firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
@@ -262,13 +269,13 @@ function generateInvoiceHtml(data: InvoiceData): string {
           </thead>
           <tbody>
             ${seances.map(seance => {
-              const rate = seance.duration === 45 ? 50 : 65;
+              const rate = rateOf(seance);
               return `
                 <tr>
                   <td>${seance.date}</td>
                   <td>${seance.type}</td>
                   <td>${seance.duration} min</td>
-                  <td>${rate} €</td>
+                  <td>${rate === null ? "À définir" : `${rate} €`}</td>
                 </tr>
               `;
             }).join('')}

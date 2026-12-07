@@ -5,6 +5,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import MonthNavigator from "./month-navigator";
+import { cn } from "@/lib/utils";
 
 export interface Seance {
     id: string;
@@ -31,26 +32,30 @@ const SeanceRow = ({ seance, isSelected, onSelect }: {
     const seanceDate = new Date(seance.date);
 
     return (
-        <div
-            className={`
-                h-10 flex px-4 py-2 gap-2 rounded-lg cursor-pointer w-full hover:opacity-70 select-none
-                ${seance.type === "Bilan" ? "bg-secondary" : "bg-background"}
-                ${isSelected ? "border-2 border-red-400": ""}
-                ${seance.isBilled ? "opacity-50 hover:opacity-50" : ""}
-            `}
+        <button
+            type="button"
+            aria-pressed={isSelected}
+            className={cn(
+                "flex h-11 w-full shrink-0 select-none items-center gap-3 rounded-lg border bg-card px-4 text-left text-sm",
+                "transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-input",
+                isSelected && "border-brand bg-brand-soft hover:border-brand",
+                seance.isBilled && "text-muted-foreground"
+            )}
             onClick={onSelect}
         >
-            <div className="flex items-center justify-between w-full text-white">
-                <span className="font-black text-sm">{seance.type}</span>
-                <div className="flex gap-1 text-sm">
-                    <span className="font-sans font-inter">
-                        {seanceDate.toLocaleDateString()}
-                    </span>
-                    <span>-</span>
-                    <span className="font-light">{seance.time}</span>
-                </div>
-            </div>
-        </div>
+            <span className={cn(
+                "size-2 shrink-0 rounded-full",
+                seance.type === "Bilan" ? "bg-brand" : "bg-gold"
+            )} />
+            <span className="font-medium">{seance.type}</span>
+            {seance.isBilled && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Facturée</span>
+            )}
+            <span className="ml-auto flex gap-2 font-mono text-xs tabular">
+                <span>{seanceDate.toLocaleDateString("fr-FR")}</span>
+                <span className="text-muted-foreground">{seance.time}</span>
+            </span>
+        </button>
     );
 };
 
@@ -139,15 +144,15 @@ const SeanceTable = ({
             <div className="flex items-center mb-4 justify-between w-full">
                 <MonthNavigator currentDate={currentDate} onChange={setCurrentDate} />
                 {!isCurrentMonth && (
-                    <Button variant="default" onClick={goToCurrentMonth} className="w-[120px]">
+                    <Button variant="outline" onClick={goToCurrentMonth}>
                         Mois actuel
                     </Button>
                 )}
             </div>
-            <div className={`flex flex-col gap-3 ${aggregatedSeances.length > 5 ? 'h-full overflow-auto' : ''}`}>
+            <div className={cn("flex flex-col gap-2", aggregatedSeances.length > 5 && "h-full overflow-auto")}>
                 {!seancesData ? (
                     [...Array(5)].map((_, i) => (
-                        <Skeleton key={i} className="w-full" />
+                        <Skeleton key={i} className="h-11 w-full" />
                     ))
                 ) : (
                     <>
@@ -161,7 +166,7 @@ const SeanceTable = ({
                         ))}
                         {aggregatedSeances.length < 5 && (
                             [...Array(5 - aggregatedSeances.length)].map((_, i) => (
-                                <Skeleton key={i} className="w-full" />
+                                <Skeleton key={i} className="h-11 w-full" />
                             ))
                         )}
                     </>

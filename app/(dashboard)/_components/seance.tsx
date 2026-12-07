@@ -31,12 +31,13 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
         >
             <button
                 className={cn(
-                    "absolute left-0 right-0 mx-1 rounded-md px-2 py-1 text-left",
-                    "text-white text-xs font-medium",
-                    "overflow-hidden",
-                    "flex flex-col gap-1",
-                    "hover:opacity-90 cursor-pointer",
-                    `${seance.type === "Bilan" ? "bg-secondary" : "bg-background"}`,
+                    "absolute left-0 right-0 z-[1] mx-1 rounded-md border-l-[3px] px-2 py-1 text-left",
+                    "text-xs font-medium overflow-hidden",
+                    "flex flex-col gap-1 cursor-pointer",
+                    "transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-lift",
+                    seance.type === "Bilan"
+                        ? "border-l-brand bg-brand text-white"
+                        : "border-l-gold bg-primary text-primary-foreground",
                 )}
                 style={{
                     top: `${topInRems}rem`,
@@ -51,10 +52,10 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
                         <div>
                             {patient?.firstName} {patient?.lastName}
                         </div>
-                        <div className="font-bold">
-                            {seance.time} - {endTime}
+                        <div className="font-mono text-[11px] opacity-90">
+                            {seance.time}–{endTime}
                         </div>
-                        <div className="text-[10px] truncate">
+                        <div className="text-[10px] truncate opacity-80">
                             {seance.type}
                         </div>
                     </div>

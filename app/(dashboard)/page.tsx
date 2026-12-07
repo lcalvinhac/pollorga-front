@@ -1,77 +1,78 @@
 "use client"
 
-import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import React from "react";
+import Link from "next/link";
+import { capitalize } from "@/lib/utils";
+
+const sections = [
+  {
+    title: "Agenda",
+    text: "Consultez et organisez vos rendez-vous de la semaine.",
+    cta: "Ouvrir l'agenda",
+    href: "/agenda",
+    image: "/agenda.svg",
+  },
+  {
+    title: "Patients",
+    text: "Retrouvez chaque patient, son suivi et ses notes de séance.",
+    cta: "Voir la patientèle",
+    href: "/patients",
+    image: "/patients.svg",
+  },
+  {
+    title: "Facturation",
+    text: "Suivez les séances facturées, payées et celles qui restent à facturer.",
+    cta: "Voir la facturation",
+    href: "/facturation",
+    image: "/facturation.svg",
+  },
+];
 
 export default function DashboardPage() {
-
-  const router = useRouter();
+  const today = capitalize(
+    new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
+  );
 
   return (
-    <div className="flex flex-col justify-around h-full px-16 py-32">
-        <div className="text-center py-6">
-          <p className="font-black text-4xl">Bienvenue sur Pollorga!</p>
-        </div>
+    <div className="mx-auto flex h-full w-full max-w-6xl flex-col justify-center gap-10 px-8 py-12">
+      <header className="flex flex-col gap-2">
+        <p className="text-sm font-medium text-brand">{today}</p>
+        <h1 className="text-4xl font-semibold tracking-tight">Bienvenue sur Pollorga</h1>
+        <p className="max-w-xl text-muted-foreground">
+          L&apos;agenda, la patientèle et la facturation du cabinet, au même endroit.
+        </p>
+      </header>
 
-        <div className="flex gap-4 items-start">
-          {/* Agenda Card */}
-          <div className="flex flex-1 flex-col gap-4 p-4">
-            <h2 className="font-bold text-xl">Agenda</h2>
-            <Image
-              src={"/agenda.svg"}
-              alt="Agenda"
-              width={512}
-              height={288}
-              className="shadow-md rounded-lg border p-1"
-            />
-            <div className="flex flex-col h-[96px] justify-between">
-              <p>Consultez et organisez vos rendez-vous...</p>
-              <Button variant={"link"} onClick={() => router.push("/agenda")} className="flex items-center gap-2 justify-start pl-0">
-                Aller à l&apos;agenda
-                <ArrowRight size={16}/>
-              </Button>
+      <div className="grid gap-6 md:grid-cols-3">
+        {sections.map((section) => (
+          <Link
+            key={section.href}
+            href={section.href}
+            className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-card transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lift"
+          >
+            <div className="overflow-hidden border-b bg-muted">
+              <Image
+                src={section.image}
+                alt=""
+                width={512}
+                height={288}
+                className="aspect-[16/9] w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              />
             </div>
-          </div>
-          {/* Patients Card */}
-          <div className="flex flex-1 flex-col gap-4 p-4">
-            <h2 className="font-bold text-xl">Patients</h2>
-            <Image
-              src={"/patients.svg"}
-              alt="Patients"
-              width={512}
-              height={288}
-              className="shadow-md rounded-lg border p-1"
-            />
-            <div className="flex flex-col h-[96px] justify-between">
-              <p>Gérez simplement votre patientèle.</p>
-              <Button variant={"link"} onClick={() => router.push("/patients")} className="flex items-center gap-2 justify-start pl-0">
-                Aller à la patientèle
-                <ArrowRight size={16}/>
-              </Button>
+            <div className="flex flex-1 flex-col gap-2 p-5">
+              <h2 className="text-lg font-semibold">{section.title}</h2>
+              <p className="text-sm text-muted-foreground">{section.text}</p>
+              <span className="mt-auto flex items-center gap-1.5 pt-3 text-sm font-medium text-brand">
+                <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-200 group-hover:bg-[length:100%_1px]">
+                  {section.cta}
+                </span>
+                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </span>
             </div>
-          </div>
-          {/* Facturation Card */}
-          <div className="flex flex-1 flex-col gap-4 p-4">
-            <h2 className="font-bold text-xl">Facturation</h2>
-            <Image
-              src={"/facturation.svg"}
-              alt="Facturation"
-              width={512}
-              height={288}
-              className="shadow-md rounded-lg border p-1 hover:opacity-70"
-            />
-            <div className="flex flex-col h-[96px] justify-between">
-              <p>Suivez en direct l&apos;état de vos finances, et le statut de facturation de vos patients.</p>
-              <Button variant={"link"} onClick={() => router.push("/facturation")} className="flex items-center gap-2 justify-start pl-0">
-                Aller à la facturation
-                <ArrowRight size={16}/>
-              </Button>
-            </div>
-          </div>
-        </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

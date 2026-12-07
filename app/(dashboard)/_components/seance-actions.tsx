@@ -17,6 +17,7 @@ import { SplitSeanceModal } from "@/components/modals/split-seance-modal";
 import { useState } from "react";
 import { NoteModal } from "@/components/modals/note-modal";
 import { useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 
@@ -84,7 +85,7 @@ export const SeanceActions = ({
   const onUpdate = (newDate: string, newTime: string) => {
     updateSeance.mutate({ id, date: newDate, time: newTime })
       .then(() => toast.success("Séance modifiée !"))
-      .catch(() => toast.error("La séance n'a pas pu être modifiée..."));
+      .catch((error) => toast.error(error instanceof ConvexError ? String(error.data) : "La séance n'a pas pu être modifiée..."));
   };
 
   const onDelete = () => {
@@ -101,7 +102,7 @@ export const SeanceActions = ({
       newDuration,
     })
     .then(() => toast.success("Séance scindée avec succès !"))
-    .catch(() => toast.error("Erreur lors de la scission de la séance"));
+    .catch((error) => toast.error(error instanceof ConvexError ? String(error.data) : "Erreur lors de la scission de la séance"));
   };
 
   return (
@@ -163,7 +164,7 @@ export const SeanceActions = ({
 
         {/* Supprimer la séance */}
         <ConfirmModal header="Supprimer la séance" description="La séance sera définitivement supprimée. Continuer ?" onConfirm={onDelete} disabled={removeSeance.pending}>
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-400">
+          <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
             <CalendarX2 className="h-4 w-4 mr-2"/>
             Supprimer
           </DropdownMenuItem>

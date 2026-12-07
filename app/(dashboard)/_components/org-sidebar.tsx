@@ -1,18 +1,11 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import Image from "next/image";
-import { Poppins } from "next/font/google";
-import { cn } from "@/lib/utils";
 import UserMenu from "./user-menu";
 import { Calendar } from "@/components/ui/calendar";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-
-const font = Poppins({
-  subsets: ["latin"],
-  weight: ["600"],
-})
 
 const OrgSidebar = () => {
   const pathname = usePathname();
@@ -28,32 +21,24 @@ const OrgSidebar = () => {
   };
 
   return (
-    <div className="hidden lg:flex flex-col h-h-full justify-between bg-white shadow-right-md w-64">
-      <div className="flex flex-col gap-6 p-5 pl-6 h-full">
-        <Link href="/">
-          <div className="flex items-center gap-x-2">
-            <Image
-              src="/logo.svg"
-              alt="Logo"
-              width={60}
-              height={60}
-              />
-            <span className={cn("font-semibold text-2xl", font.className)}>Pollorga</span>
-          </div>
+    <aside className="hidden lg:flex flex-col h-full w-64 shrink-0 border-r border-border bg-card">
+      <div className="flex flex-col gap-8 px-4 py-5">
+        <Link href="/" className="flex items-center gap-3 rounded-md px-2 py-1 transition-opacity hover:opacity-80">
+          <Image src="/logo.svg" alt="" width={36} height={36} priority />
+          <span className="text-xl font-semibold tracking-tight">Pollorga</span>
         </Link>
-        <div className="space-y-1 w-full">
-          <UserMenu />
-        </div>
+        <UserMenu />
       </div>
       {pathname === "/agenda" && (
-        <Calendar
-          className="h-2/3"
-          mode="single"
-          selected={date}
-          onSelect={onSelect}
-        />
+        <div className="mt-auto border-t border-border px-2 py-4">
+          <Calendar
+            mode="single"
+            selected={date}
+            onSelect={onSelect}
+          />
+        </div>
       )}
-    </div>
+    </aside>
    );
 }
 

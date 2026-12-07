@@ -37,10 +37,16 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
     if (!notes) return null;
 
     return (
-        <div className="w-1/2 p-12 overflow-y-auto">
-            <div className="space-y-4">
+        <section className="flex min-h-0 flex-col gap-4">
+            <h2 className="text-lg font-semibold">Notes de séance</h2>
+            {notes.length === 0 && (
+                <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+                    Aucune note pour ce patient.
+                </p>
+            )}
+            <div className="space-y-3">
                 {notes.map((note) => (
-                    <div key={note._id} className="p-4 border rounded-lg bg-white">
+                    <article key={note._id} className="rounded-xl border bg-card p-5 shadow-card">
                         {editingNote === note._id ? (
                             <div className="flex flex-col gap-2">
                                 <Textarea
@@ -57,13 +63,14 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
                                 </div>
                             </div>
                         ) : (
-                            <div className="flex flex-col gap-4 items-start max-h-40 overflow-scroll">
-                                <div className="flex justify-between items-center w-full bg-white shadow-bottom-md sticky top-0">
-                                    <h2 className="font-bold">{seances?.find((seance) => seance._id === note.seanceId)?.date}</h2>
-                                    <div className="flex gap-2">
+                            <div className="flex max-h-48 flex-col items-start gap-3 overflow-y-auto">
+                                <div className="sticky top-0 flex w-full items-center justify-between bg-card">
+                                    <h3 className="text-sm font-semibold tabular">{seances?.find((seance) => seance._id === note.seanceId)?.date}</h3>
+                                    <div className="flex gap-1">
                                         <Button
                                             variant="ghost"
                                             size="icon"
+                                            aria-label="Modifier la note"
                                             onClick={() => {
                                                 setEditingNote(note._id);
                                                 setEditText(note.text);
@@ -74,19 +81,20 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
                                         <Button
                                             variant="ghost"
                                             size="icon"
+                                            aria-label="Supprimer la note"
                                             onClick={() => handleDeleteNote(note._id)}
                                             >
                                             <Trash2 size={16} />
                                         </Button>
                                     </div>
                                 </div>
-                                <p className="text-justify">{note.text}</p>
+                                <p className="text-sm leading-relaxed text-foreground/90">{note.text}</p>
                             </div>
                         )}
-                    </div>
+                    </article>
                 ))}
             </div>
-        </div>
+        </section>
     );
 };
 
