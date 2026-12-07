@@ -1,10 +1,10 @@
-import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { DatabaseReader, mutation, query } from "./_generated/server";
 import { Triggers } from "convex-helpers/server/triggers";
 import { DataModel, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
-import { minutesToTime, timeToMinutes } from "@/lib/utils";
-import { CarTaxiFront } from "lucide-react";
+import { durationToMinutes, endOfMonthString, minutesToTime, timeToMinutes } from "@/lib/utils";
+import { getSeancePrice } from "@/lib/pricing";
 
 const triggers = new Triggers<DataModel>();
 
@@ -12,25 +12,34 @@ export interface SeanceCount {
     [type: string]: number;
 }
 
-// Add these constants at the top of the file
-const PRICES = {
-  "Bilan": 160,
-  "Bilan d'évolution": 120,
-  "Suivi": {
-    "30": { true: 27, false: 26 },
-    "45": { true: 40, false: 37 }
-  },
-} as const;
+/** Séance du même praticien qui chevauche [time, time + duration[ le jour `date`, hors `excludeId`. */
+async function findOverlap(
+    db: DatabaseReader,
+    userId: string,
+    date: string,
+    time: string,
+    duration: string,
+    excludeId?: Id<"seances">,
+) {
+    const start = timeToMinutes(time);
+    const end = start + durationToMinutes(duration);
+    const sameDay = await db
+        .query("seances")
+        .withIndex("by_date", (q) => q.eq("date", date))
+        .filter((q) => q.eq(q.field("userId"), userId))
+        .collect();
 
-function calculateSeancePrice(type: string, duration: string, isNew: boolean): number {
-  if (type in PRICES) {
-    const priceType = type as keyof typeof PRICES;
-    if (typeof PRICES[priceType] === 'object') {
-      return (PRICES[priceType] as any)[duration][String(isNew)];
-    }
-    return PRICES[priceType] as number;
-  }
-  return 0;
+    return sameDay.find((seance) => {
+        if (excludeId && seance._id === excludeId) return false;
+        const existingStart = timeToMinutes(seance.time);
+        const existingEnd = existingStart + durationToMinutes(seance.duration);
+        return start < existingEnd && end > existingStart;
+    }) ?? null;
+}
+
+function slotLabel(seance: { time: string; duration: string }) {
+    const start = timeToMinutes(seance.time);
+    return `${minutesToTime(start)}-${minutesToTime(start + durationToMinutes(seance.duration))}`;
 }
 
 // Add trigger to update patient status when seances change
@@ -66,45 +75,31 @@ export const create = customCreate({
     },
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
-
         if (!identity) {
             throw new Error("Unauthorized!")
         }
 
-        try {
-            const existingSeance = await ctx.db
-                .query("seances")
-                .filter((q) =>
-                    q.and(
-                        q.eq(q.field("date"), args.date),
-                        q.eq(q.field("time"), args.time),
-                    )
-                )
-                .first();
-
-            if (existingSeance) {
-                throw new Error("Time slot already booked");
-            }
-            const patient = await ctx.db.get(args.patientId);
-            if (!patient) throw new Error("Patient not found");
-
-            const seance = await ctx.db.insert("seances", {
-                patientId: args.patientId,
-                date: args.date,
-                time: args.time,
-                duration: args.duration,
-                type: args.type,
-                isBilled: false,
-                isPayed: patient.directPayment,
-                isSplitted: false,
-                userId: identity.subject
-            })
-
-            return seance
-
-        } catch (error) {
-            console.log(error)
+        const patient = await ctx.db.get(args.patientId);
+        if (!patient || patient.userId !== identity.subject) {
+            throw new ConvexError("Patient introuvable");
         }
+
+        const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, args.duration);
+        if (overlap) {
+            throw new ConvexError(`Créneau déjà occupé le ${args.date} (${slotLabel(overlap)})`);
+        }
+
+        return await ctx.db.insert("seances", {
+            patientId: args.patientId,
+            date: args.date,
+            time: args.time,
+            duration: args.duration,
+            type: args.type,
+            isBilled: false,
+            isPayed: patient.directPayment,
+            isSplitted: false,
+            userId: identity.subject
+        });
     }
 });
 
@@ -131,8 +126,7 @@ export const update_billing_status = mutation({
     },
     handler: async (ctx, args) => {
         const startOfMonth = `${args.year}-${String(args.month).padStart(2, "0")}-01`;
-        const lastDayOfMonth = new Date(args.year, args.month, 0).getDate(); // Get last day of month
-        const endOfMonth = `${args.year}-${String(args.month).padStart(2, "0")}-${String(lastDayOfMonth).padStart(2, "0")}`;
+        const endOfMonth = endOfMonthString(args.year, args.month);
 
         const seances = await ctx.db
             .query("seances")
@@ -183,6 +177,26 @@ export const update_billing = mutation({
     }
 });
 
+/** Marque toutes les séances d'un coup (une seule transaction : tout ou rien). */
+export const mark_billed = mutation({
+    args: {
+        ids: v.array(v.id("seances")),
+    },
+    handler: async (ctx, args) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) throw new Error("Unauthorized!");
+
+        for (const id of args.ids) {
+            const seance = await ctx.db.get(id);
+            if (!seance || seance.userId !== identity.subject) {
+                throw new ConvexError("Séance introuvable");
+            }
+            await ctx.db.patch(id, { isBilled: true, isPayed: false });
+        }
+        return { updatedCount: args.ids.length };
+    }
+});
+
 export const update_date = mutation({
     args: {
         id: v.id("seances"),
@@ -191,34 +205,24 @@ export const update_date = mutation({
     },
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
-
         if (!identity) {
             throw new Error("Unauthorized!")
         }
 
-        try {
-            const isTimeSlotTaken = await ctx.db
-                .query("seances")
-                .filter((q) =>
-                    q.and(
-                        q.eq(q.field("date"), args.date),
-                        q.eq(q.field("time"), args.time),
-                        q.neq(q.field("_id"), args.id) // Exclude current seance
-                    )
-                )
-                .first();
-
-            if (isTimeSlotTaken) {
-                throw new Error("Time slot already booked");
-            }
-
-            await ctx.db.patch(args.id, {
-                date: args.date,
-                time: args.time,
-            });
-        } catch (error) {
-            console.log(error)
+        const seance = await ctx.db.get(args.id);
+        if (!seance || seance.userId !== identity.subject) {
+            throw new ConvexError("Séance introuvable");
         }
+
+        const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, seance.duration, args.id);
+        if (overlap) {
+            throw new ConvexError(`Créneau déjà occupé le ${args.date} (${slotLabel(overlap)})`);
+        }
+
+        await ctx.db.patch(args.id, {
+            date: args.date,
+            time: args.time,
+        });
     }
 });
 
@@ -310,9 +314,7 @@ export const monthly_seance_by_patient_id = query({
         const year = args.year ?? targetDate.getFullYear();
         const month = args.month ?? targetDate.getMonth() + 1;
         const startOfMonth = `${year}-${String(month).padStart(2, "0")}-01`;
-        const endOfMonth = new Date(year, month, 0)
-            .toISOString()
-            .split("T")[0];
+        const endOfMonth = endOfMonthString(year, month);
         const seances = await ctx.db
             .query("seances")
             .withIndex("by_date")
@@ -368,7 +370,13 @@ export const split_seance = mutation({
 
         try {
             const originalSeance = await ctx.db.get(args.id);
-            if (!originalSeance) throw new Error("Seance not found");
+            if (!originalSeance || originalSeance.userId !== identity.subject) {
+                throw new ConvexError("Séance introuvable");
+            }
+            const splitMinutes = durationToMinutes(args.newDuration);
+            if (splitMinutes <= 0 || splitMinutes >= durationToMinutes(originalSeance.duration)) {
+                throw new ConvexError("La durée à séparer doit être inférieure à la durée de la séance");
+            }
 
             // Create new seance for the remaining duration
             const newSeance = await ctx.db.insert("seances", {
@@ -408,31 +416,22 @@ export const check_time_slot = mutation({
         duration: v.string(),
     },
     handler: async (ctx, args) => {
-        const seances = await ctx.db
-            .query("seances")
-            .filter((q) => q.eq(q.field("date"), args.date))
-            .collect();
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) throw new Error("Unauthorized!");
 
-        const requestedStartTime = timeToMinutes(args.time);
-        const requestedEndTime = requestedStartTime + parseInt(args.duration);
-
-        for (const seance of seances) {
-            const existingStartTime = timeToMinutes(seance.time);
-            const existingEndTime = existingStartTime + parseInt(seance.duration);
-
-            if (!(requestedEndTime <= existingStartTime || requestedStartTime >= existingEndTime)) {
-                const patient = await ctx.db.get(seance.patientId);
-                return {
-                    result: true,
-                    startTime: minutesToTime(existingStartTime),
-                    endTime: minutesToTime(existingEndTime),
-                    patientName: `${patient?.firstName} ${patient?.lastName}`,
-                };
-            }
+        const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, args.duration);
+        if (!overlap) {
+            return { result: false };
         }
+
+        const patient = await ctx.db.get(overlap.patientId);
+        const start = timeToMinutes(overlap.time);
         return {
-            result: false,
-        }
+            result: true,
+            startTime: minutesToTime(start),
+            endTime: minutesToTime(start + durationToMinutes(overlap.duration)),
+            patientName: `${patient?.firstName} ${patient?.lastName}`,
+        };
     }
 });
 
@@ -449,9 +448,7 @@ export const get_monthly_billing = query({
     const month = args.month ?? today.getMonth() + 1;
 
     const startOfMonth = `${year}-${String(month).padStart(2, "0")}-01`;
-    const endOfMonth = new Date(year, month, 0)
-      .toISOString()
-      .split("T")[0];
+    const endOfMonth = endOfMonthString(year, month);
 
     const seances = await ctx.db
       .query("seances")
@@ -483,7 +480,7 @@ export const get_monthly_billing = query({
         if (!patient) return null;
 
         const total = sessions.reduce((sum, seance) =>
-          sum + calculateSeancePrice(seance.type, seance.duration, patient.status === "new"), 0
+          sum + (getSeancePrice(seance.type, seance.duration, patient.status === "new") ?? 0), 0
         );
 
         return {

@@ -57,19 +57,21 @@ const SeanceStatus = ({ patientId }: SeanceStatusProps) => {
     const status = calculateBillingStatus(seances || []);
 
     const colorStyles = {
-        blue: "text-[#3369DB] bg-[#EDF2FE]",
-        green: "text-[#33DBA6] bg-[#E3FEF1]",
-        orange: "text-[#FFA500] bg-[#FFF3E0]",
-        red: "text-[#FF4444] bg-[#FFE8E8]",
-        gray: "text-gray-600 bg-gray-100"
+        blue: "text-brand bg-brand-soft",
+        green: "text-success bg-success-soft",
+        orange: "text-[hsl(38_70%_32%)] bg-gold-soft",
+        red: "text-destructive bg-destructive-soft",
+        gray: "text-muted-foreground bg-muted"
     };
 
     return (
-        <div className="cursor-pointer flex justify-center" onClick={() => router.push(`/facturation/${patientId}`)}>
-            <div className={`w-4/5 rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm ${colorStyles[status.color]}`}>
-                {status.text}
-            </div>
-        </div>
+        <button
+            type="button"
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-[filter,transform] duration-150 hover:-translate-y-px hover:brightness-95 ${colorStyles[status.color]}`}
+            onClick={() => router.push(`/facturation/${patientId}`)}
+        >
+            {status.text}
+        </button>
     )
 }
 

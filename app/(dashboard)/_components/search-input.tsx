@@ -34,12 +34,13 @@ const SearchInput = () => {
       router.replace(url)
   }, [debouncedValue, router])
   return (
-    <div className="min-w-[400px] relative h-full">
+    <div className="relative w-full max-w-sm">
       <Search
         className="absolute top-1/2 left-3 transform -translate-y-1/2 text-muted-foreground h-4 w-4"
       />
       <Input
-        className=" pl-9 bg-white"
+        className="pl-9"
+        aria-label="Rechercher un patient"
         placeholder="Rechercher un patient..."
         onChange={handleChange}
         value={value}

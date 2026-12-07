@@ -12,6 +12,7 @@ import TimePicker from "../time-picker";
 import { Checkbox } from "../ui/checkbox";
 import { addWeeks } from 'date-fns';
 import { useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import DateSelect from "../date-select";
 import { formatDate } from "@/lib/utils";
 
@@ -172,25 +173,46 @@ const SeanceModal = ({
 
     if (!date || !selectedPatientId || !seanceInfo.duration) return;
 
+    const errorMessage = (error: unknown) =>
+      error instanceof ConvexError ? String(error.data) : "erreur inattendue";
+
     try {
-      if (isRecurring && seanceInfo.recurrenceFrequency) {
-        const dates = generateRecurringDates(date, seanceInfo.recurrenceFrequency, recurrenceCount);
+      const dates = isRecurring && seanceInfo.recurrenceFrequency
+        ? generateRecurringDates(date, seanceInfo.recurrenceFrequency, recurrenceCount)
+        : [date];
 
-        // Create multiple seances if no conflicts
-        for (const recurringDate of dates) {
-          await addSeance.mutate(getSeancePayload(recurringDate));
+      // 1. Vérifier TOUTES les dates avant de créer quoi que ce soit : un conflit annule l'ensemble.
+      const conflicts: string[] = [];
+      for (const day of dates) {
+        const check = await checkTimeSlot.mutate({ date: day, time: seanceInfo.time, duration: seanceInfo.duration });
+        if (check.result) {
+          conflicts.push(`${day} (${check.startTime}-${check.endTime}, ${check.patientName})`);
         }
-        toast.success(`${dates.length} séances ajoutées!`);
-      } else {
-
-        // Create single seance if no conflict
-        await addSeance.mutate(getSeancePayload(date));
-        toast.success("Séance ajoutée!");
       }
+      if (conflicts.length > 0) {
+        toast.error(`Créneau indisponible, aucune séance créée : ${conflicts.join(" ; ")}`);
+        return;
+      }
+
+      // 2. Créer ; le serveur re-vérifie et lève une ConvexError en cas de conflit concurrent.
+      const created: string[] = [];
+      for (const day of dates) {
+        try {
+          await addSeance.mutate(getSeancePayload(day));
+          created.push(day);
+        } catch (error) {
+          console.error(error);
+          const missing = dates.length - created.length;
+          toast.error(`${created.length}/${dates.length} séance(s) créée(s). Échec le ${day} : ${errorMessage(error)}. ${missing} non créée(s).`);
+          return;
+        }
+      }
+
+      toast.success(dates.length > 1 ? `${dates.length} séances ajoutées!` : "Séance ajoutée!");
       onClose();
     } catch (error) {
       console.error(error);
-      toast.error("Erreur lors de la création des séances");
+      toast.error(`Erreur lors de la création des séances : ${errorMessage(error)}`);
     }
   };
 
@@ -324,7 +346,7 @@ const SeanceModal = ({
             )}
           </div>
           {date && time && (
-            <div className="text-center text-accent/80">
+            <div className="text-center text-sm text-destructive">
               {isTimeSlotAvailable ? null : <div>Le créneau sélectionné n&apos;est pas disponible<br /><span className="text-xs font-bold">[{overlappingSeanceInfos.startTime}-{overlappingSeanceInfos.endTime}] - {overlappingSeanceInfos.patientName}</span></div>}
             </div>
           )}

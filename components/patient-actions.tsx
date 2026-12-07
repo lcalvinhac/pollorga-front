@@ -89,8 +89,8 @@ export const PatientActions = ({
               className="p-3 cursor-pointer hover:bg-none"
             >
               <div className="flex justify-center flex-1">
-                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[#3369DB] bg-[#EDF2FE] w-full" >
-                  <div className="h-[0.375rem] rounded-full aspect-square bg-[#3369DB]" />
+                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-brand bg-brand-soft w-full" >
+                  <div className="h-[0.375rem] rounded-full aspect-square bg-brand" />
                   Actif
                 </div>
               </div>
@@ -99,11 +99,11 @@ export const PatientActions = ({
             {/* Terminé */}
             <DropdownMenuItem
               onClick={() => onUpdateStatus("completed")}
-              className="p-3 cursor-pointer hover:bg-backgroundLight/10"
+              className="p-3 cursor-pointer hover:bg-accent"
             >
               <div className="flex justify-center flex-1">
-                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[#33DBA6] bg-[#E3FEF1] w-full" >
-                  <div className="h-[0.375rem] rounded-full aspect-square bg-[#33DBA6]" />
+                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-success bg-success-soft w-full" >
+                  <div className="h-[0.375rem] rounded-full aspect-square bg-success" />
                   Terminé
                 </div>
               </div>
@@ -115,8 +115,8 @@ export const PatientActions = ({
               className="p-3 cursor-pointer"
             >
               <div className="flex justify-center flex-1">
-                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[#DBA633] bg-[#FEF6E3] w-full" >
-                  <div className="h-[0.375rem] rounded-full aspect-square bg-[#DBA633]" />
+                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[hsl(38_70%_32%)] bg-gold-soft w-full" >
+                  <div className="h-[0.375rem] rounded-full aspect-square bg-gold" />
                   En attente
                 </div>
               </div>
@@ -131,7 +131,7 @@ export const PatientActions = ({
           onConfirm={onDelete}
           disabled={removePatient.pending}
         >
-          <Button variant={"ghost"} className="w-full flex justify-start font-normal text-red-400">
+          <Button variant={"ghost"} className="w-full flex justify-start font-normal text-destructive">
             <Trash2 className="h-4 w-4 mr-2" />
             Supprimer
           </Button>

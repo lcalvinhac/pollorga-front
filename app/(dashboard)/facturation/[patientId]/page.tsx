@@ -11,7 +11,8 @@ import { Id } from "@/convex/_generated/dataModel";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { ChevronDown, Download, Send } from "lucide-react";
+import { ChevronDown, Download, Eye, Send } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
@@ -24,7 +25,7 @@ const BillingPage = () => {
     const params = useSearchParams();
     const patient = useQuery(api.patients.get_by_id, { id: patientId as Id<"patients">})
     const patients = useQuery(api.patients.get_all);
-    const updateSeance = useApiMutation(api.seance.update_billing);
+    const markBilled = useApiMutation(api.seance.mark_billed);
 
     const [selectedSeances, setSelectedSeances] = useState<Seance[]>([]);
     const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId as string);
@@ -162,12 +163,15 @@ const BillingPage = () => {
             }
 
             toast.success("Email envoyé avec succès!");
-            setIsSending(false);
             setIsSendEnabled(false);
-            selectedSeances.forEach((seance) => {
-                seance.isBilled = true;
-                updateSeance.mutate({ id: seance.id, isBilled: true });
-            });
+
+            // Une seule mutation (transaction) : toutes les séances sont marquées ou aucune.
+            try {
+                await markBilled.mutate({ ids: selectedSeances.map((seance) => seance.id) });
+            } catch (error) {
+                console.error("Marquage facturé échoué:", error);
+                toast.warning("Email envoyé, mais les séances n'ont pas pu être marquées comme facturées. Ne renvoyez pas la facture : réessayez le marquage ou corrigez-le à la main.");
+            }
         } catch (error) {
             console.error("Erreur lors de l'envoi:", error);
             toast.error(`L'envoi de l'email a échoué`);
@@ -177,19 +181,22 @@ const BillingPage = () => {
     }
 
     return (
-        <div className="flex h-full gap-8 p-6">
+        <div className="grid h-full grid-cols-1 gap-6 p-8 lg:grid-cols-2">
             {isSending && (
                 <LoadingSpinner size={64} variant="fullscreen" text={"Envoi du mail en cours..."}/>
             )}
             {/* Left Section - Séance Selection */}
-            <div className="w-1/2 flex flex-col h-full gap-8 overflow-auto no-scrollbar">
+            <div className="flex min-h-0 flex-col gap-8 overflow-auto no-scrollbar">
 
                 {/* SeanceTable */}
                 <div className="flex flex-col gap-3">
-                    <div className="flex justify-between items-center">
-                        <h2 className="font-semibold text-2xl">Séances à facturer</h2>
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                        <div className="flex flex-col gap-1">
+                            <h1 className="text-2xl font-semibold tracking-tight">Séances à facturer</h1>
+                            <p className="text-sm text-muted-foreground">Sélectionnez les séances à inclure dans la facture.</p>
+                        </div>
                         <div className="flex gap-2">
-                            <div className="space-y-2">
+                            <div className="min-w-[220px]">
                                 <Select
                                     onValueChange={(value) => {
                                         setSelectedPatientId(value);
@@ -212,7 +219,7 @@ const BillingPage = () => {
                         </div>
                     </div>
 
-                    <div className="flex flex-col justify-center shadow-inset bg-white h-full p-4 gap-3 rounded-2xl">
+                    <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card">
                         <SeanceTable
                             patientId={patientId as string}
                             selectedSeances={selectedSeances}
@@ -221,15 +228,19 @@ const BillingPage = () => {
                             />
 
                         {/* Check New Patient & Preview Button */}
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between border-t pt-4">
                             <div className="flex gap-2 items-center">
                                 <Checkbox
+                                    id="new-patient"
                                     checked={isNewPatient}
                                     onCheckedChange={(checked: boolean) => setIsNewPatient(checked === true)}
                                 />
-                                <Label>Nouveau patient ?</Label>
+                                <Label htmlFor="new-patient">Nouveau patient</Label>
                             </div>
-                            <Button variant={"link"} onClick={handlePreview}>Prévisualiser</Button>
+                            <Button variant="secondary" onClick={handlePreview}>
+                                <Eye />
+                                Prévisualiser la facture
+                            </Button>
                         </div>
                     </div>
                     {/* Download Button */}
@@ -242,14 +253,14 @@ const BillingPage = () => {
                                 disabled={!invoiceHTML}
                             >
                                 <Button className="w-full">
-                                    <Send size={16}/>
-                                    Envoyer
+                                    <Send />
+                                    Envoyer par email
                                 </Button>
                             </ConfirmModal>
                         )}
-                        <Button className="w-full" onClick={handleDownload}>
-                            <Download size={16}/>
-                            Télécharger
+                        <Button variant="outline" className="w-full" onClick={handleDownload}>
+                            <Download />
+                            Télécharger le PDF
                         </Button>
                     </div>
                 </div>
@@ -257,17 +268,24 @@ const BillingPage = () => {
 
                 {/* Email Section */}
                 <div className="flex flex-col gap-3 w-full">
-                    <h2 className="flex gap-2 font-semibold text-2xl leading-5">
-                        <ChevronDown className="cursor-pointer" onClick={() => setIsSendEnabled(!isSendEnabled)}/>
-                        Envoyer un mail personnalisé
+                    <h2>
+                        <button
+                            type="button"
+                            aria-expanded={isSendEnabled}
+                            onClick={() => setIsSendEnabled(!isSendEnabled)}
+                            className="flex items-center gap-2 text-lg font-semibold transition-colors hover:text-brand"
+                        >
+                            <ChevronDown className={cn("size-5 transition-transform duration-200", isSendEnabled && "rotate-180")} />
+                            Envoyer un mail personnalisé
+                        </button>
                     </h2>
                     {
                         isSendEnabled && (
                             <>
-                                <Textarea className="bg-white" placeholder="Rédigez un message..." />
-                                <Button onClick={handleSendEmail} type="submit">
-                                    <Send size={16}/>
-                                    Envoyer
+                                <Textarea className="min-h-32 bg-card" placeholder="Rédigez un message…" aria-label="Message personnalisé" />
+                                <Button onClick={handleSendEmail} type="submit" className="self-start">
+                                    <Send />
+                                    Envoyer avec ce message
                                 </Button>
                             </>
 
@@ -277,12 +295,17 @@ const BillingPage = () => {
             </div>
 
             {/* Right Section - Invoice Preview */}
-            <div className="w-1/2 p-4 bg-white shadow-md rounded-lg border overflow-y-auto h-full">
+            <div className="h-full min-h-[480px] overflow-y-auto rounded-xl border bg-card p-6 shadow-card">
                 {
                 invoiceHTML ? (
                     <div dangerouslySetInnerHTML={{ __html: invoiceHTML }} />
                 ) : (
-                    <p className="text-gray-500 text-center py-10">Aucune facture générée.</p>
+                    <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+                        <p className="font-medium">Aucune facture générée</p>
+                        <p className="max-w-xs text-sm text-muted-foreground">
+                            Sélectionnez des séances puis cliquez sur « Prévisualiser la facture ».
+                        </p>
+                    </div>
                 )}
             </div>
         </div>

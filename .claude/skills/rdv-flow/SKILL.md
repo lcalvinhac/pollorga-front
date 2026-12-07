@@ -1,0 +1,84 @@
+---
+name: rdv-flow
+description: Fonctionnement de la prise de rendez-vous (création, récurrence, conflits de créneau, déplacement, découpage de séance) et de l'envoi des e-mails (facture PDF via Resend) dans pollorga-front, avec les cas limites connus. À utiliser avant de modifier convex/seance.ts, seance-create-modal.tsx, facturation/[patientId]/page.tsx ou app/api/*.
+---
+
+# Prise de rendez-vous et envoi d'e-mails
+
+Ce document décrit le code **tel qu'il est**, y compris ses défauts. Les points marqués ⚠️ sont des comportements réels à connaître avant de toucher au flux. Ne pas les « corriger » en passant sans que ce soit demandé, mais ne pas s'appuyer dessus comme s'ils étaient fiables.
+
+Vocabulaire : un rendez-vous = une **séance** (table Convex `seances`). Types : `Suivi`, `Bilan`, `Bilan d'évolution`.
+
+## Modèle de données (`convex/schema.ts`)
+
+- `seances` : `patientId`, `userId`, `date` (`YYYY-MM-DD`, string), `time` (`HH:mm`, string), `duration` (minutes, **string**), `type`, `isBilled`, `isPayed`, `isSplitted`, `parentSeanceId?`, `childSeanceId?`. Index : `by_date`, `by_patient_by_date`.
+- `patients` : `firstName`, `lastName`, `email`, `DoB`, `status`, `directPayment`, `userId`.
+- `notes` : rattachées à `patientId` + `seanceId`.
+
+## 1. Création d'une séance
+
+Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-modal.ts` (état du formulaire, Zustand), `convex/seance.ts` → `create`.
+
+1. L'utilisateur choisit patient (sauf si `patientId` est passé en prop), type, durée, date, heure.
+2. `Bilan` et `Bilan d'évolution` forcent la durée à `"150"` (2h30) ; `Suivi` propose `"30"` ou `"45"`.
+3. À chaque changement de date/heure, la modale appelle `api.seance.check_time_slot` (mutation utilisée comme lecture) et affiche le conflit éventuel `[début-fin] - Nom` ; « Enregistrer » est désactivé.
+4. À la soumission, la modale **vérifie toutes les dates** (récurrence incluse : hebdomadaire +1 semaine, bihebdomadaire +2, 2 à 56 occurrences) avec `check_time_slot`. Au moindre conflit : toast d'erreur listant les dates, **aucune séance créée**. Sinon, création date par date avec `api.seance.create`.
+5. Si une création échoue malgré tout (conflit concurrent, réseau), la boucle s'arrête et le toast indique `X/N séance(s) créée(s)`, la date en échec et le motif. Pas de rollback des séances déjà créées.
+6. Trigger Convex : à l'insertion, le patient passe en `status: "active"` ; à la suppression de sa **dernière** séance il repasse en `"pending"`. `isPayed` est initialisé à `patient.directPayment`.
+
+### Règles côté serveur (`convex/seance.ts`)
+
+- Helper `findOverlap` : chevauchement `[début, début+durée[` sur le même jour, **filtré par `userId`**, avec `excludeId` pour ignorer la séance déplacée. Utilisé par `create`, `update_date` et `check_time_slot`. Le garde-fou serveur est donc le même que celui de l'UI.
+- `create` et `update_date` **ne font plus de `try/catch` silencieux** : elles lèvent une `ConvexError` (message utilisateur dans `error.data`) pour un conflit, un patient/une séance introuvable ou n'appartenant pas à l'utilisateur. Côté client : `error instanceof ConvexError ? String(error.data) : message générique` (voir `seance-create-modal.tsx`, `seance-actions.tsx`). Toute nouvelle mutation doit suivre ce schéma ; ne jamais réintroduire un `catch` qui logue seulement.
+- `check_time_slot` vérifie l'identité et ne compare qu'avec les séances de l'utilisateur.
+- `split_seance` valide l'appartenance et exige `0 < newDuration < durée de la séance`. ⚠️ Il ne contrôle toujours **pas** le chevauchement du nouveau créneau.
+
+### Cas limites restants (création)
+
+- Si `check_time_slot` échoue (réseau) dans l'écran de saisie, le créneau est considéré indisponible et le bouton reste bloqué.
+- Avant le choix de la durée, aucun contrôle n'est fait (créneau considéré libre dans l'UI ; le serveur, lui, contrôle toujours avec la durée envoyée).
+- Pas de gestion des jours fériés, des horaires d'ouverture ni des séances à cheval sur deux jours.
+- ⚠️ `remove` ne gère pas le lien parent/enfant (le jumeau garde un `parentSeanceId`/`childSeanceId` orphelin) et ne supprime pas les notes liées. Supprimer un patient supprime ses séances (trigger) mais **pas ses notes**.
+
+## 2. Pas d'e-mail de rendez-vous
+
+Le seul e-mail envoyé est **l'e-mail de facture mensuelle**. Créer, déplacer ou supprimer une séance n'envoie aucune confirmation ni rappel. Un rappel/une confirmation est une fonctionnalité à créer (nouvelle route `app/api/`, template dans `components/`), pas à retrouver.
+
+## 3. Facturation et envoi d'e-mail
+
+Fichier : `app/(dashboard)/facturation/[patientId]/page.tsx`. Chaîne : sélection des séances → aperçu → PDF → e-mail → marquage « facturé ».
+
+1. `handlePreview` → `POST /api/generate-invoice` `{ firstName, lastName, isNew, seances: [{ date, type, duration }] }` → `{ html }`. 400 si prénom/nom/séances manquants ; **422 si une séance n'a pas de tarif** (ex. durée issue d'un split à 15 min) : le message liste les séances concernées, et `handlePreview` affiche l'échec par un toast générique (pensez à y afficher `error`).
+2. `handleDownload` / `handleSendEmail` → `POST /api/generate-pdf` `{ htmlContent, fileName }` → `{ pdf }` base64. `@sparticuz/chromium` si `process.env.VERCEL`, sinon `puppeteer`.
+3. `handleSendEmail` → `POST /api/send` `{ email, date, message, pdfContent }`. Resend (`RESEND_API_KEY`), expéditeur `facturation@pollorga.org`, template `components/email-template.tsx`, pièce jointe `facture_<date>.pdf`.
+4. Si l'envoi réussit, **une seule mutation** `api.seance.mark_billed({ ids })` marque toutes les séances (`isBilled: true`, `isPayed: false`) dans une transaction : tout ou rien, avec vérification du propriétaire.
+
+### Tarifs : source unique
+
+`lib/pricing.ts` (`PRICES`, `getSeancePrice(type, duration, isNew)`) est la **seule** source : Bilan 160 €, Bilan d'évolution 120 €, Suivi 30 min 26 € (27 € nouveau patient), Suivi 45 min 37 € (40 € nouveau). Utilisée par `get_monthly_billing` (Convex) et `/api/generate-invoice`. Une combinaison inconnue renvoie `null` (jamais d'exception) : la facture est refusée en 422, le total mensuel compte 0. `convex/invoice.ts` (barème « exemple ») est **déprécié et inutilisé** ; ne pas s'y référer.
+
+### Cas limites restants (facturation et e-mail)
+
+- L'envoi exige un aperçu généré **et** `patient.email` non vide ; sinon toast d'avertissement. L'e-mail n'est pas validé au format à la création du patient. Aucune séance sélectionnée : aperçu refusé.
+- **Marquage non atomique avec l'e-mail** (inévitable : l'e-mail part avant). Si `mark_billed` échoue après un envoi réussi, un toast d'avertissement demande de **ne pas renvoyer** la facture ; les séances restent non facturées jusqu'à correction. Si l'e-mail échoue, rien n'est marqué : on peut réessayer sans risque.
+- ⚠️ **« Nouveau patient » est ambigu.** Facture PDF : case à cocher locale `isNew`. Total mensuel Convex : `patient.status === "new"`, statut qu'**aucun code ne positionne** (seuls `pending` et `active` existent). Le tarif « nouveau » n'est donc jamais appliqué dans les totaux mensuels, et peut différer de la facture. Décision métier requise (qu'est-ce qu'un nouveau patient, et où le stocker ?) avant de corriger.
+- Le libellé du mois = celui de la **première séance sélectionnée** ; des séances de plusieurs mois donnent une facture et un objet d'e-mail au libellé du seul premier mois.
+- `formatMonth` (`lib/utils.ts`) renvoie le mois complet capitalisé (« Janvier »), calculé sans `new Date("YYYY-MM-DD")` (pas de décalage UTC). Le template utilise `date` tel quel dans l'en-tête et `date.toLowerCase()` dans le texte.
+- Le message personnalisé est lu via `document.querySelector("textarea")` : fragile si une autre `textarea` apparaît.
+- `/api/send` fait un `console.log` du payload complet (e-mail, message, PDF base64) : donnée de santé dans les logs, à retirer. Il ne valide pas ses entrées.
+- `/api/generate-pdf` : une erreur de lancement du navigateur renvoie `{ error }` en 500 sans message lisible. Prévoir le délai de démarrage de Chromium sur Vercel.
+- Les routes `app/api/` sont derrière `clerkMiddleware` mais ne vérifient pas que les données du corps appartiennent à l'utilisateur.
+
+## 4. Dates et fuseaux horaires
+
+- Les dates sont des strings `YYYY-MM-DD` construites avec `formatDate(date)` (composants **locaux**). Garder ce format partout.
+- Fin de mois : utiliser `endOfMonthString(year, month)` (`lib/utils.ts`), jamais `new Date(y, m, 0).toISOString()`. Ce dernier convertit en UTC : dans un environnement UTC+1/+2 (navigateur en France), minuit local tombe la veille et le 31 devient le 30. Les fonctions Convex tournent en UTC, donc l'ancien code y était correct par chance ; le helper supprime la dépendance au fuseau.
+- ⚠️ `get_last_seance` / `get_patient_next` utilisent la date **UTC** du jour (`new Date().toISOString()` côté serveur) : décalage possible entre minuit et 1h/2h du matin heure de Paris.
+- `new Date("YYYY-MM-DD")` est interprété en UTC ; pour de l'affichage de jour, découper à la main (comme `generateRecurringDates`).
+
+## Avant de modifier ce flux
+
+- Toute mutation/query Convex doit vérifier `ctx.auth.getUserIdentity()` et filtrer par `userId` (règle du CLAUDE.md). `update_billing_status` ne le fait toujours pas : ne pas copier ce schéma.
+- Les mutations lèvent des `ConvexError` : l'UI doit toujours `catch` et afficher `error.data`.
+- Ne jamais logger de contenu de patient, de PDF ou d'e-mail.
+- Pas de tests automatisés : après modification, `npm run lint` + `npm run build`, puis vérification manuelle dans le navigateur (création simple, récurrence avec conflit, envoi de facture avec et sans e-mail patient).

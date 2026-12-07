@@ -5,9 +5,17 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 };
 
+/** "2025-01-15" -> "Janvier". Le jour est ignoré, aucun décalage de fuseau (pas de `new Date("YYYY-MM-DD")`). */
 export function formatMonth(date: string): string {
-    const month = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(new Date(date));
-    return month.slice(1);
+    const [year, month] = date.split("-").map(Number);
+    const name = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(new Date(year, month - 1, 1));
+    return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
+/** Dernier jour du mois (`month` 1-12) au format YYYY-MM-DD, sans passer par `toISOString()` (UTC). */
+export function endOfMonthString(year: number, month: number): string {
+    const lastDay = new Date(year, month, 0).getDate();
+    return `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
 };
 
 export function formatDate(date: Date): string {

@@ -6,11 +6,9 @@ const AddPatientButton = () => {
   const { onOpen } = usePatientModal()
 
   return (
-    <Button variant={"default"} onClick={() => onOpen()} className="h-10 flex items-center">
-      <Plus size={24} />
-      <p className="">
-        Ajouter un patient
-      </p>
+    <Button onClick={() => onOpen()}>
+      <Plus />
+      Ajouter un patient
     </Button>
   )
 }

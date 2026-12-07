@@ -38,13 +38,13 @@ const TimeSlot = ({ hour, minute, day }: { hour: number, minute: number, day: we
             <DropdownMenuTrigger asChild>
                 <div
                     className={cn(
-                        "h-4 border-b border-border/10 hover:bg-backgroundLight transition-colors cursor-pointer",
-                        minute === 0 && "border-t border-t-border/30",
-                        minute === 45 && "border-b-border/30"
+                        "h-4 cursor-pointer transition-colors hover:bg-brand-soft",
+                        minute === 0 && "border-t border-t-border",
+                        minute === 30 && "border-t border-dashed border-t-border/60"
                     )}
                 />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="bg-white rounded-lg shadow-lg p-2 min-w-[160px] z-50">
+            <DropdownMenuContent className="z-50 min-w-[180px] rounded-lg bg-card p-1 shadow-lift">
                 <SeanceModal
                     header="Ajouter une séance ?"
                     description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
@@ -63,7 +63,7 @@ const TimeSlot = ({ hour, minute, day }: { hour: number, minute: number, day: we
 
 const Hour = ({ hour, day }: { hour: number, day: weekCalendarProps }) => {
     return (
-        <div className="border-l border-r border-border/30">
+        <div>
             {[0, 15, 30, 45].map((minute) => (
                 <TimeSlot key={minute} hour={hour} minute={minute} day={day} />
             ))}
@@ -80,8 +80,8 @@ const Day = ({
     const hours = Array.from({ length: 13 }, (_, i) => i + 8);
 
     return (
-        <div className="border-r border-border/50 last:border-r-0 bg-white relative">
-            <div className="divide-y divide-input/30 relative">
+        <div className="relative border-l bg-card">
+            <div className="relative">
                 {hours.map((hour) => (
                     <Hour key={hour} hour={hour} day={day} />
                 ))}

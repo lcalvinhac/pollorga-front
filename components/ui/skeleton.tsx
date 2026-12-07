@@ -6,7 +6,7 @@ function Skeleton({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("h-10 animate-pulse rounded-md bg-primary/10", className)}
+      className={cn("h-10 animate-pulse rounded-md bg-muted", className)}
       {...props}
     />
   )

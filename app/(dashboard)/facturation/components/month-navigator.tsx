@@ -29,15 +29,15 @@ export default function MonthNavigator({ currentDate, onChange }: MonthNavigator
   };
 
   return (
-    <div className="flex items-center gap-4">
-        <Button variant="link" size="icon" onClick={() => navigateMonth('prev')}>
-            <ChevronLeft className="h-4 w-4" />
+    <div className="flex items-center rounded-md border border-input bg-card">
+        <Button variant="ghost" size="icon" onClick={() => navigateMonth('prev')} aria-label="Mois précédent" className="rounded-r-none">
+            <ChevronLeft />
         </Button>
-        <span className="min-w-[140px] text-center">
-            {capitalize(new Date(currentDate.year, currentDate.month - 1).toLocaleString('default', { month: 'long', year: 'numeric' }))}
+        <span className="min-w-[150px] text-center text-sm font-medium">
+            {capitalize(new Date(currentDate.year, currentDate.month - 1).toLocaleString('fr-FR', { month: 'long', year: 'numeric' }))}
         </span>
-        <Button variant="link" size="icon" onClick={() => navigateMonth('next')}>
-            <ChevronRight className="h-4 w-4" />
+        <Button variant="ghost" size="icon" onClick={() => navigateMonth('next')} aria-label="Mois suivant" className="rounded-l-none">
+            <ChevronRight />
         </Button>
     </div>
   );

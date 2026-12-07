@@ -55,23 +55,27 @@ const LastSeance = ({ patientId }: LastSeanceProps) => {
         router.push(`/agenda?date=${isoDate}`);
     };
 
-    if (lastSeance == undefined) return <div>-</div>
+    if (lastSeance == undefined) return <span className="text-muted-foreground">—</span>
 
     return (
-        <div className="pt-3 cursor-pointer hover:opacity-80">
-            <div className="flex flex-col justify-center">
-                <div
+        <div>
+            <div className="flex flex-col items-start gap-0.5">
+                <button
+                    type="button"
                     onClick={() => handleDateClick(lastSeance.date)}
-                    className="hover:text-blue-500"
+                    className="tabular transition-colors hover:text-brand"
                 >
                     {formatDateToFrLocale(lastSeance.date)}
-                </div>
-                <div
-                    className="text-xs text-blue-500 hover:underline"
-                    onClick={handleNoteClick}
-                >
-                    {note && "Notes"}
-                </div>
+                </button>
+                {note && (
+                    <button
+                        type="button"
+                        className="text-xs text-brand underline-offset-4 hover:underline"
+                        onClick={handleNoteClick}
+                    >
+                        Voir la note
+                    </button>
+                )}
             </div>
             {lastSeance && (
                 <NoteModal

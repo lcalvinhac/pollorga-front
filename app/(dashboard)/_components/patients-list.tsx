@@ -48,21 +48,25 @@ const PatientsList = () => {
     return (
         <Table>
             <TableHeader>
-                <TableRow className="hover:bg-primary">
+                <TableRow className="hover:bg-transparent">
                     <TableHead>Nom</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Statut du suivi</TableHead>
                     <TableHead>Dernier rdv.</TableHead>
                     <TableHead>Facturation</TableHead>
-                    <TableHead></TableHead>
+                    <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody className="overflow-y-auto">
                 {filteredPatients.map((patient) => {
                     return (
                         <TableRow key={patient._id}>
-                            <TableCell className="cursor-pointer hover:opacity-70 font-medium" onClick={() => router.push(`/patients/${patient._id}`)}>{patient.firstName} {patient.lastName}</TableCell>
-                            <TableCell>{patient.email}</TableCell>
+                            <TableCell className="font-medium">
+                                <button type="button" className="text-left transition-colors hover:text-brand" onClick={() => router.push(`/patients/${patient._id}`)}>
+                                    {patient.firstName} {patient.lastName}
+                                </button>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">{patient.email}</TableCell>
                             <TableCell>
                                 <PatientStatus patientId={patient._id} status={patient.status as "active" | "completed" | "pending"} />
                             </TableCell>
@@ -72,11 +76,11 @@ const PatientsList = () => {
                             <TableCell>
                                 <SeanceStatus patientId={patient._id} />
                             </TableCell>
-                            <TableCell className="cursor-pointer place-self-end">
+                            <TableCell className="w-12 text-right">
                                 <PatientActions id={patient._id}>
-                                    <div className="flex justify-center">
-                                        <MoreHorizontal />
-                                    </div>
+                                    <button type="button" aria-label={`Actions pour ${patient.firstName} ${patient.lastName}`} className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                                        <MoreHorizontal className="size-4" />
+                                    </button>
                                 </PatientActions>
                             </TableCell>
                         </TableRow>

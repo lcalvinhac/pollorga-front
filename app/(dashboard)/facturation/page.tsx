@@ -2,11 +2,10 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PersonStandingIcon } from "lucide-react";
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Label, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts";
 import MonthNavigator from "./components/month-navigator";
@@ -14,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Id } from "@/convex/_generated/dataModel";
+import { PageHeader } from "@/components/layout/page-header";
 
 const chartConfig = {
   billedSeances: {
@@ -26,7 +26,7 @@ const chartConfig = {
   },
   unbilledSeances: {
     label: "Séances non facturées",
-    color: "lightgrey",
+    color: "hsl(var(--muted))",
   },
 } satisfies ChartConfig
 
@@ -88,50 +88,53 @@ export default function BillingPage() {
     }
   }
 
-  return (
-    <div className="flex flex-col p-6 gap-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Résumé de la facturation</h1>
-        <MonthNavigator
-          currentDate={date}
-          onChange={(newDate) => setDate(newDate)}
-        />
-      </div>
+  const euros = (value: number) =>
+    value.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-4 flex flex-col justify-between">
-          <CardTitle className="">Total Séances</CardTitle>
-          <CardContent className="text-3xl">{stats.total}</CardContent>
+  return (
+    <div className="flex flex-col gap-6 p-8">
+      <PageHeader
+        title="Facturation"
+        description="Séances du mois, factures envoyées et paiements reçus."
+        actions={
+          <MonthNavigator
+            currentDate={date}
+            onChange={(newDate) => setDate(newDate)}
+          />
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Card className="flex flex-col gap-3 p-5">
+          <CardTitle>Séances du mois</CardTitle>
+          <CardContent>{stats.total}</CardContent>
+          <CardDescription>{euros(monthTotal)} encaissés</CardDescription>
         </Card>
 
-        <Card className="p-4">
-          <CardTitle className="">Séances facturées</CardTitle>
-          <CardContent>
-            <div>{stats.billed}</div>
-          </CardContent>
-          <CardDescription>
-            <div>{billingProgress}%</div>
+        <Card className="flex flex-col gap-3 p-5">
+          <CardTitle>Séances facturées</CardTitle>
+          <CardContent>{stats.billed}</CardContent>
+          <CardDescription className="flex flex-col gap-2">
+            <span className="tabular">{billingProgress} % des séances</span>
             <Progress
               value={parseFloat(billingProgress)}
-              className="bg-backgroundLight [&>div]:bg-primary-foreground"
+              className="[&>div]:bg-gold"
               />
           </CardDescription>
         </Card>
 
-        <Card className="p-4 flex flex-col justify-between">
-          <CardTitle className="">Séances payées</CardTitle>
+        <Card className="flex flex-col gap-3 p-5">
+          <CardTitle>Séances payées</CardTitle>
           {billingProgress === "0.0" ? (
-            <CardContent className="text-xl">Aucune séance facturée pour l&apos;instant</CardContent>
+            <CardContent className="text-base font-normal text-muted-foreground">Aucune séance facturée pour l&apos;instant</CardContent>
           ) : (
             <>
-              <CardContent>
-                <p>{stats.paid}</p>
-              </CardContent>
-              <CardDescription>
-                <p>{paymentProgress}%</p>
+              <CardContent>{stats.paid}</CardContent>
+              <CardDescription className="flex flex-col gap-2">
+                <span className="tabular">{paymentProgress} % des séances facturées</span>
                 <Progress
                   value={parseFloat(paymentProgress)}
-                  className="bg-backgroundLight [&>div]:bg-primary-foreground"
+                  className="[&>div]:bg-brand"
                   />
               </CardDescription>
             </>
@@ -139,29 +142,26 @@ export default function BillingPage() {
         </Card>
 
         {/* Diagramme état de facturation */}
-        <div className="">
-        <Card className="flex flex-col">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Etat de la facturation</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-1 items-center">
+        <Card className="flex flex-col p-5">
+          <CardTitle>État de la facturation</CardTitle>
+          <div className="flex flex-1 items-center">
             <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full max-w-[250px]">
               <RadialBarChart data={chartData} startAngle={90} endAngle={-270} innerRadius={100} outerRadius={150}>
-                <ChartTooltip cursor={false} content={<ChartTooltipContent className="bg-white" />} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
                 <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
                   <Label
                     content={({ viewBox }) => {
                       if (viewBox && "cx" in viewBox && "cy" in viewBox) {
                         return (
                           <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle">
-                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) - 16} className="fill-foreground text-2xl font-bold">
+                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) - 12} className="fill-foreground text-3xl font-semibold">
                               {stats.total}
                             </tspan>
-                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 4} className="fill-muted-foreground">
+                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 12} className="fill-muted-foreground text-sm">
                               séances ce mois-ci
                             </tspan>
-                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 48} className="fill-muted-foreground text-2xl">
-                              {monthTotal.toFixed(0)}€
+                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 40} className="fill-foreground text-lg font-medium">
+                              {euros(monthTotal)}
                             </tspan>
                           </text>
                         )
@@ -192,44 +192,46 @@ export default function BillingPage() {
                 />
               </RadialBarChart>
             </ChartContainer>
-          </CardContent>
+          </div>
         </Card>
 
-        </div>
-        <div className="col-span-2">
+        <div className="md:col-span-2">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead className="flex pl-8 justify-start">Patient</TableHead>
-                <TableHead># séances</TableHead>
-                <TableHead>Statut</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Patient</TableHead>
+                <TableHead className="text-right">Séances</TableHead>
+                <TableHead>Payé</TableHead>
                 <TableHead>Méthode</TableHead>
-                <TableHead>Total</TableHead>
+                <TableHead className="text-right">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {monthlySeances?.map((billing) => {
                 return (
-                  <TableRow key={billing.patientId} className="cursor-pointer">
-                    <TableCell onClick={() => router.push(`/facturation/${billing.patientId}`)}>
-                      <div className="flex gap-2 items-center">
-                        <PersonStandingIcon size={20}/>
+                  <TableRow key={billing.patientId}>
+                    <TableCell className="font-medium">
+                      <button
+                        type="button"
+                        className="text-left transition-colors hover:text-brand"
+                        onClick={() => router.push(`/facturation/${billing.patientId}`)}
+                      >
                         {billing.patientName}
-                      </div>
+                      </button>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right tabular">
                       {billing.sessionCount}
                     </TableCell>
                     <TableCell>
                       {billing.directPayment ?
-                        "-" : <Switch onCheckedChange={(e) => setBillingState(billing.patientId, e.valueOf(), billing.patientName)}/>
+                        <span className="text-muted-foreground">—</span> : <Switch aria-label={`Paiement reçu pour ${billing.patientName}`} onCheckedChange={(e) => setBillingState(billing.patientId, e.valueOf(), billing.patientName)}/>
                       }
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-muted-foreground">
                       {billing.directPayment ? "Paiement direct" : "Facturation"}
                     </TableCell>
-                    <TableCell>
-                      {billing.total}€
+                    <TableCell className="text-right font-medium tabular">
+                      {euros(billing.total)}
                     </TableCell>
                   </TableRow>
                 )
