@@ -1,0 +1,42 @@
+import { ConvexError } from "convex/values";
+import type { Auth } from "convex/server";
+import type { DatabaseReader } from "../_generated/server";
+import type { Doc, Id, TableNames } from "../_generated/dataModel";
+
+/**
+ * Helpers d'authentification partagés par les fonctions Convex.
+ * Ce module n'exporte aucune query/mutation : il n'est pas appelable depuis le client.
+ */
+
+/** Tables dont chaque document appartient à un praticien (champ `userId`). */
+export type OwnedTable = {
+    [T in TableNames]: Doc<T> extends { userId: string } ? T : never;
+}[TableNames];
+
+/** Retourne l'identifiant Clerk (`identity.subject`) de l'utilisateur connecté, ou lève une erreur. */
+export async function requireUserId(ctx: { auth: Auth }): Promise<string> {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+        throw new ConvexError("Non autorisé");
+    }
+    return identity.subject;
+}
+
+/**
+ * Charge un document de `table` et vérifie qu'il appartient à `userId`.
+ * Un id d'une autre table, un document absent et un document d'un autre utilisateur
+ * donnent la même erreur, pour ne pas révéler l'existence d'un id.
+ */
+export async function getOwned<T extends OwnedTable>(
+    ctx: { db: DatabaseReader },
+    table: T,
+    id: Id<T>,
+    userId: string,
+): Promise<Doc<T>> {
+    const normalizedId = ctx.db.normalizeId(table, id);
+    const doc = normalizedId ? await ctx.db.get(normalizedId) : null;
+    if (!doc || doc.userId !== userId) {
+        throw new ConvexError("Introuvable");
+    }
+    return doc;
+}
