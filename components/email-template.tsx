@@ -8,6 +8,8 @@ interface EmailTemplateProps {
 export function EmailTemplate({ date, message }: EmailTemplateProps) {
   return (
     <html>
+      {/* Email HTML rendered by @react-email/render, not a Next.js page, so next/head does not apply. */}
+      {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

@@ -37,7 +37,7 @@ export const get_by_id = query({
         try {
             const patientInfo = await ctx.db.get(args.id)
             return patientInfo
-        } catch (error) {
+        } catch {
             throw new Error("Le patient n'existe pas")
         }
     },
