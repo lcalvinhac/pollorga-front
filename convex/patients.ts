@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server"
+import { getOwned, requireUserId } from "./lib/auth";
 
 export const get = query({
   args: { search: v.string() },
@@ -30,15 +31,7 @@ export const get_all = query({
 export const get_by_id = query({
     args: { id: v.id("patients") },
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-
-        if (!identity) throw new Error("Unauthorized!")
-
-        try {
-            const patientInfo = await ctx.db.get(args.id)
-            return patientInfo
-        } catch {
-            throw new Error("Le patient n'existe pas")
-        }
+        const userId = await requireUserId(ctx);
+        return await getOwned(ctx, "patients", args.id, userId);
     },
 })

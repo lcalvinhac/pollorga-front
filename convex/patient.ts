@@ -3,6 +3,7 @@ import { mutation } from "./_generated/server";
 import { Triggers } from "convex-helpers/server/triggers";
 import { DataModel } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
+import { getOwned, requireUserId } from "./lib/auth";
 
 const triggers = new Triggers<DataModel>();
 
@@ -52,11 +53,8 @@ export const customRemove = customMutation(mutation, customCtx(triggers.wrapDB))
 export const remove = customRemove({
     args: {id: v.id("patients")},
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-
-        if (!identity) {
-            throw new Error("Unauthorized!")
-        }
+        const userId = await requireUserId(ctx);
+        await getOwned(ctx, "patients", args.id, userId);
         await ctx.db.delete(args.id)
     }
 })
@@ -71,7 +69,9 @@ export const update = mutation({
         directPayment: v.boolean()
     },
     handler: async (ctx, args) => {
-        ctx.db.patch(args.id, {
+        const userId = await requireUserId(ctx);
+        await getOwned(ctx, "patients", args.id, userId);
+        await ctx.db.patch(args.id, {
             firstName: args.firstName,
             lastName: args.lastName,
             email: args.email,
@@ -87,7 +87,9 @@ export const updateStatus = mutation({
         status: v.string()
     },
     handler: async (ctx, args) => {
-        ctx.db.patch(args.id, {
+        const userId = await requireUserId(ctx);
+        await getOwned(ctx, "patients", args.id, userId);
+        await ctx.db.patch(args.id, {
             status: args.status
         })
     }
