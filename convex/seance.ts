@@ -5,6 +5,7 @@ import { DataModel, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
 import { durationToMinutes, endOfMonthString, minutesToTime, timeToMinutes } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
+import { getOwned, requireUserId } from "./lib/auth";
 
 const triggers = new Triggers<DataModel>();
 
@@ -108,11 +109,8 @@ export const customRemove = customMutation(mutation, customCtx(triggers.wrapDB))
 export const remove = customRemove({
     args: {id: v.id("seances")},
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-
-        if (!identity) {
-            throw new Error("Unauthorized!")
-        }
+        const userId = await requireUserId(ctx);
+        await getOwned(ctx, "seances", args.id, userId);
         await ctx.db.delete(args.id)
     }
 })
@@ -125,6 +123,9 @@ export const update_billing_status = mutation({
         isPayed: v.boolean(),
     },
     handler: async (ctx, args) => {
+        const userId = await requireUserId(ctx);
+        await getOwned(ctx, "patients", args.patientId, userId);
+
         const startOfMonth = `${args.year}-${String(args.month).padStart(2, "0")}-01`;
         const endOfMonth = endOfMonthString(args.year, args.month);
 
@@ -134,6 +135,7 @@ export const update_billing_status = mutation({
             .filter((q) =>
                 q.and(
                     q.eq(q.field("patientId"), args.patientId),
+                    q.eq(q.field("userId"), userId),
                     q.gte(q.field("date"), startOfMonth),
                     q.lte(q.field("date"), endOfMonth),
                 )
