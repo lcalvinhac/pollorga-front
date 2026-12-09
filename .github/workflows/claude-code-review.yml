@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        descripgit tion: "Numéro de la PR à reviewer"
+        description: "Numéro de la PR à reviewer"
         required: true
 
 concurrency:
