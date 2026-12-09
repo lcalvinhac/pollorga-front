@@ -1,3 +1,4 @@
+import { auth } from "@clerk/nextjs/server";
 import { capitalize } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
 import { NextRequest, NextResponse } from "next/server";
@@ -5,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 interface Seance {
   date: string;
   type: string;
-  duration: number;
+  duration: number | null;
 }
 
 interface InvoiceData {
@@ -15,15 +16,61 @@ interface InvoiceData {
   seances: Seance[];
 }
 
-export async function POST(request: NextRequest) {
-    try {
-        const data: InvoiceData = await request.json();
+const MAX_SEANCES = 100;
+const MAX_FIELD_LENGTH = 200;
 
-        if (!data.firstName || !data.lastName || !data.seances?.length) {
-            return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+/** Échappe une valeur avant de l'insérer dans le HTML de la facture. */
+function escapeHtml(value: unknown): string {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function isShortString(value: unknown): value is string {
+    return typeof value === "string" && value.length > 0 && value.length <= MAX_FIELD_LENGTH;
+}
+
+function parseInvoiceData(body: unknown): InvoiceData | null {
+    if (!body || typeof body !== "object") return null;
+    const { firstName, lastName, isNew, seances } = body as Record<string, unknown>;
+    if (!isShortString(firstName) || !isShortString(lastName)) return null;
+    if (!Array.isArray(seances) || seances.length === 0 || seances.length > MAX_SEANCES) return null;
+
+    const parsed: Seance[] = [];
+    for (const seance of seances) {
+        if (!seance || typeof seance !== "object") return null;
+        const { date, type, duration } = seance as Record<string, unknown>;
+        if (!isShortString(date) || !isShortString(type)) return null;
+        if (duration !== null && !(typeof duration === "number" && Number.isFinite(duration))) return null;
+        parsed.push({ date, type, duration });
+    }
+
+    return { firstName, lastName, isNew: isNew === true, seances: parsed };
+}
+
+export async function POST(request: NextRequest) {
+    const { userId } = await auth();
+    if (!userId) {
+        return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+    }
+
+    try {
+        let body: unknown;
+        try {
+            body = await request.json();
+        } catch {
+            return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
         }
 
-        const untariffed = data.seances.filter((seance) => getSeancePrice(seance.type, seance.duration, data.isNew) === null);
+        const data = parseInvoiceData(body);
+        if (!data) {
+            return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
+        }
+
+        const untariffed = data.seances.filter((seance) => getSeancePrice(seance.type, seance.duration ?? "", data.isNew) === null);
         if (untariffed.length > 0) {
             return NextResponse.json(
                 { error: `Aucun tarif pour : ${untariffed.map((s) => `${s.date} (${s.type}, ${s.duration} min)`).join(", ")}` },
@@ -35,19 +82,23 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({ html})
     } catch (error) {
-        console.error("Impossible de générer la facture:", error);
-        return NextResponse.json({ error: "Impossible de générer la facture:" }, { status: 500 });
+        // Ne pas logger le contenu de la facture : seulement le type d'erreur.
+        console.error("generate-invoice: échec", error instanceof Error ? error.name : "unknown");
+        return NextResponse.json({ error: "Impossible de générer la facture" }, { status: 500 });
     }
 }
 
 function generateInvoiceHtml(data: InvoiceData): string {
-    const { firstName, lastName, isNew, seances } = data;
+    const { isNew, seances } = data;
+    // Toute valeur venant du client est échappée avant d'entrer dans le HTML.
+    const firstName = escapeHtml(data.firstName);
+    const lastName = escapeHtml(data.lastName);
 
-    const rateOf = (seance: Seance) => getSeancePrice(seance.type, seance.duration, isNew);
+    const rateOf = (seance: Seance) => getSeancePrice(seance.type, seance.duration ?? "", isNew);
     const totalAmount = seances.reduce((sum, seance) => sum + (rateOf(seance) ?? 0), 0);
 
     const firstSeanceDate = new Date(seances[0].date);
-    const month = capitalize(firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
+    const month = escapeHtml(capitalize(firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })));
 
     return `
 <!DOCTYPE html>
@@ -272,10 +323,10 @@ function generateInvoiceHtml(data: InvoiceData): string {
               const rate = rateOf(seance);
               return `
                 <tr>
-                  <td>${seance.date}</td>
-                  <td>${seance.type}</td>
-                  <td>${seance.duration} min</td>
-                  <td>${rate === null ? "À définir" : `${rate} €`}</td>
+                  <td>${escapeHtml(seance.date)}</td>
+                  <td>${escapeHtml(seance.type)}</td>
+                  <td>${escapeHtml(seance.duration)} min</td>
+                  <td>${rate === null ? "À définir" : `${escapeHtml(rate)} €`}</td>
                 </tr>
               `;
             }).join('')}
