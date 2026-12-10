@@ -15,10 +15,11 @@ import { useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import DateSelect from "../date-select";
 import { formatDate } from "@/lib/utils";
+import { Id } from "@/convex/_generated/dataModel";
 
 interface SeanceModalProps {
   children: React.ReactNode;
-  patientId?: string;
+  patientId?: Id<"patients">;
   header: string;
   description?: string;
   defaultDate?: string;  // Changed from Date to string
@@ -36,13 +37,13 @@ const SeanceModal = ({
 
   const { isOpen, onClose, onOpen, seanceInfo, setSeanceInfo} = useSeanceModal();
 
-  const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId || "");
+  const [selectedPatientId, setSelectedPatientId] = useState<Id<"patients"> | "">(patientId ?? "");
   const [date, setDate] = useState<string | undefined>(defaultDate);
   const [time, setTime] = useState<string | undefined>(defaultTime);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceCount, setRecurrenceCount] = useState(10);
   const [isTimeSlotAvailable, setIsTimeSlotAvailable] = useState<boolean>(true);
-  const [overlappingSeanceInfos, setOverlappingSeanceInfos] = useState<{ startTime: number; endTime: number; patientName: string }>({ startTime: 0, endTime: 0, patientName: "" });
+  const [overlappingSeanceInfos, setOverlappingSeanceInfos] = useState<{ startTime: string; endTime: string; patientName: string }>({ startTime: "", endTime: "", patientName: "" });
 
   useEffect(() => {
     if (defaultTime) {
@@ -50,7 +51,9 @@ const SeanceModal = ({
     }
   }, [defaultTime, setSeanceInfo]);
 
-  const checkTimeSlot = useApiMutation(api.seance.check_time_slot);
+  // Destructure `mutate` (stable) rather than depending on the hook's result object,
+  // which is recreated on every render.
+  const { mutate: checkTimeSlot } = useApiMutation(api.seance.check_time_slot);
   const checkTimeSlotAvailability = useCallback(async (dateToCheck: string, timeToCheck: string) => {
     if (!dateToCheck || !timeToCheck || !seanceInfo.duration) {
       setIsTimeSlotAvailable(true);
@@ -58,7 +61,7 @@ const SeanceModal = ({
       }
 
     try {
-      const hasConflict = await checkTimeSlot.mutate({
+      const hasConflict = await checkTimeSlot({
         date: dateToCheck,
         time: timeToCheck,
         duration: seanceInfo.duration,
@@ -158,9 +161,9 @@ const SeanceModal = ({
     setSeanceInfo("recurrenceFrequency", frequency as 'weekly' | 'biweekly');
   };
 
-  const getSeancePayload = (date: string) => {
+  const getSeancePayload = (date: string, patientId: Id<"patients">) => {
     return {
-      patientId: selectedPatientId,
+      patientId,
       date,
       time: seanceInfo.time,
       duration: seanceInfo.duration,
@@ -184,7 +187,7 @@ const SeanceModal = ({
       // 1. Vérifier TOUTES les dates avant de créer quoi que ce soit : un conflit annule l'ensemble.
       const conflicts: string[] = [];
       for (const day of dates) {
-        const check = await checkTimeSlot.mutate({ date: day, time: seanceInfo.time, duration: seanceInfo.duration });
+        const check = await checkTimeSlot({ date: day, time: seanceInfo.time, duration: seanceInfo.duration });
         if (check.result) {
           conflicts.push(`${day} (${check.startTime}-${check.endTime}, ${check.patientName})`);
         }
@@ -198,7 +201,7 @@ const SeanceModal = ({
       const created: string[] = [];
       for (const day of dates) {
         try {
-          await addSeance.mutate(getSeancePayload(day));
+          await addSeance.mutate(getSeancePayload(day, selectedPatientId));
           created.push(day);
         } catch (error) {
           console.error(error);
@@ -232,7 +235,7 @@ const SeanceModal = ({
           {!patientId && (
             <div className="space-y-2">
               <Label htmlFor="patient" className="text-xs font-normal">Patient</Label>
-              <Select onValueChange={setSelectedPatientId} value={selectedPatientId}>
+              <Select onValueChange={(value) => setSelectedPatientId(value as Id<"patients">)} value={selectedPatientId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionner un patient..." />
                 </SelectTrigger>

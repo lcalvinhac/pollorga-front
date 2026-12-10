@@ -423,13 +423,13 @@ export const check_time_slot = mutation({
 
         const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, args.duration);
         if (!overlap) {
-            return { result: false };
+            return { result: false as const };
         }
 
         const patient = await ctx.db.get(overlap.patientId);
         const start = timeToMinutes(overlap.time);
         return {
-            result: true,
+            result: true as const,
             startTime: minutesToTime(start),
             endTime: minutesToTime(start + durationToMinutes(overlap.duration)),
             patientName: `${patient?.firstName} ${patient?.lastName}`,

@@ -29,7 +29,7 @@ interface SeanceActionsProps {
   date: string;
   time: string;
   duration: string;
-  patientId: string;
+  patientId: Id<"patients">;
 }
 
 export const SeanceActions = ({

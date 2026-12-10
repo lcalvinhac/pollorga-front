@@ -15,12 +15,13 @@ import { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
 import SeanceModal from "./modals/seance-create-modal";
 import { useSeanceModal } from "@/store/use-seance-modal";
 import { Button } from "./ui/button";
+import { Id } from "@/convex/_generated/dataModel";
 
 interface PatientActionsProps {
   children: React.ReactNode;
   side?: DropdownMenuContentProps["side"];
   sideOffset?: DropdownMenuContentProps["sideOffset"]
-  id: string;
+  id: Id<"patients">;
 }
 
 export const PatientActions = ({
