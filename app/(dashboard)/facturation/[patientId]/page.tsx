@@ -298,7 +298,13 @@ const BillingPage = () => {
             <div className="h-full min-h-[480px] overflow-y-auto rounded-xl border bg-card p-6 shadow-card">
                 {
                 invoiceHTML ? (
-                    <div dangerouslySetInnerHTML={{ __html: invoiceHTML }} />
+                    // sandbox="" : pas de script, origine opaque, styles isolés de la page.
+                    <iframe
+                        title="Aperçu de la facture"
+                        sandbox=""
+                        srcDoc={invoiceHTML}
+                        className="h-full min-h-[432px] w-full border-0"
+                    />
                 ) : (
                     <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
                         <p className="font-medium">Aucune facture générée</p>
