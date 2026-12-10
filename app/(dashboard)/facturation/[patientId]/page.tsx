@@ -150,7 +150,7 @@ const BillingPage = () => {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    email: patient.email,
+                    patientId: patient._id,
                     date: formatMonth(selectedSeances[0].date),
                     message: document.querySelector("textarea")?.value || "",
                     pdfContent: pdfBase64

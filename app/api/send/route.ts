@@ -1,32 +1,109 @@
 ﻿import { EmailTemplate } from "../../../components/email-template";
-import { Resend } from 'resend';
+import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { fetchQuery } from "convex/nextjs";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-export async function POST(req: NextRequest) {
-  try {
-    const { date, email, message, pdfContent } = await req.json();
-    const filename = `facture_${date}.pdf`
-    console.log("Sending email with data:", { date, email, message, pdfContent });
+/** Taille max du PDF encodé en base64 (~7,5 Mo de PDF). */
+const MAX_PDF_BASE64_LENGTH = 10 * 1024 * 1024;
+const MAX_MESSAGE_LENGTH = 5000;
+/** Nom du mois produit par `formatMonth` (ex. "Janvier"). */
+const MONTH_PATTERN = /^[\p{L}][\p{L} -]{0,29}$/u;
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+/** Un PDF commence par "%PDF", soit "JVBER" en base64. */
+const PDF_BASE64_PREFIX = "JVBER";
+const CONVEX_ID_PATTERN = /^[a-z0-9]{1,64}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+type SendBody = {
+  patientId: Id<"patients">;
+  date: string;
+  message: string;
+  pdfContent: string;
+};
+
+function parseBody(body: unknown): SendBody | null {
+  if (typeof body !== "object" || body === null) return null;
+  const { patientId, date, message, pdfContent } = body as Record<string, unknown>;
+
+  if (typeof patientId !== "string" || !CONVEX_ID_PATTERN.test(patientId)) return null;
+  if (typeof date !== "string" || !MONTH_PATTERN.test(date)) return null;
+  if (message !== undefined && (typeof message !== "string" || message.length > MAX_MESSAGE_LENGTH)) return null;
+  if (
+    typeof pdfContent !== "string" ||
+    pdfContent.length > MAX_PDF_BASE64_LENGTH ||
+    !pdfContent.startsWith(PDF_BASE64_PREFIX) ||
+    !BASE64_PATTERN.test(pdfContent)
+  ) {
+    return null;
+  }
+
+  return {
+    patientId: patientId as Id<"patients">,
+    date,
+    message: message ?? "",
+    pdfContent,
+  };
+}
+
+export async function POST(req: NextRequest) {
+  const { userId, getToken } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
+  }
+  const body = parseBody(rawBody);
+  if (!body) {
+    return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
+  }
+
+  // Le destinataire est lu côté serveur, avec l'identité de l'utilisateur :
+  // patients.get_by_id lève une erreur si le patient n'existe pas ou appartient à un autre compte.
+  let email: string;
+  try {
+    const token = await getToken({ template: "convex" });
+    if (!token) {
+      return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+    }
+    const patient = await fetchQuery(api.patients.get_by_id, { id: body.patientId }, { token });
+    email = patient.email.trim();
+  } catch {
+    return NextResponse.json({ error: "Patient introuvable" }, { status: 404 });
+  }
+  if (!EMAIL_PATTERN.test(email)) {
+    return NextResponse.json({ error: "Adresse email du patient invalide" }, { status: 422 });
+  }
+
+  try {
     const { data, error } = await resend.emails.send({
-      from: 'Louis Pollart <facturation@pollorga.org>',
+      from: "Louis Pollart <facturation@pollorga.org>",
       to: [email],
-      subject: `Votre facture - ${date}`,
-      react: EmailTemplate({ date, message }),
+      subject: `Votre facture - ${body.date}`,
+      react: EmailTemplate({ date: body.date, message: body.message }),
       attachments: [
         {
-          filename: filename,
-          content: pdfContent
-        }
-      ]
+          filename: `facture_${body.date}.pdf`,
+          content: body.pdfContent,
+        },
+      ],
     });
-    if (error) {
-      return NextResponse.json({ error }, { status: 500 });
+    if (error || !data) {
+      console.error("Envoi de la facture échoué (Resend)", error?.name);
+      return NextResponse.json({ error: "L'envoi de l'email a échoué" }, { status: 502 });
     }
-    return NextResponse.json(data);
+    return NextResponse.json({ id: data.id });
   } catch (error) {
-    return NextResponse.json({ error: error }, { status: 500 });
+    console.error("Envoi de la facture échoué", error instanceof Error ? error.name : "unknown");
+    return NextResponse.json({ error: "L'envoi de l'email a échoué" }, { status: 500 });
   }
 }
