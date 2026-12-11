@@ -119,7 +119,12 @@ const BillingPage = () => {
         setIsSending(true);
 
         const firstSeance = selectedSeances[0];
-        if (!invoiceHTML || !patient?.email || !firstSeance) {
+        if (!firstSeance) {
+            toast.warning("Aucune séance sélectionnée!");
+            setIsSending(false);
+            return;
+        }
+        if (!invoiceHTML || !patient?.email) {
             toast.warning("Veuillez générer la facture et vérifier l'email du patient");
             setIsSending(false);
             return;

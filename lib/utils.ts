@@ -41,6 +41,11 @@ export const previousMonth = (prev: Date) => {
     return new Date(prev.getFullYear(), prev.getMonth() - 1);
 };
 
+/** "HH:MM" sur 24 h, le format produit par le TimePicker. */
+export function isValidTime(time: string): boolean {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+};
+
 export function timeToMinutes(time: string): number {
     const [hours = 0, minutes = 0] = time.split(':').map(Number);
     return hours * 60 + minutes;

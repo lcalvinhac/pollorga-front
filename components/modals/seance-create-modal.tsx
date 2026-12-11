@@ -185,6 +185,10 @@ const SeanceModal = ({
     e.preventDefault();
 
     if (!date || !selectedPatientId || !seanceInfo.duration) return;
+    if (!seanceInfo.time) {
+      toast.warning("Veuillez choisir une heure");
+      return;
+    }
 
     const errorMessage = (error: unknown) =>
       error instanceof ConvexError ? String(error.data) : "erreur inattendue";
