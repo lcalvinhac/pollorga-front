@@ -154,7 +154,7 @@ const SeanceModal = ({
 
   const generateRecurringDates = (startDateStr: string, frequency: RecurrenceFrequency, count: number) => {
     const dates = [];
-    const [year, month, day] = startDateStr.split('-').map(Number);
+    const [year = 0, month = 1, day = 1] = startDateStr.split('-').map(Number);
     let currentDate = new Date(year, month - 1, day);  // month - 1 because JS months are 0-based
 
     for (let i = 0; i < count; i++) {

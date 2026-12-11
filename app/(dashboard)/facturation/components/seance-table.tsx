@@ -92,8 +92,8 @@ const SeanceTable = ({
                 if (childSeance) {
                     seanceObj.duration = (parseInt(seance.duration) +
                         parseInt(childSeance.duration)).toString();
-                    seanceObj.date = [seance.date, childSeance.date].sort()[0];
-                    seanceObj.time = [seance.time, childSeance.time].sort()[0];
+                    seanceObj.date = seance.date < childSeance.date ? seance.date : childSeance.date;
+                    seanceObj.time = seance.time < childSeance.time ? seance.time : childSeance.time;
                 }
             }
 

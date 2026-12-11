@@ -272,7 +272,7 @@ export const get_last_seance = query({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
-        const currentDate = new Date().toISOString().split("T")[0];
+        const currentDate = new Date().toISOString().slice(0, 10);
         const seance = await ctx.db
             .query("seances")
             .withIndex("by_date")
@@ -355,7 +355,7 @@ export const get_patient_next = query({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
-        const currentDate = new Date().toISOString().split("T")[0];
+        const currentDate = new Date().toISOString().slice(0, 10);
         const seance = await ctx.db.query("seances")
         .filter((q) =>
             q.and(
