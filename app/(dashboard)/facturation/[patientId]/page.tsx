@@ -2,12 +2,12 @@
 
 import { Button } from "@/components/ui/button";
 import React, { useState } from "react";
-import SeanceTable, { Seance } from "../components/seance-table";
+import SeanceTable from "../components/seance-table";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -21,14 +21,14 @@ import { LoadingSpinner } from "@/components/auth/loading";
 
 const BillingPage = () => {
     const router = useRouter();
-    const { patientId } = useParams();
+    const { patientId } = useParams<{ patientId: Id<"patients"> }>();
     const params = useSearchParams();
-    const patient = useQuery(api.patients.get_by_id, { id: patientId as Id<"patients">})
+    const patient = useQuery(api.patients.get_by_id, { id: patientId })
     const patients = useQuery(api.patients.get_all);
     const markBilled = useApiMutation(api.seance.mark_billed);
 
-    const [selectedSeances, setSelectedSeances] = useState<Seance[]>([]);
-    const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId as string);
+    const [selectedSeances, setSelectedSeances] = useState<Doc<"seances">[]>([]);
+    const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId);
     const [isNewPatient, setIsNewPatient] = useState(false);
     const [invoiceHTML, setInvoiceHTML] = useState<string | null>(null);
     const [isSendEnabled, setIsSendEnabled] = useState<boolean>(false)
@@ -167,7 +167,7 @@ const BillingPage = () => {
 
             // Une seule mutation (transaction) : toutes les séances sont marquées ou aucune.
             try {
-                await markBilled.mutate({ ids: selectedSeances.map((seance) => seance.id) });
+                await markBilled.mutate({ ids: selectedSeances.map((seance) => seance._id) });
             } catch (error) {
                 console.error("Marquage facturé échoué:", error);
                 toast.warning("Email envoyé, mais les séances n'ont pas pu être marquées comme facturées. Ne renvoyez pas la facture : réessayez le marquage ou corrigez-le à la main.");
@@ -221,7 +221,7 @@ const BillingPage = () => {
 
                     <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card">
                         <SeanceTable
-                            patientId={patientId as string}
+                            patientId={patientId}
                             selectedSeances={selectedSeances}
                             setSelectedSeances={setSelectedSeances}
                             initialDate={params.get("date")}

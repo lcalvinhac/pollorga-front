@@ -1,6 +1,6 @@
 ﻿import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
-import { useSeanceModal } from "@/store/use-seance-modal";
+import { useSeanceModal, type RecurrenceFrequency } from "@/store/use-seance-modal";
 import React, { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { Label } from "../ui/label";
@@ -27,6 +27,9 @@ type TimeSlotState =
   | { status: "free" }
   | { status: "conflict"; conflict: TimeSlotConflict }
   | { status: "error" };
+
+const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
+  value === "weekly" || value === "biweekly";
 
 interface SeanceModalProps {
   children: React.ReactNode;
@@ -149,7 +152,7 @@ const SeanceModal = ({
     }
   };
 
-  const generateRecurringDates = (startDateStr: string, frequency: 'weekly' | 'biweekly', count: number) => {
+  const generateRecurringDates = (startDateStr: string, frequency: RecurrenceFrequency, count: number) => {
     const dates = [];
     const [year, month, day] = startDateStr.split('-').map(Number);
     let currentDate = new Date(year, month - 1, day);  // month - 1 because JS months are 0-based
@@ -163,7 +166,9 @@ const SeanceModal = ({
   };
 
   const handleRecurrenceFrequencyChange = (frequency: string) => {
-    setSeanceInfo("recurrenceFrequency", frequency as 'weekly' | 'biweekly');
+    if (isRecurrenceFrequency(frequency)) {
+      setSeanceInfo("recurrenceFrequency", frequency);
+    }
   };
 
   const getSeancePayload = (date: string, patientId: Id<"patients">) => {
@@ -240,7 +245,7 @@ const SeanceModal = ({
           {!patientId && (
             <div className="space-y-2">
               <Label htmlFor="patient" className="text-xs font-normal">Patient</Label>
-              <Select onValueChange={(value) => setSelectedPatientId(value as Id<"patients">)} value={selectedPatientId}>
+              <Select onValueChange={(value) => setSelectedPatientId(patients?.find((p) => p._id === value)?._id ?? "")} value={selectedPatientId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionner un patient..." />
                 </SelectTrigger>
@@ -323,7 +328,7 @@ const SeanceModal = ({
                 checked={isRecurring}
                 onCheckedChange={(checked: boolean) => {
                   setIsRecurring(!!checked);
-                  setSeanceInfo("isRecurring", !!checked ? "true" : "false");
+                  setSeanceInfo("isRecurring", !!checked);
                 }}
               />
               <Label>Récurrence ?</Label>

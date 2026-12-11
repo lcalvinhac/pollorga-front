@@ -2,7 +2,7 @@ import { api } from "@/convex/_generated/api";
 import { cn, durationToMinutes, timeToMinutes } from "@/lib/utils";
 import { useQuery } from "convex/react";
 import { SeanceActions } from "./seance-actions";
-import { SeanceProps } from "@/types/seance";
+import type { Doc } from "@/convex/_generated/dataModel";
 
 const calculateEndTime = (startTime: string, durationMinutes: number): string => {
     const [hours, minutes] = startTime.split(':').map(Number);
@@ -11,6 +11,8 @@ const calculateEndTime = (startTime: string, durationMinutes: number): string =>
     const endMinutes = totalMinutes % 60;
     return `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`;
 };
+
+type SeanceProps = Pick<Doc<"seances">, "_id" | "patientId" | "date" | "time" | "duration" | "type">;
 
 const Seance = ({ seance }: { seance: SeanceProps }) => {
     const patient = useQuery(api.patients.get_by_id, { id: seance.patientId });

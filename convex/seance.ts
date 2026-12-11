@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { DatabaseReader, mutation, query } from "./_generated/server";
 import { Triggers } from "convex-helpers/server/triggers";
-import { DataModel, Id } from "./_generated/dataModel";
+import { DataModel, Doc, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
 import { durationToMinutes, endOfMonthString, minutesToTime, timeToMinutes } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
@@ -466,7 +466,7 @@ export const get_monthly_billing = query({
       .collect();
 
     // Group seances by patient
-    const patientSeances = new Map<string, typeof seances>();
+    const patientSeances = new Map<Id<"patients">, Doc<"seances">[]>();
     for (const seance of seances) {
       const patientId = seance.patientId;
       if (!patientSeances.has(patientId)) {
@@ -478,7 +478,7 @@ export const get_monthly_billing = query({
     // Fetch patient information for all relevant patients
     const results = await Promise.all(
       Array.from(patientSeances.entries()).map(async ([patientId, sessions]) => {
-        const patient = await ctx.db.get(patientId as Id<"patients">);
+        const patient = await ctx.db.get(patientId);
         if (!patient) return null;
 
         const total = sessions.reduce((sum, seance) =>

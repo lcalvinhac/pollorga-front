@@ -2,12 +2,10 @@ import { auth } from "@clerk/nextjs/server";
 import { capitalize } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
 import { NextRequest, NextResponse } from "next/server";
+import type { Doc } from "@/convex/_generated/dataModel";
 
-interface Seance {
-  date: string;
-  type: string;
-  duration: number | null;
-}
+// Forme reçue du client : la durée arrive déjà convertie en nombre (ou null).
+type Seance = Pick<Doc<"seances">, "date" | "type"> & { duration: number | null };
 
 interface InvoiceData {
   firstName: string;

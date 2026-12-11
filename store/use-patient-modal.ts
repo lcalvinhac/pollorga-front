@@ -1,22 +1,17 @@
-import { create,  } from "zustand";
+import { create } from "zustand";
+import type { Doc } from "@/convex/_generated/dataModel";
 
-export interface PatientInfo {
-    firstName: string;
-    lastName: string;
-    email: string;
-    DoB: string;
-    directPayment?: boolean;
-}
+export type PatientInfo = Pick<Doc<"patients">, "firstName" | "lastName" | "email" | "DoB" | "directPayment">;
 
 interface IPatientModal {
     isOpen: boolean;
     patientInfo: PatientInfo;
     onOpen: () => void;
     onClose: () => void;
-    setPatientInfo: (name: keyof PatientInfo, value: string | boolean) => void;
+    setPatientInfo: <K extends keyof PatientInfo>(name: K, value: PatientInfo[K]) => void;
 }
 
-const defaultPatientInfos = {
+const defaultPatientInfos: PatientInfo = {
     firstName: "",
     lastName: "",
     email: "",
@@ -26,7 +21,6 @@ const defaultPatientInfos = {
 
 
 export const usePatientModal = create<IPatientModal>((set) => ({
-    disabled: false,
     isOpen: false,
     patientInfo: defaultPatientInfos,
     onOpen: () => set({ isOpen: true, patientInfo: defaultPatientInfos}),
