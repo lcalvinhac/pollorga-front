@@ -101,7 +101,10 @@ const BillingPage = () => {
                 throw new Error("Failed to generate PDF");
             }
 
-            const { pdf } = (await response.json()) as { pdf: string };
+            const { pdf } = (await response.json()) as { pdf?: string };
+            if (!pdf) {
+                throw new Error("Le contenu du PDF est vide");
+            }
             const pdfBlob = new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: "application/pdf" });
 
             // Create a link to download the PDF
