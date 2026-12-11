@@ -3,7 +3,7 @@
 import PatientForm from "@/components/patient-form";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import type { Id } from "@/convex/_generated/dataModel";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { usePatientModal } from "@/store/use-patient-modal";
 import { useQuery } from "convex/react";

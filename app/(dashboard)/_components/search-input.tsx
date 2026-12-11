@@ -3,8 +3,8 @@
 import qs from "query-string"
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import type { ChangeEvent } from "react";
 import {
-  ChangeEvent,
   useEffect,
   useState,
 } from "react"

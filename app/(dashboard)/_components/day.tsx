@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils"
-import { weekCalendarProps } from "./agenda"
+import type { weekCalendarProps } from "./agenda"
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import Seance from "./seance";
@@ -8,7 +8,7 @@ import SeanceModal from "@/components/modals/seance-create-modal";
 import { Button } from "@/components/ui/button";
 import { CalendarPlus } from "lucide-react";
 import { useSeanceModal } from "@/store/use-seance-modal";
-import { Temporal } from "@js-temporal/polyfill";
+import type { Temporal } from "@js-temporal/polyfill";
 
 interface DayProps {
     day: weekCalendarProps;

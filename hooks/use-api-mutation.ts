@@ -18,6 +18,9 @@ export const useApiMutation = <Mutation extends FunctionReference<"mutation">>(
     async (payload: FunctionArgs<Mutation>): Promise<FunctionReturnType<Mutation>> => {
       setPending(true);
       try {
+        // FunctionReturnType<Mutation> is `any` on the generic constraint, so the
+        // rule cannot see that this is typed for every concrete mutation.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return await apiMutation(payload);
       } finally {
         setPending(false);

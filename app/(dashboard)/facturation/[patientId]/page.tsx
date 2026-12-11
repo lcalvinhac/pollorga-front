@@ -73,7 +73,7 @@ const BillingPage = () => {
             if (!response.ok) {
                 throw new Error("Impossible de générer la facture");
             }
-            const { html } = await response.json();
+            const { html } = (await response.json()) as { html: string };
             setInvoiceHTML(html);
         } catch (error) {
             console.error("Error generating invoice:", error);
@@ -101,7 +101,7 @@ const BillingPage = () => {
                 throw new Error("Failed to generate PDF");
             }
 
-            const { pdf } = await response.json();
+            const { pdf } = (await response.json()) as { pdf: string };
             const pdfBlob = new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: "application/pdf" });
 
             // Create a link to download the PDF
@@ -144,7 +144,7 @@ const BillingPage = () => {
                 const error = await generatePdf.text();
                 throw new Error(`Impossible de générer le fichier PDF: ${error}`);
             }
-            const { pdf: pdfBase64 } = await generatePdf.json();
+            const { pdf: pdfBase64 } = (await generatePdf.json()) as { pdf?: string };
 
             if (!pdfBase64) {
                 throw new Error("Le contenu du PDF est vide");
@@ -164,7 +164,7 @@ const BillingPage = () => {
             });
 
             if (!emailResponse.ok) {
-                const error = await emailResponse.json();
+                const error = (await emailResponse.json()) as { error?: string };
                 throw new Error(error.error || emailResponse.statusText);
             }
 
