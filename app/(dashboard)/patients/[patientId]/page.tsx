@@ -14,6 +14,7 @@ import PatientNotes from "../components/patient-notes";
 import { calculateAge } from "@/lib/utils";
 import PatientStatus from "../../_components/patient-status";
 import { toast } from "sonner";
+import { ConvexError } from "convex/values";
 
 const PatientPage = () => {
     const { patientId } = useParams();
@@ -24,20 +25,31 @@ const PatientPage = () => {
 
     useEffect(() => {
         if (patient) {
-            const { firstName, lastName, email, DoB } = patient;
+            const { firstName, lastName, email, DoB, directPayment } = patient;
             setPatientInfo("firstName", firstName);
             setPatientInfo("lastName", lastName);
             setPatientInfo("email", email);
             setPatientInfo("DoB", DoB);
+            setPatientInfo("directPayment", directPayment);
         }
     }, [patient, setPatientInfo]);
 
     const onUpdatePatient = async () => {
+        if (!patient) return;
         try {
-            updatePatient.mutate({ id: patient?._id, ...patientInfo });
+            await updatePatient.mutate({
+                id: patient._id,
+                ...patientInfo,
+                directPayment: patientInfo.directPayment ?? false,
+            });
             toast.success("Les informations du patient ont été mise à jour !")
         } catch (error) {
-            console.error(error);
+            // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
+            toast.error(
+                error instanceof ConvexError
+                    ? String(error.data)
+                    : "Les informations du patient n'ont pas pu être mises à jour..."
+            );
         }
     };
 

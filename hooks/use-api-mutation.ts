@@ -1,26 +1,33 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useMutation } from "convex/react";
-import type { FunctionArgs, FunctionReference } from "convex/server";
+import type {
+  FunctionArgs,
+  FunctionReference,
+  FunctionReturnType,
+} from "convex/server";
 
-export const useApiMutation = (mutationFunction: FunctionReference<"mutation">) => {
-  const [pending, setPending] = useState(false)
+export const useApiMutation = <Mutation extends FunctionReference<"mutation">>(
+  mutationFunction: Mutation
+) => {
+  const [pending, setPending] = useState(false);
   const apiMutation = useMutation(mutationFunction);
 
-  const mutate = (payload: FunctionArgs<FunctionReference<"mutation">>) => {
-    setPending(true);
-
-    return apiMutation(payload)
-    .finally(() => setPending(false))
-    .then((result) => {
-      return result;
-    })
-    .catch((error) => {
-      throw error;
-    })
-  }
+  // `useMutation` returns a stable function, so `mutate` stays stable across
+  // renders and can safely be used in effect / callback dependency arrays.
+  const mutate = useCallback(
+    async (payload: FunctionArgs<Mutation>): Promise<FunctionReturnType<Mutation>> => {
+      setPending(true);
+      try {
+        return await apiMutation(payload);
+      } finally {
+        setPending(false);
+      }
+    },
+    [apiMutation]
+  );
 
   return {
     mutate,
-    pending
-  }
-}
+    pending,
+  };
+};

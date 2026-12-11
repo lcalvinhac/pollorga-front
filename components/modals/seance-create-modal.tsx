@@ -15,10 +15,22 @@ import { useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import DateSelect from "../date-select";
 import { formatDate } from "@/lib/utils";
+import { Id } from "@/convex/_generated/dataModel";
+import type { FunctionReturnType } from "convex/server";
+
+type TimeSlotConflict = Extract<
+  FunctionReturnType<typeof api.seance.check_time_slot>,
+  { result: true }
+>;
+
+type TimeSlotState =
+  | { status: "free" }
+  | { status: "conflict"; conflict: TimeSlotConflict }
+  | { status: "error" };
 
 interface SeanceModalProps {
   children: React.ReactNode;
-  patientId?: string;
+  patientId?: Id<"patients">;
   header: string;
   description?: string;
   defaultDate?: string;  // Changed from Date to string
@@ -36,13 +48,12 @@ const SeanceModal = ({
 
   const { isOpen, onClose, onOpen, seanceInfo, setSeanceInfo} = useSeanceModal();
 
-  const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId || "");
+  const [selectedPatientId, setSelectedPatientId] = useState<Id<"patients"> | "">(patientId ?? "");
   const [date, setDate] = useState<string | undefined>(defaultDate);
   const [time, setTime] = useState<string | undefined>(defaultTime);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceCount, setRecurrenceCount] = useState(10);
-  const [isTimeSlotAvailable, setIsTimeSlotAvailable] = useState<boolean>(true);
-  const [overlappingSeanceInfos, setOverlappingSeanceInfos] = useState<{ startTime: number; endTime: number; patientName: string }>({ startTime: 0, endTime: 0, patientName: "" });
+  const [timeSlot, setTimeSlot] = useState<TimeSlotState>({ status: "free" });
 
   useEffect(() => {
     if (defaultTime) {
@@ -50,30 +61,27 @@ const SeanceModal = ({
     }
   }, [defaultTime, setSeanceInfo]);
 
-  const checkTimeSlot = useApiMutation(api.seance.check_time_slot);
+  // Destructure `mutate` (stable) rather than depending on the hook's result object,
+  // which is recreated on every render.
+  const { mutate: checkTimeSlot } = useApiMutation(api.seance.check_time_slot);
   const checkTimeSlotAvailability = useCallback(async (dateToCheck: string, timeToCheck: string) => {
     if (!dateToCheck || !timeToCheck || !seanceInfo.duration) {
-      setIsTimeSlotAvailable(true);
+      setTimeSlot({ status: "free" });
         return;
       }
 
     try {
-      const hasConflict = await checkTimeSlot.mutate({
+      const check = await checkTimeSlot({
         date: dateToCheck,
         time: timeToCheck,
         duration: seanceInfo.duration,
       });
-      setIsTimeSlotAvailable(!hasConflict.result);
-      if (hasConflict.result) {
-        setOverlappingSeanceInfos({
-          startTime: hasConflict.startTime,
-          endTime: hasConflict.endTime,
-          patientName: hasConflict.patientName
-        });
-      }
+      setTimeSlot(check.result ? { status: "conflict", conflict: check } : { status: "free" });
     } catch (error) {
-      console.error('Error checking time slot:', error);
-      setIsTimeSlotAvailable(false);
+      console.error("Error checking time slot:", error instanceof ConvexError ? error.data : error);
+      // Échec de la vérification (réseau, auth...) : ne pas l'afficher comme un conflit.
+      // La soumission revérifie toutes les dates, donc le bouton reste actif.
+      setTimeSlot({ status: "error" });
     }
   }, [checkTimeSlot, seanceInfo.duration]);
 
@@ -109,7 +117,7 @@ const SeanceModal = ({
     } else {
       setDate(undefined);
       setSeanceInfo("date", "");
-      setIsTimeSlotAvailable(true);
+      setTimeSlot({ status: "free" });
     }
   }
 
@@ -137,7 +145,7 @@ const SeanceModal = ({
     } else {
       setTime(undefined);
       setSeanceInfo("time", "");
-      setIsTimeSlotAvailable(true);
+      setTimeSlot({ status: "free" });
     }
   };
 
@@ -158,9 +166,9 @@ const SeanceModal = ({
     setSeanceInfo("recurrenceFrequency", frequency as 'weekly' | 'biweekly');
   };
 
-  const getSeancePayload = (date: string) => {
+  const getSeancePayload = (date: string, patientId: Id<"patients">) => {
     return {
-      patientId: selectedPatientId,
+      patientId,
       date,
       time: seanceInfo.time,
       duration: seanceInfo.duration,
@@ -184,7 +192,7 @@ const SeanceModal = ({
       // 1. Vérifier TOUTES les dates avant de créer quoi que ce soit : un conflit annule l'ensemble.
       const conflicts: string[] = [];
       for (const day of dates) {
-        const check = await checkTimeSlot.mutate({ date: day, time: seanceInfo.time, duration: seanceInfo.duration });
+        const check = await checkTimeSlot({ date: day, time: seanceInfo.time, duration: seanceInfo.duration });
         if (check.result) {
           conflicts.push(`${day} (${check.startTime}-${check.endTime}, ${check.patientName})`);
         }
@@ -198,7 +206,7 @@ const SeanceModal = ({
       const created: string[] = [];
       for (const day of dates) {
         try {
-          await addSeance.mutate(getSeancePayload(day));
+          await addSeance.mutate(getSeancePayload(day, selectedPatientId));
           created.push(day);
         } catch (error) {
           console.error(error);
@@ -232,7 +240,7 @@ const SeanceModal = ({
           {!patientId && (
             <div className="space-y-2">
               <Label htmlFor="patient" className="text-xs font-normal">Patient</Label>
-              <Select onValueChange={setSelectedPatientId} value={selectedPatientId}>
+              <Select onValueChange={(value) => setSelectedPatientId(value as Id<"patients">)} value={selectedPatientId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionner un patient..." />
                 </SelectTrigger>
@@ -347,7 +355,18 @@ const SeanceModal = ({
           </div>
           {date && time && (
             <div className="text-center text-sm text-destructive">
-              {isTimeSlotAvailable ? null : <div>Le créneau sélectionné n&apos;est pas disponible<br /><span className="text-xs font-bold">[{overlappingSeanceInfos.startTime}-{overlappingSeanceInfos.endTime}] - {overlappingSeanceInfos.patientName}</span></div>}
+              {timeSlot.status === "conflict" && (
+                <div>
+                  Le créneau sélectionné n&apos;est pas disponible
+                  <br />
+                  <span className="text-xs font-bold">
+                    [{timeSlot.conflict.startTime}-{timeSlot.conflict.endTime}] - {timeSlot.conflict.patientName}
+                  </span>
+                </div>
+              )}
+              {timeSlot.status === "error" && (
+                <div>Impossible de vérifier la disponibilité du créneau, réessayez.</div>
+              )}
             </div>
           )}
 
@@ -355,7 +374,7 @@ const SeanceModal = ({
             <DialogClose asChild>
                 <Button variant={"link"}>Annuler</Button>
             </DialogClose>
-            <Button disabled={addSeance.pending || !isTimeSlotAvailable} type="submit" className="w-32">
+            <Button disabled={addSeance.pending || timeSlot.status === "conflict"} type="submit" className="w-32">
                 Enregistrer
             </Button>
           </DialogFooter>

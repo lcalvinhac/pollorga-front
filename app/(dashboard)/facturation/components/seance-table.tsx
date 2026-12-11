@@ -8,7 +8,7 @@ import MonthNavigator from "./month-navigator";
 import { cn } from "@/lib/utils";
 
 export interface Seance {
-    id: string;
+    id: Id<"seances">;
     date: string;
     time: string;
     duration: string;
