@@ -1,24 +1,24 @@
-﻿import { create } from "zustand";
+import { create } from "zustand";
+import type { Doc } from "@/convex/_generated/dataModel";
 
-interface SeanceInfo {
-  date: string;
-  time: string;
-  duration: string;
-  type: string;
+export type RecurrenceFrequency = "weekly" | "biweekly";
+
+// Champs de séance repris du schéma Convex ; `type` et `duration` valent "" tant que rien n'est choisi.
+export type SeanceInfo = Pick<Doc<"seances">, "date" | "time" | "duration" | "type"> & {
   isRecurring: boolean;
-  recurrenceFrequency?: 'weekly' | 'biweekly';
+  recurrenceFrequency?: RecurrenceFrequency;
   recurrenceCount?: number;
-}
+};
 
 interface ISeanceModal {
     isOpen: boolean;
     seanceInfo: SeanceInfo;
     onOpen: () => void;
     onClose: () => void;
-    setSeanceInfo: (name: keyof SeanceInfo, value: string) => void;
+    setSeanceInfo: <K extends keyof SeanceInfo>(name: K, value: SeanceInfo[K]) => void;
 }
 
-const defaultSeanceInfos = {
+const defaultSeanceInfos: SeanceInfo = {
     date: "",
     time: "",
     type: "",

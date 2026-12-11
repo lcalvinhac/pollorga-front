@@ -1,9 +1,15 @@
-import { usePatientModal } from "@/store/use-patient-modal";
+import { usePatientModal, type PatientInfo } from "@/store/use-patient-modal";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import React, { useCallback } from "react";
 import DateSelect from "./date-select";
 import { Checkbox } from "@/components/ui/checkbox";
+
+const TEXT_FIELDS = ["firstName", "lastName", "email"] as const satisfies readonly (keyof PatientInfo)[];
+type TextField = (typeof TEXT_FIELDS)[number];
+
+const isTextField = (name: string): name is TextField =>
+    (TEXT_FIELDS as readonly string[]).includes(name);
 
 interface PatientFormProps {
     disabled: boolean;
@@ -17,10 +23,10 @@ const PatientForm = ({
 
     const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
-        if (name in patientInfo) {
-            setPatientInfo(name as keyof typeof patientInfo, value);
+        if (isTextField(name)) {
+            setPatientInfo(name, value);
         }
-    }, [patientInfo, setPatientInfo]);
+    }, [setPatientInfo]);
 
     const handleDateOfBirthChange = useCallback((date: Date | null) => {
         if (date) {

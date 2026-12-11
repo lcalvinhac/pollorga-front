@@ -17,8 +17,8 @@ import { toast } from "sonner";
 import { ConvexError } from "convex/values";
 
 const PatientPage = () => {
-    const { patientId } = useParams();
-    const patient = useQuery(api.patients.get_by_id, { id: patientId as Id<"patients">});
+    const { patientId } = useParams<{ patientId: Id<"patients"> }>();
+    const patient = useQuery(api.patients.get_by_id, { id: patientId });
     const updatePatient = useApiMutation(api.patient.update);
     const { setPatientInfo, patientInfo } = usePatientModal();
     const [disabled, setDisabled] = useState<boolean>(true);
@@ -40,7 +40,6 @@ const PatientPage = () => {
             await updatePatient.mutate({
                 id: patient._id,
                 ...patientInfo,
-                directPayment: patientInfo.directPayment ?? false,
             });
             toast.success("Les informations du patient ont été mise à jour !")
         } catch (error) {

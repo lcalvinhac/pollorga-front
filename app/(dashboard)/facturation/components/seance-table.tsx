@@ -1,5 +1,5 @@
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,18 +7,10 @@ import { Button } from "@/components/ui/button";
 import MonthNavigator from "./month-navigator";
 import { cn } from "@/lib/utils";
 
-export interface Seance {
-    id: Id<"seances">;
-    date: string;
-    time: string;
-    duration: string;
-    type: string;
-    isBilled: boolean;
-    isPayed: boolean;
-};
+type Seance = Doc<"seances">;
 
 interface SeanceTableProps {
-    patientId: string;
+    patientId: Id<"patients">;
     selectedSeances: Seance[];
     setSelectedSeances: (seances: Seance[]) => void;
     initialDate?: string | null;
@@ -78,7 +70,7 @@ const SeanceTable = ({
     }, [currentDate, setSelectedSeances]);
 
     const seancesData = useQuery(api.seance.monthly_seance_by_patient_id, {
-        id: patientId as Id<"patients">,
+        id: patientId,
         month: currentDate.month,
         year: currentDate.year
     });
@@ -88,12 +80,12 @@ const SeanceTable = ({
     const aggregatedSeances = useMemo(() => {
         if (!seancesData) return [];
 
-        const seanceMap = new Map();
+        const seanceMap = new Map<Id<"seances">, Seance>();
 
         seancesData.forEach(seance => {
             if (seance.parentSeanceId) return;
 
-            const seanceObj = { id: seance._id, ...seance };
+            const seanceObj: Seance = { ...seance };
 
             if (seance.isSplitted && seance.childSeanceId) {
                 const childSeance = seancesData.find(s => s._id === seance.childSeanceId);
@@ -105,21 +97,21 @@ const SeanceTable = ({
                 }
             }
 
-            seanceMap.set(seanceObj.id, seanceObj);
+            seanceMap.set(seanceObj._id, seanceObj);
         });
 
         return Array.from(seanceMap.values());
     }, [seancesData]);
 
     const selectedIds = useMemo(() =>
-        new Set(selectedSeances.map(seance => seance.id)),
+        new Set(selectedSeances.map(seance => seance._id)),
         [selectedSeances]
     );
 
     const toggleSeanceSelect = (seance: Seance) => {
         setSelectedSeances(
-            selectedIds.has(seance.id)
-                ? selectedSeances.filter(s => s.id !== seance.id)
+            selectedIds.has(seance._id)
+                ? selectedSeances.filter(s => s._id !== seance._id)
                 : [...selectedSeances, seance].sort((a, b) => {
                     const dateComparison = a.date.localeCompare(b.date);
                     return dateComparison !== 0 ? dateComparison : a.time.localeCompare(b.time);
@@ -158,9 +150,9 @@ const SeanceTable = ({
                     <>
                         {aggregatedSeances.map((seance) => (
                             <SeanceRow
-                                key={seance.id}
+                                key={seance._id}
                                 seance={seance}
-                                isSelected={selectedIds.has(seance.id)}
+                                isSelected={selectedIds.has(seance._id)}
                                 onSelect={() => toggleSeanceSelect(seance)}
                             />
                         ))}

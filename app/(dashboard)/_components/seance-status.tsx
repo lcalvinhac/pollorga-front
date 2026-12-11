@@ -1,23 +1,17 @@
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 
 interface SeanceStatusProps {
-    patientId: string;
+    patientId: Id<"patients">;
 }
 
-interface SeanceWithBilling {
-    _id: Id<"seances">;
-    patientId: Id<"patients">;
-    date: string;
-    isBilled: boolean;
-    isPayed: boolean;
-}
+type SeanceWithBilling = Pick<Doc<"seances">, "date" | "isBilled" | "isPayed">;
 
 const SeanceStatus = ({ patientId }: SeanceStatusProps) => {
     const router = useRouter();
-    const seances = useQuery(api.seance.seance_by_patient_id, { id: patientId as Id<"patients"> });
+    const seances = useQuery(api.seance.seance_by_patient_id, { id: patientId });
 
     type ColorType = "blue" | "green" | "orange" | "red" | "gray";
 

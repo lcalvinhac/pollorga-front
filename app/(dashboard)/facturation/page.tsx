@@ -71,10 +71,10 @@ export default function BillingPage() {
   const paymentProgress = stats.billed > 0 ?((stats.paid / stats.billed) * 100).toFixed(1) : "0.0";
   const chartData = [{ unbilledSeances: stats.total - (stats.billed + stats.paid), billedSeances: stats.billed, payedSeances: stats.paid }]
 
-  const setBillingState = async (patientId: string, currentPaymentStatus: boolean, patientName: string) => {
+  const setBillingState = async (patientId: Id<"patients">, currentPaymentStatus: boolean, patientName: string) => {
     try {
       await updateBillingStatus({
-        patientId: patientId as Id<"patients">,
+        patientId,
         month: date.month,
         year: date.year,
         isPayed: currentPaymentStatus

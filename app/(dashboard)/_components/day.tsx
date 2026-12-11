@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { CalendarPlus } from "lucide-react";
 import { useSeanceModal } from "@/store/use-seance-modal";
 import { Temporal } from "@js-temporal/polyfill";
-import { SeanceProps } from "@/types/seance";
 
 interface DayProps {
     day: weekCalendarProps;
@@ -86,7 +85,7 @@ const Day = ({
                     <Hour key={hour} hour={hour} day={day} />
                 ))}
                 {seances?.map((seance) => (
-                    <Seance key={seance._id} seance={seance as SeanceProps} />
+                    <Seance key={seance._id} seance={seance} />
                 ))}
             </div>
         </div>
