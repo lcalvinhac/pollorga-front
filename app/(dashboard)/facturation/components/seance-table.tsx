@@ -143,7 +143,7 @@ const SeanceTable = ({
             </div>
             <div className={cn("flex flex-col gap-2", aggregatedSeances.length > 5 && "h-full overflow-auto")}>
                 {!seancesData ? (
-                    [...Array(5)].map((_, i) => (
+                    Array.from({ length: 5 }, (_, i) => (
                         <Skeleton key={i} className="h-11 w-full" />
                     ))
                 ) : (
@@ -157,7 +157,7 @@ const SeanceTable = ({
                             />
                         ))}
                         {aggregatedSeances.length < 5 && (
-                            [...Array(5 - aggregatedSeances.length)].map((_, i) => (
+                            Array.from({ length: 5 - aggregatedSeances.length }, (_, i) => (
                                 <Skeleton key={i} className="h-11 w-full" />
                             ))
                         )}

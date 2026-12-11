@@ -30,7 +30,7 @@ export function formatDateToFrLocale(dateStr: string): string {
     const date = new Date(dateStr);
     const formattedDate = Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
 
-    return formattedDate.replace(/^\d{2} (\w)/, (match, p1) => match.replace(p1, p1.toUpperCase()));
+    return formattedDate.replace(/^\d{2} (\w)/, (match, p1: string) => match.replace(p1, p1.toUpperCase()));
 };
 
 export const nextMonth = (prev: Date) => {

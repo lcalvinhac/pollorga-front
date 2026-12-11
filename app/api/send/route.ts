@@ -1,6 +1,7 @@
 ﻿import { EmailTemplate } from "../../../components/email-template";
 import { Resend } from "resend";
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";

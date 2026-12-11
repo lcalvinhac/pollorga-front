@@ -15,7 +15,7 @@ export const generate = mutation({
       time: v.string(),
     })),
   },
-  handler: async (ctx, { seances }) => {
+  handler: (ctx, { seances }) => {
     const totalAmount = seances.reduce((sum, seance) => {
       // Add logic for calculating the amount for each seance (e.g., based on type)
       const amount = seance.type === "Bilan" ? 100 : 50; // Example

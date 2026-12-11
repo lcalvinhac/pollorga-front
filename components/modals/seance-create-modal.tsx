@@ -15,7 +15,7 @@ import { useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import DateSelect from "../date-select";
 import { formatDate } from "@/lib/utils";
-import { Id } from "@/convex/_generated/dataModel";
+import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 
 type TimeSlotConflict = Extract<
@@ -91,7 +91,7 @@ const SeanceModal = ({
   useEffect(() => {
 
     if (date && defaultTime && seanceInfo.duration) {
-      checkTimeSlotAvailability(date, defaultTime);
+      void checkTimeSlotAvailability(date, defaultTime);
     }
 
   }, [date, defaultTime, seanceInfo.duration, checkTimeSlotAvailability]);
@@ -115,7 +115,7 @@ const SeanceModal = ({
       setDate(formattedDate);
       setSeanceInfo("date", formattedDate);
       if (time) {
-        checkTimeSlotAvailability(formattedDate, time);
+        void checkTimeSlotAvailability(formattedDate, time);
       }
     } else {
       setDate(undefined);
@@ -143,7 +143,7 @@ const SeanceModal = ({
       setTime(time);
       setSeanceInfo("time", time);
       if (date) {
-        checkTimeSlotAvailability(date, time);
+        void checkTimeSlotAvailability(date, time);
       }
     } else {
       setTime(undefined);

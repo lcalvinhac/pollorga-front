@@ -1,7 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { capitalize } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import type { Doc } from "@/convex/_generated/dataModel";
 
 // Forme reçue du client : la durée arrive déjà convertie en nombre (ou null).
@@ -19,7 +20,7 @@ const MAX_SEANCES = 100;
 const MAX_FIELD_LENGTH = 200;
 
 /** Échappe une valeur avant de l'insérer dans le HTML de la facture. */
-function escapeHtml(value: unknown): string {
+function escapeHtml(value: string | number | null | undefined): string {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")

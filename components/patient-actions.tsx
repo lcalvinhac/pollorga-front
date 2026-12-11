@@ -11,11 +11,11 @@ import { toast } from "sonner";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
 import { ConfirmModal } from "./modals/confirm-modal";
-import { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
+import type { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
 import SeanceModal from "./modals/seance-create-modal";
 import { useSeanceModal } from "@/store/use-seance-modal";
 import { Button } from "./ui/button";
-import { Id } from "@/convex/_generated/dataModel";
+import type { Id } from "@/convex/_generated/dataModel";
 
 interface PatientActionsProps {
   children: React.ReactNode;

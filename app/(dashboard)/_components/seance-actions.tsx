@@ -10,7 +10,7 @@ import { Pencil, HandCoins, ClockFading, CalendarX2, Shuffle, Info } from "lucid
 import { toast } from "sonner";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
-import { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
+import type { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { UpdateModal } from "@/components/modals/update-modal";
 import { SplitSeanceModal } from "@/components/modals/split-seance-modal";
@@ -18,7 +18,7 @@ import { useState } from "react";
 import { NoteModal } from "@/components/modals/note-modal";
 import { useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
-import { Id } from "@/convex/_generated/dataModel";
+import type { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 
 interface SeanceActionsProps {

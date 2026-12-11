@@ -1,7 +1,8 @@
 import { ConvexError, v } from "convex/values";
-import { DatabaseReader, mutation, query } from "./_generated/server";
+import type { DatabaseReader } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { Triggers } from "convex-helpers/server/triggers";
-import { DataModel, Doc, Id } from "./_generated/dataModel";
+import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
 import { durationToMinutes, endOfMonthString, isValidTime, minutesToTime, timeToMinutes } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";

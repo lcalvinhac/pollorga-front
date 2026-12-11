@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import type * as puppeteerType from "puppeteer-core";
 
 // Une facture fait quelques dizaines de Ko : au-delà, on refuse.
@@ -39,7 +40,7 @@ async function launchBrowser(): Promise<puppeteerType.Browser> {
             executablePath: await chromium.executablePath(),
         };
     } else {
-        puppeteer = await import("puppeteer") as unknown as typeof import("puppeteer-core");
+        puppeteer = await import("puppeteer") as unknown as typeof puppeteerType;
     }
     return puppeteer.launch(launchOptions);
 }
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
 
     let htmlContent: unknown;
     try {
-        ({ htmlContent } = await req.json());
+        ({ htmlContent } = (await req.json()) as { htmlContent?: unknown });
     } catch {
         return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
     }
