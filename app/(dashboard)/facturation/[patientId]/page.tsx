@@ -118,6 +118,12 @@ const BillingPage = () => {
     const handleSendEmail = async () => {
         setIsSending(true);
 
+        const firstSeance = selectedSeances[0];
+        if (!firstSeance) {
+            toast.warning("Aucune séance sélectionnée!");
+            setIsSending(false);
+            return;
+        }
         if (!invoiceHTML || !patient?.email) {
             toast.warning("Veuillez générer la facture et vérifier l'email du patient");
             setIsSending(false);
@@ -151,7 +157,7 @@ const BillingPage = () => {
                 },
                 body: JSON.stringify({
                     patientId: patient._id,
-                    date: formatMonth(selectedSeances[0].date),
+                    date: formatMonth(firstSeance.date),
                     message: document.querySelector("textarea")?.value || "",
                     pdfContent: pdfBase64
                 }),

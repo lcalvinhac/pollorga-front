@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /** "2025-01-15" -> "Janvier". Le jour est ignoré, aucun décalage de fuseau (pas de `new Date("YYYY-MM-DD")`). */
 export function formatMonth(date: string): string {
-    const [year, month] = date.split("-").map(Number);
+    const [year = 0, month = 1] = date.split("-").map(Number);
     const name = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(new Date(year, month - 1, 1));
     return name.charAt(0).toUpperCase() + name.slice(1);
 };
@@ -41,8 +41,13 @@ export const previousMonth = (prev: Date) => {
     return new Date(prev.getFullYear(), prev.getMonth() - 1);
 };
 
+/** "HH:MM" sur 24 h, le format produit par le TimePicker. */
+export function isValidTime(time: string): boolean {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+};
+
 export function timeToMinutes(time: string): number {
-    const [hours, minutes] = time.split(':').map(Number);
+    const [hours = 0, minutes = 0] = time.split(':').map(Number);
     return hours * 60 + minutes;
 };
 

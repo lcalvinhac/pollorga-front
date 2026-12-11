@@ -3,7 +3,7 @@ import { DatabaseReader, mutation, query } from "./_generated/server";
 import { Triggers } from "convex-helpers/server/triggers";
 import { DataModel, Doc, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
-import { durationToMinutes, endOfMonthString, minutesToTime, timeToMinutes } from "@/lib/utils";
+import { durationToMinutes, endOfMonthString, isValidTime, minutesToTime, timeToMinutes } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
 
@@ -36,6 +36,10 @@ async function findOverlap(
         const existingEnd = existingStart + durationToMinutes(seance.duration);
         return start < existingEnd && end > existingStart;
     }) ?? null;
+}
+
+function assertValidTime(time: string) {
+    if (!isValidTime(time)) throw new ConvexError("Heure invalide");
 }
 
 function slotLabel(seance: { time: string; duration: string }) {
@@ -84,6 +88,7 @@ export const create = customCreate({
         if (!patient || patient.userId !== identity.subject) {
             throw new ConvexError("Patient introuvable");
         }
+        assertValidTime(args.time);
 
         const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, args.duration);
         if (overlap) {
@@ -229,6 +234,7 @@ export const update_date = mutation({
         if (!seance || seance.userId !== identity.subject) {
             throw new ConvexError("Séance introuvable");
         }
+        assertValidTime(args.time);
 
         const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, seance.duration, args.id);
         if (overlap) {
@@ -272,7 +278,7 @@ export const get_last_seance = query({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
-        const currentDate = new Date().toISOString().split("T")[0];
+        const currentDate = new Date().toISOString().slice(0, 10);
         const seance = await ctx.db
             .query("seances")
             .withIndex("by_date")
@@ -355,7 +361,7 @@ export const get_patient_next = query({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
-        const currentDate = new Date().toISOString().split("T")[0];
+        const currentDate = new Date().toISOString().slice(0, 10);
         const seance = await ctx.db.query("seances")
         .filter((q) =>
             q.and(
@@ -389,6 +395,7 @@ export const split_seance = mutation({
             if (!originalSeance || originalSeance.userId !== identity.subject) {
                 throw new ConvexError("Séance introuvable");
             }
+            assertValidTime(args.newTime);
             const splitMinutes = durationToMinutes(args.newDuration);
             if (splitMinutes <= 0 || splitMinutes >= durationToMinutes(originalSeance.duration)) {
                 throw new ConvexError("La durée à séparer doit être inférieure à la durée de la séance");
@@ -434,6 +441,7 @@ export const check_time_slot = mutation({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
+        assertValidTime(args.time);
 
         const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, args.duration);
         if (!overlap) {

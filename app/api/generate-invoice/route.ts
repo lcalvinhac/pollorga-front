@@ -11,7 +11,8 @@ interface InvoiceData {
   firstName: string;
   lastName: string;
   isNew: boolean;
-  seances: Seance[];
+  /** Toujours au moins une séance (vérifié par parseInvoiceData). */
+  seances: [Seance, ...Seance[]];
 }
 
 const MAX_SEANCES = 100;
@@ -46,7 +47,10 @@ function parseInvoiceData(body: unknown): InvoiceData | null {
         parsed.push({ date, type, duration });
     }
 
-    return { firstName, lastName, isNew: isNew === true, seances: parsed };
+    const [first, ...rest] = parsed;
+    if (!first) return null;
+
+    return { firstName, lastName, isNew: isNew === true, seances: [first, ...rest] };
 }
 
 export async function POST(request: NextRequest) {
