@@ -188,14 +188,28 @@ export const mark_billed = mutation({
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
 
+        // Une séance scindée est facturée en une seule ligne (la séance parente) :
+        // on marque aussi l'autre moitié, sinon elle reste « non facturée ».
+        const toMark = new Set<Id<"seances">>();
         for (const id of args.ids) {
             const seance = await ctx.db.get(id);
             if (!seance || seance.userId !== identity.subject) {
                 throw new ConvexError("Séance introuvable");
             }
+            toMark.add(id);
+            const twinId = seance.childSeanceId ?? seance.parentSeanceId;
+            if (twinId) {
+                const twin = await ctx.db.get(twinId);
+                // `remove` peut laisser un lien orphelin : on ignore une moitié absente.
+                if (twin && twin.userId === identity.subject) {
+                    toMark.add(twinId);
+                }
+            }
+        }
+        for (const id of toMark) {
             await ctx.db.patch(id, { isBilled: true, isPayed: false });
         }
-        return { updatedCount: args.ids.length };
+        return { updatedCount: toMark.size };
     }
 });
 
