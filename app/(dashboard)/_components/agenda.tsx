@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, isSameDay, startOfISOWeek } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { capitalize, formatDate, parseLocalDate } from "@/lib/utils";
+import { capitalize, cn, formatDate, parseLocalDate } from "@/lib/utils";
 import Day from "./day";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -18,6 +18,9 @@ export interface AgendaDay {
     /** Même date au format YYYY-MM-DD (heure locale), comme `seance.date`. */
     iso: string;
 }
+
+/** Colonnes partagées par l'en-tête et la grille : gouttière des heures puis 7 jours de même largeur. */
+const GRID_COLUMNS = "grid grid-cols-[4rem_repeat(7,minmax(0,1fr))]";
 
 /** Lundi de la semaine de `date`, ou de la semaine courante si `date` est absente ou invalide. */
 const mondayOf = (date?: string | null): Date => {
@@ -96,27 +99,31 @@ const Agenda = () => {
                 </div>
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card">
-                <div className="grid grid-cols-[auto_repeat(7,1fr)] border-b">
-                    <div className="w-16"></div>
-                    {weekCalendar.map((day, index) => {
-                        const isToday = isSameDay(day.date, today);
-                        return (
-                            <div className="flex items-baseline gap-2 border-l px-3 py-3" key={index}>
-                                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                    {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"][index]}
-                                </span>
-                                <span className={isToday
-                                    ? "inline-flex size-7 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular"
-                                    : "text-sm font-semibold tabular"}>
-                                    {day.date.getDate()}
-                                </span>
-                            </div>
-                        );
-                    })}
-                </div>
-                <div className="flex-1 overflow-y-auto relative">
-                    <div className="grid grid-cols-[auto_repeat(7,1fr)] h-full">
-                        <div className="w-16 pr-3 text-right flex flex-col h-full">
+                <div className="relative flex flex-1 flex-col overflow-y-auto">
+                    <div className={cn(GRID_COLUMNS, "sticky top-0 z-10 border-b bg-card")}>
+                        <div></div>
+                        {weekCalendar.map((day, index) => {
+                            const isToday = isSameDay(day.date, today);
+                            return (
+                                <div className="flex items-baseline gap-2 border-l px-3 py-3" key={index}>
+                                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                                        {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"][index]}
+                                    </span>
+                                    <span className={isToday
+                                        ? "inline-flex size-7 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular"
+                                        : "text-sm font-semibold tabular"}>
+                                        {day.date.getDate()}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    {/* Marge haute sur chaque colonne (et non sur le conteneur qui défile) :
+                        le libellé 08:00 reste visible, l'en-tête collant reste en haut
+                        et les bordures des jours vont jusqu'à l'en-tête.
+                        flex-1 : sur un grand écran, les colonnes descendent jusqu'en bas. */}
+                    <div className={cn(GRID_COLUMNS, "flex-1 *:pt-2")}>
+                        <div className="flex flex-col pr-3 text-right">
                             {Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => (
                                 <div key={hour} className="h-16 relative">
                                     <span className="absolute -top-2 right-0 font-mono text-[11px] text-muted-foreground">
