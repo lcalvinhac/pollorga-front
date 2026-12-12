@@ -2,6 +2,7 @@ import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
+import { parseLocalDate } from "@/lib/utils";
 
 interface SeanceStatusProps {
     patientId: Id<"patients">;
@@ -30,7 +31,7 @@ const SeanceStatus = ({ patientId }: SeanceStatusProps) => {
 
         const hasOverdue = seances
             .filter(s => s.isBilled && !s.isPayed)
-            .some(s => new Date(s.date) < oneMonthAgo);
+            .some(s => parseLocalDate(s.date) < oneMonthAgo);
 
         if (hasOverdue) {
             return { text: "En retard", color: "red" };

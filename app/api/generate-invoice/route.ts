@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
-import { capitalize } from "@/lib/utils";
+import { capitalize, parseLocalDate } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -100,7 +100,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
     const rateOf = (seance: Seance) => getSeancePrice(seance.type, seance.duration ?? "", isNew);
     const totalAmount = seances.reduce((sum, seance) => sum + (rateOf(seance) ?? 0), 0);
 
-    const firstSeanceDate = new Date(seances[0].date);
+    const firstSeanceDate = parseLocalDate(seances[0].date);
     const month = escapeHtml(capitalize(firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })));
 
     return `

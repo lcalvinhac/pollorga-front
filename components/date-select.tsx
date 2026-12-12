@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { getDaysInMonth } from "date-fns";
+import { parseLocalDate } from "@/lib/utils";
 import {
     Select,
     SelectContent,
@@ -39,7 +40,7 @@ const yearRange = (minYear: number, maxYear: number): string[] =>
 
 const partsFromValue = (value: string | undefined): DateParts | null => {
     if (!value) return null;
-    const date = new Date(value);
+    const date = parseLocalDate(value);
     if (Number.isNaN(date.getTime())) return null;
     return { day: date.getDate(), month: date.getMonth(), year: date.getFullYear() };
 };

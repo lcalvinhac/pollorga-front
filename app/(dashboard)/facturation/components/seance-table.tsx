@@ -5,7 +5,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import MonthNavigator from "./month-navigator";
-import { cn } from "@/lib/utils";
+import { cn, parseLocalDate } from "@/lib/utils";
 
 type Seance = Doc<"seances">;
 
@@ -21,7 +21,7 @@ const SeanceRow = ({ seance, isSelected, onSelect }: {
     isSelected: boolean,
     onSelect: () => void
 }) => {
-    const seanceDate = new Date(seance.date);
+    const seanceDate = parseLocalDate(seance.date);
 
     return (
         <button
@@ -58,7 +58,7 @@ const SeanceTable = ({
     initialDate
 }: SeanceTableProps) => {
     const [currentDate, setCurrentDate] = useState(() => {
-        const date = initialDate ? new Date(initialDate) : new Date();
+        const date = initialDate ? parseLocalDate(initialDate) : new Date();
         return {
             month: date.getMonth() + 1,
             year: date.getFullYear()

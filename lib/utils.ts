@@ -26,8 +26,22 @@ export function formatDate(date: Date): string {
     return `${year}-${month}-${day}`;
 };
 
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * "YYYY-MM-DD" -> minuit heure locale. `new Date("YYYY-MM-DD")` lit la chaîne en UTC
+ * et peut donner la veille selon le fuseau. Toute autre chaîne (ex. une date de naissance
+ * enregistrée en ISO complet par les anciennes versions) passe par `new Date()`.
+ */
+export function parseLocalDate(value: string): Date {
+    const match = DATE_ONLY.exec(value);
+    if (!match) return new Date(value);
+    const [, year, month, day] = match;
+    return new Date(Number(year), Number(month) - 1, Number(day));
+};
+
 export function formatDateToFrLocale(dateStr: string): string {
-    const date = new Date(dateStr);
+    const date = parseLocalDate(dateStr);
     const formattedDate = Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
 
     return formattedDate.replace(/^\d{2} (\w)/, (match, p1: string) => match.replace(p1, p1.toUpperCase()));
@@ -66,7 +80,7 @@ export function durationToMinutes(duration: string): number {
 // Retourne null si la date est vide ou invalide (patients enregistrés sans date de naissance).
 export function calculateAge(dateOfBirth: string): number | null {
     if (!dateOfBirth) return null;
-    const dob = new Date(dateOfBirth);
+    const dob = parseLocalDate(dateOfBirth);
     if (Number.isNaN(dob.getTime())) return null;
     const today = new Date();
     let age = today.getFullYear() - dob.getFullYear();
