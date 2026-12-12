@@ -59,14 +59,6 @@ export function formatDateToFrLocale(dateStr: string): string {
     return formattedDate.replace(/^\d{2} (\w)/, (match, p1: string) => match.replace(p1, p1.toUpperCase()));
 };
 
-export const nextMonth = (prev: Date) => {
-    return new Date(prev.getFullYear(), prev.getMonth() + 1);
-};
-
-export const previousMonth = (prev: Date) => {
-    return new Date(prev.getFullYear(), prev.getMonth() - 1);
-};
-
 /** "HH:MM" sur 24 h, le format produit par le TimePicker. */
 export function isValidTime(time: string): boolean {
     return TIME_REGEX.test(time);
