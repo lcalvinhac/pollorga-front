@@ -60,7 +60,7 @@ const PatientsList = () => {
                             </TableCell>
                             <TableCell className="text-muted-foreground">{patient.email}</TableCell>
                             <TableCell>
-                                <PatientStatus patientId={patient._id} status={patient.status as "active" | "completed" | "pending"} />
+                                <PatientStatus patientId={patient._id} status={patient.status} />
                             </TableCell>
                             <TableCell>
                                 <LastSeance lastSeance={patient.lastSeance} />
