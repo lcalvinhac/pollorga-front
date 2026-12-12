@@ -17,6 +17,9 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useTimeSlotCheck } from "@/hooks/use-time-slot-check";
 import { SeanceSlotFields } from "../seance-slot-fields";
 import { TimeSlotStatus } from "../time-slot-status";
+import { durationToMinutes } from "@/lib/utils";
+
+const SPLIT_DURATIONS = ["15", "30", "45"];
 
 interface SplitSeanceModalProps {
   children: React.ReactNode;
@@ -39,6 +42,11 @@ export const SplitSeanceModal = ({
   const [date, setDate] = useState<string | undefined>();
   const [time, setTime] = useState<string | undefined>();
   const [duration, setDuration] = useState("");
+
+  // Le serveur exige une durée reportée strictement inférieure à celle de la séance.
+  const splitOptions = SPLIT_DURATIONS.filter(
+    (minutes) => durationToMinutes(minutes) < durationToMinutes(originalDuration),
+  );
 
   // Vérifie la partie reportée contre les autres séances et contre la séance d'origine raccourcie.
   const timeSlot = useTimeSlotCheck({ enabled: open, date, time, duration, splitFromId: seanceId });
@@ -83,11 +91,9 @@ export const SplitSeanceModal = ({
                 <SelectValue placeholder="Sélectionner la durée à reporter" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="15">15min</SelectItem>
-                <SelectItem value="30">30min</SelectItem>
-                {parseInt(originalDuration) >= 45 && (
-                  <SelectItem value="45">45min</SelectItem>
-                )}
+                {splitOptions.map((minutes) => (
+                  <SelectItem key={minutes} value={minutes}>{minutes}min</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
