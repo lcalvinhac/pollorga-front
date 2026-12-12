@@ -7,6 +7,7 @@ import { customCtx, customMutation } from "convex-helpers/server/customFunctions
 import { durationToMinutes, endOfMonthString, isValidDate, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
 import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
+import { seanceTypeValidator } from "./lib/seanceType";
 
 const triggers = new Triggers<DataModel>();
 
@@ -127,7 +128,7 @@ export const create = customCreate({
         date: v.string(),
         time: v.string(),
         duration: v.string(),
-        type: v.string()
+        type: seanceTypeValidator
     },
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();

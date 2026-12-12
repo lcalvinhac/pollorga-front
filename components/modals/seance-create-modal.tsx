@@ -17,6 +17,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useTimeSlotCheck } from "@/hooks/use-time-slot-check";
 import { SeanceSlotFields } from "../seance-slot-fields";
 import { TimeSlotStatus } from "../time-slot-status";
+import { isSeanceType, type SeanceType } from "@/convex/lib/seanceType";
 
 const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
   value === "weekly" || value === "biweekly";
@@ -69,7 +70,7 @@ const SeanceModal = ({
 
 
   const handleTypeChange = (type: string) => {
-    setSeanceInfo("type", type ? type : "");
+    setSeanceInfo("type", isSeanceType(type) ? type : "");
 
     if (type === "Bilan" || type === "Bilan d'évolution") {
       setSeanceInfo("duration", "150");
@@ -101,20 +102,21 @@ const SeanceModal = ({
     }
   };
 
-  const getSeancePayload = (date: string, time: string, patientId: Id<"patients">) => {
+  const getSeancePayload = (date: string, time: string, patientId: Id<"patients">, type: SeanceType) => {
     return {
       patientId,
       date,
       time,
       duration: seanceInfo.duration,
-      type: seanceInfo.type
+      type
     };
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!selectedPatientId || !seanceInfo.duration) return;
+    const { type } = seanceInfo;
+    if (!selectedPatientId || !seanceInfo.duration || !type) return;
     if (!date) {
       toast.warning("Veuillez choisir une date");
       return;
@@ -149,7 +151,7 @@ const SeanceModal = ({
       const created: string[] = [];
       for (const day of dates) {
         try {
-          await addSeance.mutate(getSeancePayload(day, time, selectedPatientId));
+          await addSeance.mutate(getSeancePayload(day, time, selectedPatientId, type));
           created.push(day);
         } catch (error) {
           console.error(error);
