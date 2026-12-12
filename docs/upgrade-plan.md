@@ -104,6 +104,18 @@ Effort: **S** is under half a day. **M** is one to two days. **L** is more than 
 | D8 | `.eslintrc.js` is ignored by ESLint 9 but still in the repo. | root | L | S |
 | D9 | The invoice route keeps about 180 lines of CSS and template in one function, with the practitioner's identity hard-coded twice. The email template repeats the same inline styles. | `generate-invoice/route.ts`, `email-template.tsx` | L | M |
 
+### 2.6 Issues introduced by the upgrade (re-audit of 2026-12-12, main at `79c349a`)
+
+The re-audit found 45 findings fixed, 5 partly fixed (T9, T10, P1, P4, D4) and 1 not fixed (S13). Phase 8 closes them, together with these new issues:
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| N1 | `npm run lint` (`eslint .`) fails with about 22,700 errors whenever agent worktrees exist in `.claude/worktrees/`: the flat config does not ignore `.claude/**`, and ESLint 9 does not read `.gitignore`. `tsc` also type-checks the worktree copies. | `eslint.config.mjs`, `tsconfig.json` | M | S |
+| N2 | `notes.get_seance_note` has had no caller since step 4.3. It is also the last notes function with the old auth style and a full-table `.filter`. | `convex/notes.ts:28-38` | L | S |
+| N3 | `framer-motion` and `@js-temporal/polyfill` have not been imported since step 4.5, but are still dependencies. CLAUDE.md still lists and recommends them. | `package.json`, `CLAUDE.md` | L | S |
+| N4 | `react-day-picker@8` declares React 18 at most in its peer dependencies, but React is now `^19` (step 7.2), so `npm ls` fails with `ELSPROBLEMS`. | `package.json`, `components/ui/calendar.tsx` | L | S |
+| N5 | Outdated docs: CLAUDE.md still describes `npm run lint` as `next lint`, and a migration comment places the status trigger in `convex/seance.ts`. | `CLAUDE.md:30`, `convex/migratePatientStatus.ts:30` | L | S |
+
 ## 3. Phased plan
 
 Each step is meant to be one small pull request that can be merged on its own. Every step ends with `npm run lint`, `npm run build` and `tsc --noEmit`. After phase 2, `npm run lint` also covers `convex/` and the other folders. The repo has no automated tests, so each step lists what to check by hand.
@@ -166,6 +178,38 @@ Use `convex/migrateUserId.ts` as the pattern, as an `internalMutation`. Each ste
 2. **Align versions.** Match `eslint-config-next` to `next`. Move `react` and `react-dom` to `^19` to match the types and the Next 15 runtime. Fixes T11. Run the full manual smoke test afterwards.
 3. **Document the Puppeteer dev-only branch.** Note that the non-Vercel branch imports the dev-only `puppeteer` package. Optionally move `typescript` off its exact pin.
 
+### Phase 8: Finalization
+
+These steps close what the re-audit of 2026-12-12 left open (see 2.6). Do 8.1 first: until it is merged, the lint gate fails locally. 8.2 and 8.3 both change `package.json` and the lockfile, so merge them one after the other. Do 8.6 after 8.5. The other steps are independent.
+
+1. **Set the lint and typecheck scope.** Add `".claude/**"` to the ESLint `ignores` and `".claude"` to the `tsconfig.json` `exclude`. Fixes N1. Check by hand: with worktrees present, `npm run lint` exits 0, and `tsc --noEmit` still reports a deliberate type error in a scratch file.
+2. **Clean up dependencies and docs.**
+   - Uninstall `framer-motion` and `@js-temporal/polyfill`. Keep `@react-email/render`: `resend` needs it as an optional peer for its `react:` option.
+   - In CLAUDE.md, drop framer-motion from the stack, describe `npm run lint` as `eslint .`, and point date handling to `date-fns` and `lib/time.ts`.
+   - Fix the trigger location in the comment of `convex/migratePatientStatus.ts`.
+   - Fixes N3 and N5.
+3. **Upgrade `react-day-picker` to v9.** Rewrite `components/ui/calendar.tsx` with the v9 API (`classNames` keys, `components.Chevron`), checking the v9 docs first. Fixes N4. Check by hand: `npm ls` exits 0. On `/agenda`, the sidebar calendar shows French months, and a click on a day opens `/agenda?date=YYYY-MM-DD` for the local day.
+4. **Delete a séance's notes with it.**
+   - In the `"seances"` delete trigger of `convex/lib/triggers.ts`, delete the séance's notes through `by_seance`. A patient delete already cascades to its séances, so their notes go too.
+   - Add `convex/migrateOrphanNotes.ts`: `auditOrphanNotes` (`internalQuery`, counts only) and `deleteOrphanNotes` (`internalMutation`, dry run by default). A note is an orphan when its séance or its patient is missing or belongs to another `userId`.
+   - Run it on dev, then on prod, and record the counts in the file header.
+   - Fixes S13. Check by hand: deleting a séance that has a note removes the note from the patient page, and the audit reports 0 orphans.
+5. **Finish the index migration and remove dead code.** In `patients.get`, use the `by_user` index instead of `.filter`. Delete `notes.get_seance_note`. Fixes the rest of P1, and N2. Check by hand: the patient selectors in billing and in the séance modal are unchanged.
+6. **Use one auth style and add return validators.**
+   - Replace the remaining inline `getUserIdentity()` checks in `convex/seance.ts` with `requireUserId`, and with `getOwned` where a document's owner is checked.
+   - Add a `returns` validator to every public query and mutation. Use `doc(schema, table)` from `convex-helpers/validators` for documents, plus a `v.object` for the extra fields, and `v.null()` for mutations that return nothing.
+   - Do not change what any function returns.
+   - Fixes T9. Check by hand: a wrong validator fails at runtime, so open every page (agenda, patient list, patient page and notes, billing).
+7. **Enable `noImplicitOverride`** in `tsconfig.json` and fix the fallout. Fixes the rest of T10.
+8. **Colour every Bilan the same way.** Use `isBilanType` from `lib/seance.ts` instead of `type === "Bilan"` in `seance.tsx` and `seance-table.tsx`. Fixes the rest of D4. Check by hand: a "Bilan d'évolution" takes the Bilan colour in the agenda and in the billing table.
+9. **Reuse Chromium across warm invocations.**
+   - In `generate-pdf/route.ts`, cache the browser at module level and launch a new one only if there is none yet or it has disconnected.
+   - Open and close one page per request, and reset the cache if a launch fails.
+   - Keep the `process.env.VERCEL` branch, the request interception and the timeouts.
+   - Fixes the rest of P4. Check by hand: a second render is faster, two renders can run at once, and a request after a timeout still works.
+
+After the last step, run the audit again (section 1, then every ID from S1 to D9 and from N1 to N5), update the audit date at the top of this file, and run the full manual smoke test with two Clerk accounts.
+
 ### Optional, but it would make phases 3 to 6 safer
 
 Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap detection. It needs no browser and no Convex. This is a proposal only. No test runner exists today, and adding one is a project decision.
@@ -177,3 +221,4 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phases 3 and 4 can run in parallel once phase 2.2 is merged.
 - Phase 5 depends on decisions such as B1 and the existing data values, so plan it on its own.
 - Phases 6 and 7 can be done whenever there is time.
+- Phase 8 comes last. Step 8.1 goes first, 8.2 and 8.3 are merged one after the other, and 8.6 comes after 8.5.
