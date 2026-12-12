@@ -16,7 +16,9 @@ import type {
 import type * as agenda from "../agenda.js";
 import type * as invoice from "../invoice.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_patientStatus from "../lib/patientStatus.js";
 import type * as lib_search from "../lib/search.js";
+import type * as migratePatientStatus from "../migratePatientStatus.js";
 import type * as migrateUserId from "../migrateUserId.js";
 import type * as notes from "../notes.js";
 import type * as patient from "../patient.js";
@@ -36,7 +38,9 @@ declare const fullApi: ApiFromModules<{
   agenda: typeof agenda;
   invoice: typeof invoice;
   "lib/auth": typeof lib_auth;
+  "lib/patientStatus": typeof lib_patientStatus;
   "lib/search": typeof lib_search;
+  migratePatientStatus: typeof migratePatientStatus;
   migrateUserId: typeof migrateUserId;
   notes: typeof notes;
   patient: typeof patient;

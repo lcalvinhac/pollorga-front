@@ -4,6 +4,7 @@ import { Triggers } from "convex-helpers/server/triggers";
 import type { DataModel } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
 import { getOwned, requireUserId } from "./lib/auth";
+import { patientStatusValidator } from "./lib/patientStatus";
 
 const triggers = new Triggers<DataModel>();
 
@@ -93,7 +94,7 @@ export const update = mutation({
 export const updateStatus = mutation({
     args: {
         id: v.id("patients"),
-        status: v.string()
+        status: patientStatusValidator
     },
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
