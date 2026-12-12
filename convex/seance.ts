@@ -27,8 +27,7 @@ async function findOverlap(
     const end = start + durationToMinutes(duration);
     const sameDay = await db
         .query("seances")
-        .withIndex("by_date", (q) => q.eq("date", date))
-        .filter((q) => q.eq(q.field("userId"), userId))
+        .withIndex("by_user_date", (q) => q.eq("userId", userId).eq("date", date))
         .collect();
 
     return sameDay.find((seance) => {
@@ -57,12 +56,12 @@ triggers.register("seances", async (ctx, change) => {
   } else if (change.operation === "delete") {
     // When a seance is deleted, check if it was the last one
     const seance = change.oldDoc;
-    const remainingSeances = await ctx.db
+    const remainingSeance = await ctx.db
       .query("seances")
-      .filter((q) => q.eq(q.field("patientId"), seance.patientId))
-      .collect();
+      .withIndex("by_patient_by_date", (q) => q.eq("patientId", seance.patientId))
+      .first();
 
-    if (remainingSeances.length === 0) {
+    if (remainingSeance === null) {
       // If no seances left, set patient status to pending
       await ctx.db.patch(seance.patientId, { status: "pending" });
     }
@@ -137,14 +136,11 @@ export const update_billing_status = mutation({
 
         const seances = await ctx.db
             .query("seances")
-            .withIndex("by_patient_by_date")
-            .filter((q) =>
-                q.and(
-                    q.eq(q.field("patientId"), args.patientId),
-                    q.eq(q.field("userId"), userId),
-                    q.gte(q.field("date"), startOfMonth),
-                    q.lte(q.field("date"), endOfMonth),
-                )
+            .withIndex("by_user_patient_date", (q) =>
+                q.eq("userId", userId)
+                    .eq("patientId", args.patientId)
+                    .gte("date", startOfMonth)
+                    .lte("date", endOfMonth)
             )
             .collect();
 
@@ -256,7 +252,8 @@ export const get_by_id = query({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
-        return await ctx.db.query("seances").filter((q) => q.and(q.eq(q.field("_id"), args.id), q.eq(q.field("userId"), identity.subject))).first();
+        const seance = await ctx.db.get(args.id);
+        return seance && seance.userId === identity.subject ? seance : null;
     }
 })
 
@@ -267,7 +264,10 @@ export const get_by_date = query({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
-        const seances = await ctx.db.query("seances").filter((q) => q.and(q.eq(q.field("date"), args.date), q.eq(q.field("userId"), identity.subject))).collect();
+        const seances = await ctx.db
+            .query("seances")
+            .withIndex("by_user_date", (q) => q.eq("userId", identity.subject).eq("date", args.date))
+            .collect();
         return seances;
     }
 })
@@ -282,13 +282,10 @@ export const get_last_seance = query({
         const currentDate = new Date().toISOString().slice(0, 10);
         const seance = await ctx.db
             .query("seances")
-            .withIndex("by_date")
-            .filter((q) =>
-                q.and(
-                    q.eq(q.field("patientId"), args.id),
-                    q.lte(q.field("date"), currentDate),
-                    q.eq(q.field("userId"), identity.subject)
-                )
+            .withIndex("by_user_patient_date", (q) =>
+                q.eq("userId", identity.subject)
+                    .eq("patientId", args.id)
+                    .lte("date", currentDate)
             )
             .order("desc")
             .first();
@@ -303,7 +300,10 @@ export const seance_counts_by_date = query({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
-        const seances = await ctx.db.query("seances").filter((q) => q.and(q.eq(q.field("date"), args.date), q.eq(q.field("userId"), identity.subject))).collect();
+        const seances = await ctx.db
+            .query("seances")
+            .withIndex("by_user_date", (q) => q.eq("userId", identity.subject).eq("date", args.date))
+            .collect();
         const countByType: SeanceCount = seances.reduce((acc, seance) => {
             acc[seance.type] = (acc[seance.type] || 0) + 1;
             return acc
@@ -319,7 +319,13 @@ export const seance_by_patient_id = query({
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
-        const seances = await ctx.db.query("seances").withIndex("by_date").order("desc").filter((q) => q.and(q.eq(q.field("patientId"), args.id), q.eq(q.field("userId"), identity.subject))).collect();
+        const seances = await ctx.db
+            .query("seances")
+            .withIndex("by_user_patient_date", (q) =>
+                q.eq("userId", identity.subject).eq("patientId", args.id)
+            )
+            .order("desc")
+            .collect();
         return seances;
     }
 })
@@ -340,14 +346,11 @@ export const monthly_seance_by_patient_id = query({
         const endOfMonth = endOfMonthString(year, month);
         const seances = await ctx.db
             .query("seances")
-            .withIndex("by_date")
-            .filter((q) =>
-                q.and(
-                    q.eq(q.field("patientId"), args.id),
-                    q.gte(q.field("date"), startOfMonth),
-                    q.lte(q.field("date"), endOfMonth),
-                    q.eq(q.field("userId"), identity.subject)
-                )
+            .withIndex("by_user_patient_date", (q) =>
+                q.eq("userId", identity.subject)
+                    .eq("patientId", args.id)
+                    .gte("date", startOfMonth)
+                    .lte("date", endOfMonth)
             )
             .order("asc")
             .collect();
@@ -363,16 +366,15 @@ export const get_patient_next = query({
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
         const currentDate = new Date().toISOString().slice(0, 10);
-        const seance = await ctx.db.query("seances")
-        .filter((q) =>
-            q.and(
-                q.eq(q.field("patientId"), args.id),
-                q.gt(q.field("date"), currentDate),
-                q.eq(q.field("userId"), identity.subject)
+        const seance = await ctx.db
+            .query("seances")
+            .withIndex("by_user_patient_date", (q) =>
+                q.eq("userId", identity.subject)
+                    .eq("patientId", args.id)
+                    .gt("date", currentDate)
             )
-        )
-        .order("asc")
-        .first();
+            .order("asc")
+            .first();
         return seance?.date;
     },
 })
@@ -477,15 +479,12 @@ export const get_monthly_billing = query({
 
     const seances = await ctx.db
       .query("seances")
-      .withIndex("by_date")
-      .filter((q) =>
-        q.and(
-          q.gte(q.field("date"), startOfMonth),
-          q.lte(q.field("date"), endOfMonth),
-          q.eq(q.field("parentSeanceId"), undefined),
-          q.eq(q.field("userId"), identity.subject)
-        )
+      .withIndex("by_user_date", (q) =>
+        q.eq("userId", identity.subject)
+          .gte("date", startOfMonth)
+          .lte("date", endOfMonth)
       )
+      .filter((q) => q.eq(q.field("parentSeanceId"), undefined))
       .collect();
 
     // Group seances by patient
