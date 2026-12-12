@@ -1,25 +1,10 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-import { Triggers } from "convex-helpers/server/triggers";
-import type { DataModel } from "./_generated/dataModel";
 import { patientStatusValidator } from "./lib/patientStatus";
 import { seanceTypeValidator } from "./lib/seanceType";
 import { durationValidator } from "./lib/duration";
 import { splitValidator } from "./lib/split";
-
-const triggers = new Triggers<DataModel>();
-
-triggers.register("patients", async (ctx, change) => {
-    if (change.operation === "delete") {
-      // Find all seances associated with the deleted patientId
-      for await (const seance of ctx.db.query("seances")
-          .filter(q => q.eq(q.field("patientId"), change.id))) {
-        // Delete each seance
-        await ctx.db.delete(seance._id);
-      }
-    }
-  });
 
 export default defineSchema({
     seances: defineTable({

@@ -13,7 +13,7 @@ import { ConvexError } from "convex/values";
 const PatientCreateModal = () => {
     const { isOpen, patientInfo, onClose } = usePatientModal();
 
-    const createPatient = useApiMutation(api.patient.create)
+    const createPatient = useApiMutation(api.patients.create)
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()

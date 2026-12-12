@@ -19,7 +19,7 @@ import { ConvexError } from "convex/values";
 const PatientPage = () => {
     const { patientId } = useParams<{ patientId: Id<"patients"> }>();
     const patient = useQuery(api.patients.get_by_id, { id: patientId });
-    const updatePatient = useApiMutation(api.patient.update);
+    const updatePatient = useApiMutation(api.patients.update);
     const { setPatientInfo, patientInfo } = usePatientModal();
     const [disabled, setDisabled] = useState<boolean>(true);
 
