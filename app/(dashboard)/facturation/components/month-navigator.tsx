@@ -1,10 +1,10 @@
 ﻿import { Button } from "@/components/ui/button";
-import { capitalize } from "@/lib/utils";
+import { capitalize, type YearMonth } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface MonthNavigatorProps {
-  currentDate: { month: number; year: number };
-  onChange: (date: { month: number; year: number }) => void;
+  currentDate: YearMonth;
+  onChange: (date: YearMonth) => void;
 }
 
 export default function MonthNavigator({ currentDate, onChange }: MonthNavigatorProps) {

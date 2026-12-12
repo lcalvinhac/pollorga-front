@@ -17,7 +17,7 @@ import { useSeanceModal } from "@/store/use-seance-modal";
 import { Button } from "./ui/button";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { PatientStatus } from "@/convex/lib/patientStatus";
-import { ConvexError } from "convex/values";
+import { convexErrorMessage } from "@/lib/convex-error";
 
 interface PatientActionsProps {
   children: React.ReactNode;
@@ -39,7 +39,7 @@ export const PatientActions = ({
   const onUpdateStatus = (status: PatientStatus) => {
     updatePatientStatus.mutate({ id, status })
       .then(() => toast.success("Statut du patient mis à jour !"))
-      .catch((error) => toast.error(error instanceof ConvexError ? String(error.data) : "Impossible de mettre à jour le statut du patient..."))
+      .catch((error) => toast.error(convexErrorMessage(error, "Impossible de mettre à jour le statut du patient...")))
   }
 
   const { onOpen } = useSeanceModal();
@@ -47,7 +47,7 @@ export const PatientActions = ({
   const onDelete = () => {
     removePatient.mutate({ id: id })
       .then(() => toast.success("Patient supprimé!"))
-      .catch((error) => toast.error(error instanceof ConvexError ? String(error.data) : "La suppression du patient a échoué..."))
+      .catch((error) => toast.error(convexErrorMessage(error, "La suppression du patient a échoué...")))
   }
 
   return (

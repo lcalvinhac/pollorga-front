@@ -2,13 +2,14 @@ import { ConvexError, v } from "convex/values";
 import type { DatabaseReader } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { endOfMonthString, isValidDate, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
+import { isValidDate, monthRange, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
 import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
 import { splitTwinId } from "./lib/split";
 import { mutationWithTriggers } from "./lib/triggers";
+import { compareSeanceDateTime } from "@/lib/seance";
 
 /** Séance du même praticien qui chevauche [time, time + minutes[ le jour `date`, hors `excludeId`. */
 async function findOverlap(
@@ -79,7 +80,7 @@ async function getNewPatientSeanceIds(
         if (candidates.length >= NEW_PATIENT_SEANCE_COUNT && last && seance.date !== last.date) break;
         candidates.push(seance);
     }
-    candidates.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+    candidates.sort(compareSeanceDateTime);
     return new Set(candidates.slice(0, NEW_PATIENT_SEANCE_COUNT).map((seance) => seance._id));
 }
 
@@ -161,8 +162,7 @@ export const update_billing_status = mutation({
         const userId = await requireUserId(ctx);
         await getOwned(ctx, "patients", args.patientId, userId);
 
-        const startOfMonth = `${args.year}-${String(args.month).padStart(2, "0")}-01`;
-        const endOfMonth = endOfMonthString(args.year, args.month);
+        const { start: startOfMonth, end: endOfMonth } = monthRange(args.year, args.month);
 
         const seances = await ctx.db
             .query("seances")
@@ -266,8 +266,7 @@ export const monthly_seance_by_patient_id = query({
         const targetDate = new Date();
         const year = args.year ?? targetDate.getFullYear();
         const month = args.month ?? targetDate.getMonth() + 1;
-        const startOfMonth = `${year}-${String(month).padStart(2, "0")}-01`;
-        const endOfMonth = endOfMonthString(year, month);
+        const { start: startOfMonth, end: endOfMonth } = monthRange(year, month);
         const seances = await ctx.db
             .query("seances")
             .withIndex("by_user_patient_date", (q) =>
@@ -427,8 +426,7 @@ export const get_monthly_billing = query({
     const year = args.year ?? today.getFullYear();
     const month = args.month ?? today.getMonth() + 1;
 
-    const startOfMonth = `${year}-${String(month).padStart(2, "0")}-01`;
-    const endOfMonth = endOfMonthString(year, month);
+    const { start: startOfMonth, end: endOfMonth } = monthRange(year, month);
 
     // Les parties reportées sont facturées avec leur séance d'origine : on les écarte.
     const seances = (

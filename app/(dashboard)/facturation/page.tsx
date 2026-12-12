@@ -15,7 +15,8 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/components/layout/page-header";
-import { cn } from "@/lib/utils";
+import { cn, toYearMonth } from "@/lib/utils";
+import { computeBillingStats, formatEuros } from "@/lib/billing";
 
 const chartConfig = {
   billedSeances: {
@@ -36,13 +37,7 @@ export default function BillingPage() {
 
   const router = useRouter();
 
-  const [date, setDate] = useState(() => {
-    const now = new Date();
-    return {
-      month: now.getMonth() + 1,
-      year: now.getFullYear()
-    };
-  });
+  const [date, setDate] = useState(() => toYearMonth());
 
   const monthlySeances = useQuery(api.seance.get_monthly_billing, {
     month: date.month,
@@ -71,26 +66,8 @@ export default function BillingPage() {
     }
   );
 
-  const stats = monthlySeances?.reduce(
-    (acc, billing) => {
-      acc.total += billing.sessionCount;
-      acc.billed += (billing.sessionCount - billing.billableCount);
-      acc.paid += billing.paidCount;
-      return acc;
-    },
-    { total: 0, billed: 0, paid: 0 }
-  ) ?? { total: 0, billed: 0, paid: 0 };
-
-  const monthTotal = monthlySeances?.reduce((total, billing) => {
-    if (billing.directPayment) {
-      return total + billing.total;
-    }
-    const paidRatio = billing.sessionCount > 0 ? billing.paidCount / billing.sessionCount : 0;
-    return total + (billing.total * paidRatio)
-  }, 0) ?? 0;
-
-  const billingProgress = stats.total > 0 ? ((stats.billed / stats.total) * 100).toFixed(1) : "0.0";
-  const paymentProgress = stats.billed > 0 ?((stats.paid / stats.billed) * 100).toFixed(1) : "0.0";
+  const stats = computeBillingStats(monthlySeances);
+  const { monthTotal, billingProgress, paymentProgress } = stats;
   const chartData = [{ unbilledSeances: stats.total - (stats.billed + stats.paid), billedSeances: stats.billed, payedSeances: stats.paid }]
 
   const setBillingState = async (patientId: Id<"patients">, currentPaymentStatus: boolean, patientName: string) => {
@@ -110,9 +87,6 @@ export default function BillingPage() {
     }
   }
 
-  const euros = (value: number) =>
-    value.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-
   return (
     <div className="flex flex-col gap-6 p-8">
       <PageHeader
@@ -130,7 +104,7 @@ export default function BillingPage() {
         <Card className="flex flex-col gap-3 p-5">
           <CardTitle>Séances du mois</CardTitle>
           <CardContent>{stats.total}</CardContent>
-          <CardDescription>{euros(monthTotal)} encaissés</CardDescription>
+          <CardDescription>{formatEuros(monthTotal)} encaissés</CardDescription>
         </Card>
 
         <Card className="flex flex-col gap-3 p-5">
@@ -183,7 +157,7 @@ export default function BillingPage() {
                               séances ce mois-ci
                             </tspan>
                             <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 40} className="fill-foreground text-lg font-medium">
-                              {euros(monthTotal)}
+                              {formatEuros(monthTotal)}
                             </tspan>
                           </text>
                         )
@@ -270,7 +244,7 @@ export default function BillingPage() {
                       {billing.directPayment ? "Paiement direct" : "Facturation"}
                     </TableCell>
                     <TableCell className="text-right font-medium tabular">
-                      {euros(billing.total)}
+                      {formatEuros(billing.total)}
                     </TableCell>
                   </TableRow>
                 )

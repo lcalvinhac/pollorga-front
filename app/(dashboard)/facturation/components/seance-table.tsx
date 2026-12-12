@@ -5,7 +5,8 @@ import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import MonthNavigator from "./month-navigator";
-import { cn, parseLocalDate } from "@/lib/utils";
+import { cn, parseLocalDate, toYearMonth } from "@/lib/utils";
+import { compareSeanceDateTime } from "@/lib/seance";
 
 type Seance = Doc<"seances">;
 
@@ -57,13 +58,9 @@ const SeanceTable = ({
     setSelectedSeances,
     initialDate
 }: SeanceTableProps) => {
-    const [currentDate, setCurrentDate] = useState(() => {
-        const date = initialDate ? parseLocalDate(initialDate) : new Date();
-        return {
-            month: date.getMonth() + 1,
-            year: date.getFullYear()
-        };
-    });
+    const [currentDate, setCurrentDate] = useState(() =>
+        toYearMonth(initialDate ? parseLocalDate(initialDate) : new Date())
+    );
 
     useEffect(() => {
         setSelectedSeances([]);
@@ -95,7 +92,7 @@ const SeanceTable = ({
                 if (childSeance) {
                     seanceObj.duration = seance.duration + childSeance.duration;
                     // Date et heure de la moitié la plus tôt, prises ensemble.
-                    const first = `${childSeance.date} ${childSeance.time}` < `${seance.date} ${seance.time}` ? childSeance : seance;
+                    const first = compareSeanceDateTime(childSeance, seance) < 0 ? childSeance : seance;
                     seanceObj.date = first.date;
                     seanceObj.time = first.time;
                 }
@@ -116,23 +113,14 @@ const SeanceTable = ({
         setSelectedSeances(
             selectedIds.has(seance._id)
                 ? selectedSeances.filter(s => s._id !== seance._id)
-                : [...selectedSeances, seance].sort((a, b) => {
-                    const dateComparison = a.date.localeCompare(b.date);
-                    return dateComparison !== 0 ? dateComparison : a.time.localeCompare(b.time);
-                })
+                : [...selectedSeances, seance].sort(compareSeanceDateTime)
         );
     };
 
-    const now = new Date();
-    const isCurrentMonth = currentDate.month === now.getMonth() + 1 && currentDate.year === now.getFullYear();
+    const thisMonth = toYearMonth();
+    const isCurrentMonth = currentDate.month === thisMonth.month && currentDate.year === thisMonth.year;
 
-    const goToCurrentMonth = () => {
-        const now = new Date();
-        setCurrentDate({
-            month: now.getMonth() + 1,
-            year: now.getFullYear()
-        })
-    }
+    const goToCurrentMonth = () => setCurrentDate(toYearMonth());
 
 
     return (

@@ -9,10 +9,10 @@ import { Button } from "../ui/button";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Checkbox } from "../ui/checkbox";
-import { addWeeks } from 'date-fns';
 import { useQuery } from "convex/react";
-import { ConvexError } from "convex/values";
-import { formatDate } from "@/lib/utils";
+import { recurringDates } from "@/lib/utils";
+import { convexErrorMessage } from "@/lib/convex-error";
+import { BILAN_DURATION, SUIVI_DURATIONS, isBilanType } from "@/lib/seance";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useTimeSlotCheck } from "@/hooks/use-time-slot-check";
 import { SeanceSlotFields } from "../seance-slot-fields";
@@ -21,6 +21,8 @@ import { isSeanceType, type SeanceType } from "@/convex/lib/seanceType";
 
 const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
   value === "weekly" || value === "biweekly";
+
+const RECURRENCE_INTERVAL_WEEKS: Record<RecurrenceFrequency, number> = { weekly: 1, biweekly: 2 };
 
 interface SeanceModalProps {
   children: React.ReactNode;
@@ -72,8 +74,8 @@ const SeanceModal = ({
   const handleTypeChange = (type: string) => {
     setSeanceInfo("type", isSeanceType(type) ? type : "");
 
-    if (type === "Bilan" || type === "Bilan d'évolution") {
-      setSeanceInfo("duration", 150);
+    if (isBilanType(type)) {
+      setSeanceInfo("duration", BILAN_DURATION);
     } else {
       setSeanceInfo("duration", null);
     }
@@ -81,19 +83,6 @@ const SeanceModal = ({
 
   const handleDurationChange = (duration: string) => {
     setSeanceInfo("duration", Number(duration));
-  };
-
-  const generateRecurringDates = (startDateStr: string, frequency: RecurrenceFrequency, count: number) => {
-    const dates = [];
-    const [year = 0, month = 1, day = 1] = startDateStr.split('-').map(Number);
-    let currentDate = new Date(year, month - 1, day);  // month - 1 because JS months are 0-based
-
-    for (let i = 0; i < count; i++) {
-      dates.push(formatDate(currentDate));
-      currentDate = addWeeks(currentDate, frequency === 'weekly' ? 1 : 2);
-    }
-
-    return dates;
   };
 
   const handleRecurrenceFrequencyChange = (frequency: string) => {
@@ -137,12 +126,11 @@ const SeanceModal = ({
       return;
     }
 
-    const errorMessage = (error: unknown) =>
-      error instanceof ConvexError ? String(error.data) : "erreur inattendue";
+    const errorMessage = (error: unknown) => convexErrorMessage(error, "erreur inattendue");
 
     try {
       const dates = isRecurring && seanceInfo.recurrenceFrequency
-        ? generateRecurringDates(date, seanceInfo.recurrenceFrequency, recurrenceCount)
+        ? recurringDates(date, RECURRENCE_INTERVAL_WEEKS[seanceInfo.recurrenceFrequency], recurrenceCount)
         : [date];
 
       // 1. Vérifier TOUTES les dates avant de créer quoi que ce soit : un conflit annule l'ensemble.
@@ -232,11 +220,11 @@ const SeanceModal = ({
             <Select
               onValueChange={handleDurationChange}
               value={seanceInfo.duration?.toString() ?? ""}
-              disabled={!seanceInfo.type || seanceInfo.type === "Bilan" || seanceInfo.type === "Bilan d'évolution"}
+              disabled={!seanceInfo.type || isBilanType(seanceInfo.type)}
             >
               <SelectTrigger>
                 <SelectValue>
-                  {seanceInfo.type === "Bilan" || seanceInfo.type === "Bilan d'évolution"
+                  {isBilanType(seanceInfo.type)
                       ? "2h30"
                       : seanceInfo.duration || "Sélectionner une durée"
                     }
@@ -244,12 +232,11 @@ const SeanceModal = ({
               </SelectTrigger>
               <SelectContent>
                 {seanceInfo.type === "Suivi" ? (
-                  <>
-                    <SelectItem value="30">30min</SelectItem>
-                    <SelectItem value="45">45min</SelectItem>
-                  </>
+                  SUIVI_DURATIONS.map((minutes) => (
+                    <SelectItem key={minutes} value={String(minutes)}>{minutes}min</SelectItem>
+                  ))
                 ) : (
-                  <SelectItem value="150">2h30</SelectItem>
+                  <SelectItem value={String(BILAN_DURATION)}>2h30</SelectItem>
                 )}
               </SelectContent>
             </Select>
