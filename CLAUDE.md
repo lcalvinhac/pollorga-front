@@ -18,7 +18,7 @@ Application de gestion de cabinet (patients, séances, agenda, facturation). UI 
 - Convex (base de données + fonctions serveur), authentification Clerk (`@clerk/nextjs`)
 - Tailwind CSS 3 + composants Radix/shadcn (`components/ui/`), `framer-motion`, `recharts`, `sonner`
 - Zustand pour l'état UI (`store/`)
-- Factures : génération PDF via `puppeteer-core` + `@sparticuz/chromium` (sur Vercel), envoi par email via Resend, stockage `@vercel/blob`
+- Factures : génération PDF via `puppeteer-core` + `@sparticuz/chromium` (sur Vercel), envoi par email via Resend (pas de stockage : le PDF est généré à la demande)
 - Alias d'import : `@/*` → racine du projet
 
 ## Commandes

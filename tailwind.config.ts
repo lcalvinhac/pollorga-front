@@ -86,8 +86,5 @@ export default {
   },
   plugins: [
     tailwindcssAnimate,
-    // tailwindcss-font-inter ships no type declarations, so it stays a require().
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require("tailwindcss-font-inter"),
   ],
 } satisfies Config;
