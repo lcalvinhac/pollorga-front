@@ -1,8 +1,6 @@
 import { useState } from "react"
 import { Button } from "./ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog"
-import { cn } from "@/lib/utils";
-import { motion, useMotionValue, useTransform } from "framer-motion";
 import { Clock } from "lucide-react";
 
 interface TimePickerProps {
@@ -22,11 +20,6 @@ const TimePicker = ({
 }: TimePickerProps) => {
 
     const [isOpen, setIsOpen] = useState(false);
-
-    // Parallax effect
-    const y = useMotionValue(0);
-    const opacity = useTransform(y, [-100, 0, 100], [0.3, 1, 0.3]);
-    const scale = useTransform(y, [-100, 0, 100], [0.1, 1, 0.1]);
 
     return (
         <div className="flex flex-col items-center justify-center">
@@ -51,19 +44,16 @@ const TimePicker = ({
 
                         <div className="overflow-y-auto h-80 w-full flex flex-col items-center no-scrollbar snap-y snap-mandatory">
                             {times.map((time, index) => (
-                                <motion.div
+                                <div
                                     key={index}
-                                    className={cn(
-                                        "text-4xl py-3 transition-all duration-200 snap-center cursor-pointer",
-                                    )}
-                                    style={{ opacity, scale }}
+                                    className="text-4xl py-3 transition-all duration-200 snap-center cursor-pointer"
                                     onClick={() => {
                                         onChange(time);
                                         setIsOpen(false);
                                     }}
                                 >
                                     {time}
-                                </motion.div>
+                                </div>
                             ))}
                         </div>
                     </div>

@@ -1,14 +1,10 @@
-"use client"
-
 import { UserButton } from "@clerk/nextjs";
 import AddPatientButton from "../_components/add-patient-btn";
 import PatientsList from "../_components/patients-list";
 import SearchInput from "../_components/search-input";
 import { PageHeader } from "@/components/layout/page-header";
-import React from "react";
 
 export default function PatientsPage() {
-
   return (
     <div className="flex h-full flex-col gap-6 p-8">
       <PageHeader

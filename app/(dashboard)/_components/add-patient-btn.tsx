@@ -1,4 +1,6 @@
-﻿import { Button } from "@/components/ui/button"
+"use client"
+
+import { Button } from "@/components/ui/button"
 import { usePatientModal } from "@/store/use-patient-modal"
 import { Plus } from "lucide-react"
 

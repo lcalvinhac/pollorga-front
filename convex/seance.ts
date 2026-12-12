@@ -4,7 +4,7 @@ import { mutation, query } from "./_generated/server";
 import { Triggers } from "convex-helpers/server/triggers";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
-import { durationToMinutes, endOfMonthString, isValidTime, minutesToTime, timeToMinutes } from "@/lib/utils";
+import { durationToMinutes, endOfMonthString, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
 import { getSeancePrice } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
 

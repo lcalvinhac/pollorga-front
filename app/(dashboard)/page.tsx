@@ -1,9 +1,7 @@
-"use client"
-
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { capitalize } from "@/lib/utils";
+import TodayLabel from "./_components/today-label";
 
 const sections = [
   {
@@ -30,14 +28,10 @@ const sections = [
 ];
 
 export default function DashboardPage() {
-  const today = capitalize(
-    new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
-  );
-
   return (
     <div className="mx-auto flex h-full w-full max-w-6xl flex-col justify-center gap-10 px-8 py-12">
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-brand">{today}</p>
+        <TodayLabel className="text-sm font-medium text-brand" />
         <h1 className="text-4xl font-semibold tracking-tight">Bienvenue sur Pollorga</h1>
         <p className="max-w-xl text-muted-foreground">
           L&apos;agenda, la patientèle et la facturation du cabinet, au même endroit.
