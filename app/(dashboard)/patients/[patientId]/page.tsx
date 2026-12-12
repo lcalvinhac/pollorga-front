@@ -60,6 +60,8 @@ const PatientPage = () => {
         );
     }
 
+    const age = calculateAge(patient.DoB);
+
     return (
         <div className="grid h-full grid-cols-1 gap-6 overflow-y-auto p-8 lg:grid-cols-2">
             {/* Left Section */}
@@ -67,9 +69,11 @@ const PatientPage = () => {
                 <div className="flex flex-col items-start gap-3">
                     <h1 className="text-2xl font-semibold tracking-tight">
                         {patient?.firstName} {patient?.lastName}
-                        <span className="ml-2 font-normal text-muted-foreground tabular">
-                            {calculateAge(patient.DoB)} ans
-                        </span>
+                        {age !== null && (
+                            <span className="ml-2 font-normal text-muted-foreground tabular">
+                                {age} ans
+                            </span>
+                        )}
                     </h1>
                     <PatientStatus patientId={patient._id} status={patient.status as "active" | "completed" | "pending"} />
                 </div>

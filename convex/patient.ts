@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation } from "./_generated/server";
 import { Triggers } from "convex-helpers/server/triggers";
 import type { DataModel } from "./_generated/dataModel";
@@ -6,6 +6,13 @@ import { customCtx, customMutation } from "convex-helpers/server/customFunctions
 import { getOwned, requireUserId } from "./lib/auth";
 
 const triggers = new Triggers<DataModel>();
+
+// La date de naissance est obligatoire : refuser une chaîne vide ou non analysable.
+function assertValidDoB(DoB: string) {
+    if (!DoB.trim() || Number.isNaN(new Date(DoB).getTime())) {
+        throw new ConvexError("Date de naissance invalide");
+    }
+}
 
 export const create = mutation({
     args: {
@@ -21,6 +28,7 @@ export const create = mutation({
         if (!identity) {
             throw new Error("Unauthorized!")
         }
+        assertValidDoB(args.DoB);
 
         await ctx.db.insert("patients", {
             firstName: args.firstName,
@@ -71,6 +79,7 @@ export const update = mutation({
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         await getOwned(ctx, "patients", args.id, userId);
+        assertValidDoB(args.DoB);
         await ctx.db.patch(args.id, {
             firstName: args.firstName,
             lastName: args.lastName,

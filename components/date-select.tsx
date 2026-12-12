@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { getDaysInMonth } from "date-fns";
 import {
     Select,
     SelectContent,
@@ -10,77 +11,105 @@ interface DateSelectProps {
     onChange: (date: Date | null) => void;
     disabled?: boolean;
     value?: string;
+    /** First year offered (default 1970). */
+    minYear?: number;
+    /** Last year offered (default: current year + 2, so séances can be booked ahead). */
+    maxYear?: number;
 }
 
-const DateSelect = ({ onChange, disabled, value }: DateSelectProps) => {
-    const currentDate = useMemo(() => value ? new Date(value) : new Date(), [value]);
-    const [internalDate, setInternalDate] = useState(currentDate);
+interface DateParts {
+    day?: number;
+    month?: number;
+    year?: number;
+}
 
-    useEffect(() => {
-        setInternalDate(currentDate)
-    }, [currentDate]);
+const DAYS: string[] = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
 
-    const days: string[] = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
+const MONTHS: string[] = (() => {
+    const formatter = new Intl.DateTimeFormat("fr", { month: "long" });
+    const year = new Date().getFullYear();
+    return Array.from({ length: 12 }, (_, monthIndex) => formatter.format(new Date(year, monthIndex)));
+})();
+
+const DEFAULT_MIN_YEAR = 1970;
+const DEFAULT_YEARS_AHEAD = 2;
+
+const yearRange = (minYear: number, maxYear: number): string[] =>
+    Array.from({ length: Math.max(maxYear - minYear + 1, 0) }, (_, i) => (maxYear - i).toString());
+
+const partsFromValue = (value: string | undefined): DateParts | null => {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return { day: date.getDate(), month: date.getMonth(), year: date.getFullYear() };
+};
+
+const placeholderClass = "text-muted-foreground";
+
+// The displayed date comes from `value`. When `value` is empty or cannot be
+// parsed, the parts the user picks are shown from a draft instead, and kept there
+// until day, month and year are all set: only then is `onChange` called. This
+// avoids showing a date that was never stored.
+const DateSelect = ({ onChange, disabled, value, minYear, maxYear }: DateSelectProps) => {
+    const [draft, setDraft] = useState<DateParts>({});
+
+    // Computed on render (not at module load) so a tab left open over New Year
+    // still offers the new year.
     const currentYear = new Date().getFullYear();
-    const years: string[] = Array.from({ length: currentYear - 1970 + 1 }, (_, i) => (1970 + i).toString()).reverse();
+    const firstYear = minYear ?? DEFAULT_MIN_YEAR;
+    const lastYear = maxYear ?? currentYear + DEFAULT_YEARS_AHEAD;
+    const years = useMemo(() => yearRange(firstYear, lastYear), [firstYear, lastYear]);
 
-    const getMonths = (locale: string): string[] => {
-        const year = new Date().getFullYear();
-        const monthList = [...Array(12).keys()];
+    const parts = partsFromValue(value) ?? draft;
 
-        const formatter = new Intl.DateTimeFormat(locale, {
-            month: "long"
-        });
+    const handleDateChange = (selected: string, type: keyof DateParts) => {
+        const next: DateParts = { ...parts };
+        if (type === "day") next.day = parseInt(selected);
+        if (type === "month") next.month = MONTHS.findIndex((m) => m === selected);
+        if (type === "year") next.year = parseInt(selected);
 
-        return monthList.map((monthIndex) => formatter.format(new Date(year, monthIndex)));
-    }
-
-    const selectedDay = internalDate.getDate().toString();
-    const selectedMonth = getMonths("fr")[internalDate.getMonth()];
-    const selectedYear = internalDate.getFullYear().toString();
-
-
-    const handleDateChange = (value: string, type: 'day' | 'month' | 'year') => {
-        let day = internalDate.getDate();
-        let month = internalDate.getMonth();
-        let year = internalDate.getFullYear();
-
-        if (type === 'day') day = parseInt(value);
-        if (type === 'month') month = getMonths("fr").findIndex(m => m === value);
-        if (type === 'year') year = parseInt(value);
-
-        const newDate = new Date(year, month, day);
-        setInternalDate(newDate);
-        onChange(newDate);
+        if (next.day === undefined || next.month === undefined || next.year === undefined) {
+            setDraft(next);
+            return;
+        }
+        // Clamp the day to the month's length so that e.g. 31 + février does not
+        // roll over into mars.
+        const day = Math.min(next.day, getDaysInMonth(new Date(next.year, next.month)));
+        setDraft({});
+        onChange(new Date(next.year, next.month, day));
     };
+
+    const selectedDay = parts.day?.toString() ?? "";
+    const selectedMonth = parts.month !== undefined ? MONTHS[parts.month] ?? "" : "";
+    const selectedYear = parts.year?.toString() ?? "";
 
     return (
         <div className="flex gap-2">
-            <Select value={selectedDay} disabled={disabled} onValueChange={(value) => handleDateChange(value, 'day')}>
+            <Select value={selectedDay} disabled={disabled} onValueChange={(v) => handleDateChange(v, "day")}>
                 <SelectTrigger className="w-16">
-                    {selectedDay}
+                    {selectedDay || <span className={placeholderClass}>Jour</span>}
                 </SelectTrigger>
                 <SelectContent>
-                    {days.map((day) => (
+                    {DAYS.map((day) => (
                         <SelectItem key={day} value={day}>{day}</SelectItem>
                     ))}
                 </SelectContent>
             </Select>
 
-            <Select value={selectedMonth} disabled={disabled} onValueChange={(value) => handleDateChange(value, 'month')}>
+            <Select value={selectedMonth} disabled={disabled} onValueChange={(v) => handleDateChange(v, "month")}>
                 <SelectTrigger className="w-32">
-                    {selectedMonth}
+                    {selectedMonth || <span className={placeholderClass}>Mois</span>}
                 </SelectTrigger>
                 <SelectContent>
-                    {getMonths("fr").map((month) => (
+                    {MONTHS.map((month) => (
                         <SelectItem key={month} value={month}>{month.charAt(0).toUpperCase() + month.slice(1)}</SelectItem>
                     ))}
                 </SelectContent>
             </Select>
 
-            <Select value={selectedYear} disabled={disabled} onValueChange={(value) => handleDateChange(value, 'year')}>
+            <Select value={selectedYear} disabled={disabled} onValueChange={(v) => handleDateChange(v, "year")}>
                 <SelectTrigger className="w-32">
-                    {selectedYear}
+                    {selectedYear || <span className={placeholderClass}>Année</span>}
                 </SelectTrigger>
                 <SelectContent>
                     {years.map((year) => (

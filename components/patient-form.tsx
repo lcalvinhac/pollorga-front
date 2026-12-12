@@ -11,6 +11,9 @@ type TextField = (typeof TEXT_FIELDS)[number];
 const isTextField = (name: string): name is TextField =>
     (TEXT_FIELDS as readonly string[]).includes(name);
 
+// Plage d'années pour la date de naissance : de 120 ans à l'année en cours.
+const DOB_MAX_AGE = 120;
+
 interface PatientFormProps {
     disabled: boolean;
 }
@@ -19,6 +22,8 @@ const PatientForm = ({
 }: PatientFormProps) => {
 
     const { patientInfo, setPatientInfo } = usePatientModal();
+    const currentYear = new Date().getFullYear();
+    const dobMinYear = currentYear - DOB_MAX_AGE;
 
 
     const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -87,6 +92,8 @@ const PatientForm = ({
                 <Label htmlFor="DoB" className="text-xs font-normal">Date de naissance</Label>
                 <DateSelect
                     disabled={disabled}
+                    minYear={dobMinYear}
+                    maxYear={currentYear}
                     onChange={handleDateOfBirthChange}
                     value={patientInfo.DoB}
                 />
