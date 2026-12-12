@@ -9,10 +9,7 @@ import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator, type SeanceType } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
-import { seanceSplit, splitTwinId } from "./lib/split";
-
-/** Champs à retirer d'un document en écrivant `split` (étape 5.5, déploiement 1). */
-const LEGACY_SPLIT_UNSET = { isSplitted: undefined, parentSeanceId: undefined, childSeanceId: undefined };
+import { LEGACY_SPLIT_UNSET, seanceSplit, splitTwinId } from "./lib/split";
 
 const triggers = new Triggers<DataModel>();
 
@@ -265,7 +262,7 @@ export const mark_billed = mutation({
             const twinId = splitTwinId(seanceSplit(seance));
             if (twinId) {
                 const twin = await ctx.db.get(twinId);
-                // `remove` peut laisser un lien orphelin : on ignore une moitié absente.
+                // Lien orphelin hérité d'avant l'étape 5.5 (ignoré par le backfill) : on ignore une moitié absente.
                 if (twin && twin.userId === identity.subject) {
                     toMark.add(twinId);
                 }

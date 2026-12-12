@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, type DatabaseReader } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { seanceSplit, splitTwinId, type SeanceSplit } from "./lib/split";
+import { LEGACY_SPLIT_UNSET, seanceSplit, splitTwinId, type SeanceSplit } from "./lib/split";
 
 // Step 5.5 (docs/upgrade-plan.md): isSplitted / parentSeanceId / childSeanceId -> one `split` field.
 // Internal: run from the CLI only, e.g. `npx convex run migrateSeanceSplit:auditSeanceSplits`.
@@ -82,7 +82,6 @@ export const backfillSeanceSplit = internalMutation({
     const plans = await Promise.all(seances.map(async (seance) => [seance, await planFor(ctx.db, seance)] as const));
     let clean = 0;
     for (const [seance, plan] of plans) {
-      const legacyUnset = { isSplitted: undefined, parentSeanceId: undefined, childSeanceId: undefined };
       switch (plan.kind) {
         case "clean":
           clean++;
@@ -91,11 +90,11 @@ export const backfillSeanceSplit = internalMutation({
           bump(skipped, plan.reason);
           break;
         case "unset":
-          if (!dryRun) await ctx.db.patch(seance._id, legacyUnset);
+          if (!dryRun) await ctx.db.patch(seance._id, LEGACY_SPLIT_UNSET);
           bump(changes, planLabel(plan));
           break;
         case "convert":
-          if (!dryRun) await ctx.db.patch(seance._id, { split: plan.split, ...legacyUnset });
+          if (!dryRun) await ctx.db.patch(seance._id, { split: plan.split, ...LEGACY_SPLIT_UNSET });
           bump(changes, planLabel(plan));
           break;
       }

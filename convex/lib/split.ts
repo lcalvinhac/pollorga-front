@@ -15,6 +15,9 @@ export const splitValidator = v.union(
 
 export type SeanceSplit = Infer<typeof splitValidator>;
 
+/** Anciens champs à retirer d'un document en écrivant `split` (retirés du schéma au déploiement 2). */
+export const LEGACY_SPLIT_UNSET = { isSplitted: undefined, parentSeanceId: undefined, childSeanceId: undefined };
+
 type SplitFields = Pick<Doc<"seances">, "split" | "parentSeanceId" | "childSeanceId">;
 
 /**
