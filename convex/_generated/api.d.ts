@@ -13,10 +13,14 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as agenda from "../agenda.js";
 import type * as invoice from "../invoice.js";
+import type * as lib_auth from "../lib/auth.js";
+import type * as lib_search from "../lib/search.js";
 import type * as migrateUserId from "../migrateUserId.js";
 import type * as notes from "../notes.js";
 import type * as patient from "../patient.js";
+import type * as patientList from "../patientList.js";
 import type * as patients from "../patients.js";
 import type * as seance from "../seance.js";
 
@@ -29,10 +33,14 @@ import type * as seance from "../seance.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  agenda: typeof agenda;
   invoice: typeof invoice;
+  "lib/auth": typeof lib_auth;
+  "lib/search": typeof lib_search;
   migrateUserId: typeof migrateUserId;
   notes: typeof notes;
   patient: typeof patient;
+  patientList: typeof patientList;
   patients: typeof patients;
   seance: typeof seance;
 }>;

@@ -16,10 +16,10 @@ import { UpdateModal } from "@/components/modals/update-modal";
 import { SplitSeanceModal } from "@/components/modals/split-seance-modal";
 import { useState } from "react";
 import { NoteModal } from "@/components/modals/note-modal";
-import { useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
+import type { AgendaSeance } from "./agenda";
 
 interface SeanceActionsProps {
   children: React.ReactNode;
@@ -30,6 +30,8 @@ interface SeanceActionsProps {
   time: string;
   duration: string;
   patientId: Id<"patients">;
+  /** Note de la séance, fournie par la query de l'agenda (`null` si aucune). */
+  existingNote: AgendaSeance["note"];
 }
 
 export const SeanceActions = ({
@@ -41,6 +43,7 @@ export const SeanceActions = ({
   time,
   duration,
   patientId,
+  existingNote,
 }: SeanceActionsProps) => {
   const removeSeance = useApiMutation(api.seance.remove);
   const updateSeance = useApiMutation(api.seance.update_date);
@@ -50,8 +53,6 @@ export const SeanceActions = ({
   const removeNote = useApiMutation(api.notes.remove);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const router = useRouter();
-
-  const existingNote = useQuery(api.notes.get_seance_note, { seanceId: id });
 
   const onNoteSubmit = (text: string) => {
     if (existingNote) {

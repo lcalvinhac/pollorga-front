@@ -80,6 +80,7 @@ const SeanceTable = ({
     const aggregatedSeances = useMemo(() => {
         if (!seancesData) return [];
 
+        const byId = new Map<Id<"seances">, Seance>(seancesData.map(seance => [seance._id, seance]));
         const seanceMap = new Map<Id<"seances">, Seance>();
 
         seancesData.forEach(seance => {
@@ -88,7 +89,7 @@ const SeanceTable = ({
             const seanceObj: Seance = { ...seance };
 
             if (seance.isSplitted && seance.childSeanceId) {
-                const childSeance = seancesData.find(s => s._id === seance.childSeanceId);
+                const childSeance = byId.get(seance.childSeanceId);
                 if (childSeance) {
                     seanceObj.duration = (parseInt(seance.duration) +
                         parseInt(childSeance.duration)).toString();

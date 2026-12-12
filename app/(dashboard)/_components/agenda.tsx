@@ -7,6 +7,11 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { capitalize } from "@/lib/utils";
 import Day from "./day";
 import { useSearchParams } from "next/navigation";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import type { FunctionReturnType } from "convex/server";
+
+export type AgendaSeance = FunctionReturnType<typeof api.agenda.week>[number];
 
 export interface weekCalendarProps {
     date: Temporal.PlainDate;
@@ -48,6 +53,12 @@ const Agenda = () => {
 
         setWeekCalendar(calendar)
     }, [startOfWeek])
+
+    // Une seule query pour toute la semaine affichée (lundi -> dimanche).
+    const weekSeances = useQuery(api.agenda.week, {
+        from: startOfWeek.toString(),
+        to: startOfWeek.add({ days: 6 }).toString(),
+    });
 
     const next = () => {
         setStartOfWeek(prev => prev.add({ days: 7 }));
@@ -124,6 +135,7 @@ const Agenda = () => {
                             <Day
                                 key={index}
                                 day={day}
+                                seances={weekSeances?.filter((seance) => seance.date === day.date.toString())}
                             />
                         ))}
                     </div>

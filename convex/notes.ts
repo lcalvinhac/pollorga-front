@@ -40,12 +40,22 @@ export const get_seance_note = query({
 export const get_patient_notes = query({
   args: { patientId: v.id("patients") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized!");
-    return await ctx.db
+    const userId = await requireUserId(ctx);
+    const notes = await ctx.db
       .query("notes")
-      .filter((q) => q.and(q.eq(q.field("patientId"), args.patientId), q.eq(q.field("userId"), identity.subject)))
+      .withIndex("by_user_patient", (q) => q.eq("userId", userId).eq("patientId", args.patientId))
       .collect();
+    // La date de la séance accompagne chaque note : le client n'a plus à charger
+    // toutes les séances du patient pour la retrouver (P5).
+    return await Promise.all(
+      notes.map(async (note) => {
+        const seance = await ctx.db.get(note.seanceId);
+        return {
+          ...note,
+          seanceDate: seance && seance.userId === userId ? seance.date : null,
+        };
+      }),
+    );
   },
 })
 

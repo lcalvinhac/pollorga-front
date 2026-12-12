@@ -1,55 +1,52 @@
-import { api } from "@/convex/_generated/api";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { useQuery } from "convex/react";
+import type { Id } from "@/convex/_generated/dataModel";
+import type { PatientRow } from "./patients-list";
 import { useRouter } from "next/navigation";
 import { parseLocalDate } from "@/lib/utils";
 
+type Billing = PatientRow["billing"];
+
 interface SeanceStatusProps {
     patientId: Id<"patients">;
+    billing: Billing;
 }
 
-type SeanceWithBilling = Pick<Doc<"seances">, "date" | "isBilled" | "isPayed">;
+type ColorType = "blue" | "green" | "orange" | "red" | "gray";
 
-const SeanceStatus = ({ patientId }: SeanceStatusProps) => {
+const calculateBillingStatus = (billing: Billing): { text: string, color: ColorType } => {
+    if (billing.count === 0) return { text: "Aucune séance", color: "gray" };
+
+    const allBilled = billing.billedCount === billing.count;
+    const allPayed = billing.payedCount === billing.count;
+    const somePayed = billing.payedCount > 0;
+    const noBilledOrPayed = billing.billedOrPayedCount === 0;
+
+    // Facturée depuis plus d'un mois sans paiement
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    const hasOverdue = billing.oldestUnpaidBilledDate !== null
+        && parseLocalDate(billing.oldestUnpaidBilledDate) < oneMonthAgo;
+
+    if (hasOverdue) {
+        return { text: "En retard", color: "red" };
+    }
+    if (allBilled && allPayed) {
+        return { text: "Payé", color: "green" };
+    }
+    if (allBilled && somePayed) {
+        return { text: "Paiement partiel", color: "orange" };
+    }
+    if (noBilledOrPayed) {
+        return { text: "À facturer", color: "blue" };
+    }
+
+    return { text: "En cours", color: "gray" };
+};
+
+const SeanceStatus = ({ patientId, billing }: SeanceStatusProps) => {
     const router = useRouter();
-    const seances = useQuery(api.seance.seance_by_patient_id, { id: patientId });
 
-    type ColorType = "blue" | "green" | "orange" | "red" | "gray";
-
-    const calculateBillingStatus = (seances: SeanceWithBilling[]): { text: string, color: ColorType } => {
-        if (!seances || seances.length === 0) return { text: "Aucune séance", color: "gray" };
-
-        const allBilled = seances.every(s => s.isBilled);
-        const allPayed = seances.every(s => s.isPayed);
-        const somePayed = seances.some(s => s.isPayed);
-        const noBilledOrPayed = seances.every(s => !s.isBilled && !s.isPayed);
-
-        // Check for overdue payments
-        const currentDate = new Date();
-        const oneMonthAgo = new Date();
-        oneMonthAgo.setMonth(currentDate.getMonth() - 1);
-
-        const hasOverdue = seances
-            .filter(s => s.isBilled && !s.isPayed)
-            .some(s => parseLocalDate(s.date) < oneMonthAgo);
-
-        if (hasOverdue) {
-            return { text: "En retard", color: "red" };
-        }
-        if (allBilled && allPayed) {
-            return { text: "Payé", color: "green" };
-        }
-        if (allBilled && somePayed) {
-            return { text: "Paiement partiel", color: "orange" };
-        }
-        if (noBilledOrPayed) {
-            return { text: "À facturer", color: "blue" };
-        }
-
-        return { text: "En cours", color: "gray" };
-    };
-
-    const status = calculateBillingStatus(seances || []);
+    const status = calculateBillingStatus(billing);
 
     const colorStyles = {
         blue: "text-brand bg-brand-soft",
