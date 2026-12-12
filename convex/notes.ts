@@ -25,18 +25,6 @@ export const add = mutation({
   },
 });
 
-export const get_seance_note = query({
-  args: { seanceId: v.id("seances") },
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized!");
-    return await ctx.db
-      .query("notes")
-      .filter((q) => q.and(q.eq(q.field("seanceId"), args.seanceId), q.eq(q.field("userId"), identity.subject)))
-      .first();
-  },
-});
-
 export const get_patient_notes = query({
   args: { patientId: v.id("patients") },
   handler: async (ctx, args) => {
