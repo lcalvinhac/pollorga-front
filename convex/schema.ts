@@ -32,7 +32,9 @@ export default defineSchema({
         childSeanceId: v.optional(v.id("seances")),
     })
     .index("by_date", ["date"])
-    .index("by_patient_by_date", ["patientId", "date"]),
+    .index("by_patient_by_date", ["patientId", "date"])
+    .index("by_user_date", ["userId", "date"])
+    .index("by_user_patient_date", ["userId", "patientId", "date"]),
     patients: defineTable({
         firstName: v.string(),
         lastName: v.string(),
@@ -41,12 +43,16 @@ export default defineSchema({
         status: v.string(),
         directPayment: v.boolean(),
         userId: v.string(),
-    }),
+    })
+    .index("by_user", ["userId"]),
     notes: defineTable({
       text: v.string(),
       patientId: v.id("patients"),
       seanceId: v.id("seances"),
       userId: v.string(),
-    }),
+    })
+    .index("by_user", ["userId"])
+    .index("by_user_patient", ["userId", "patientId"])
+    .index("by_seance", ["seanceId"]),
 });
 
