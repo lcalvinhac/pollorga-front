@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
-import React, { useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import SeanceTable from "../components/seance-table";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,30 @@ import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { formatMonth } from "@/lib/utils";
 import { LoadingSpinner } from "@/components/auth/loading";
 
+// Erreur dont le message vient du code (textes fixes de /api/generate-pdf) : affichable tel quel.
+class PdfGenerationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "PdfGenerationError";
+    }
+}
+
+type RenderedPdf = { base64: string; bytes: Uint8Array<ArrayBuffer> };
+
+// Décode le base64 et vérifie l'en-tête "%PDF-" : un contenu invalide rejette au lieu d'être mis en cache.
+function decodePdf(base64: string): Uint8Array<ArrayBuffer> {
+    let binary: string;
+    try {
+        binary = atob(base64);
+    } catch {
+        throw new PdfGenerationError("Le contenu du PDF est invalide");
+    }
+    if (!binary.startsWith("%PDF-")) {
+        throw new PdfGenerationError("Le contenu du PDF est invalide");
+    }
+    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+
 const BillingPage = () => {
     const router = useRouter();
     const { patientId } = useParams<{ patientId: Id<"patients"> }>();
@@ -35,7 +59,16 @@ const BillingPage = () => {
     const [isSending, setIsSending] = useState<boolean>(false);
     // PDF (base64) rendu pour le HTML courant : téléchargement et envoi le réutilisent
     // au lieu de relancer Chromium. La clé `html` invalide le cache dès que l'aperçu change.
-    const pdfCache = useRef<{ html: string; pdf: Promise<string> } | null>(null);
+    const pdfCache = useRef<{ html: string; pdf: Promise<RenderedPdf> } | null>(null);
+
+    // Toute modification de la sélection (ou du changement de mois dans SeanceTable) rend
+    // l'aperçu obsolète : on l'efface pour ne pas envoyer une facture qui ne correspond plus
+    // aux séances marquées facturées. Référence stable : SeanceTable l'utilise dans un useEffect.
+    const updateSelectedSeances = useCallback((seances: Doc<"seances">[]) => {
+        setSelectedSeances(seances);
+        setInvoiceHTML(null);
+        pdfCache.current = null;
+    }, []);
 
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
@@ -84,7 +117,7 @@ const BillingPage = () => {
         }
     }
 
-    const getPdf = (html: string): Promise<string> => {
+    const getPdf = (html: string): Promise<RenderedPdf> => {
         if (pdfCache.current?.html === html) {
             return pdfCache.current.pdf;
         }
@@ -95,13 +128,17 @@ const BillingPage = () => {
                 body: JSON.stringify({ htmlContent: html }),
             });
             if (!response.ok) {
-                throw new Error(`Impossible de générer le fichier PDF (${response.status})`);
+                // La route ne renvoie que des messages fixes (aucune donnée patient).
+                const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+                throw new PdfGenerationError(
+                    typeof body.error === "string" ? body.error : `Impossible de générer le fichier PDF (${response.status})`,
+                );
             }
             const { pdf: pdfBase64 } = (await response.json()) as { pdf?: string };
             if (!pdfBase64) {
-                throw new Error("Le contenu du PDF est vide");
+                throw new PdfGenerationError("Le contenu du PDF est vide");
             }
-            return pdfBase64;
+            return { base64: pdfBase64, bytes: decodePdf(pdfBase64) };
         })();
         const entry = { html, pdf };
         pdfCache.current = entry;
@@ -119,17 +156,20 @@ const BillingPage = () => {
         }
 
         try {
-            const pdf = await getPdf(invoiceHTML);
-            const pdfBlob = new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: "application/pdf" });
+            const { bytes } = await getPdf(invoiceHTML);
+            const pdfBlob = new Blob([bytes], { type: "application/pdf" });
 
             // Create a link to download the PDF
+            const url = URL.createObjectURL(pdfBlob);
             const link = document.createElement("a");
-            link.href = URL.createObjectURL(pdfBlob);
+            link.href = url;
             link.download = `${patient?.lastName}_${patient?.firstName}.pdf`;
             link.click();
+            // Libère le blob une fois le téléchargement lancé.
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (error) {
             console.error("Le téléchargement a échoué", error);
-            toast.error("Le téléchargement a échoué");
+            toast.error(error instanceof PdfGenerationError ? `Le téléchargement a échoué : ${error.message}` : "Le téléchargement a échoué");
         }
     };
 
@@ -149,7 +189,7 @@ const BillingPage = () => {
         }
 
         try {
-            const pdfBase64 = await getPdf(invoiceHTML);
+            const { base64: pdfBase64 } = await getPdf(invoiceHTML);
 
             const emailResponse = await fetch("/api/send", {
                 method: "POST",
@@ -181,7 +221,7 @@ const BillingPage = () => {
             }
         } catch (error) {
             console.error("Erreur lors de l'envoi:", error);
-            toast.error(`L'envoi de l'email a échoué`);
+            toast.error(error instanceof PdfGenerationError ? `L'envoi de l'email a échoué : ${error.message}` : "L'envoi de l'email a échoué");
         } finally {
             setIsSending(false);
         }
@@ -230,7 +270,7 @@ const BillingPage = () => {
                         <SeanceTable
                             patientId={patientId}
                             selectedSeances={selectedSeances}
-                            setSelectedSeances={setSelectedSeances}
+                            setSelectedSeances={updateSelectedSeances}
                             initialDate={params.get("date")}
                             />
 
@@ -240,7 +280,12 @@ const BillingPage = () => {
                                 <Checkbox
                                     id="new-patient"
                                     checked={isNewPatient}
-                                    onCheckedChange={(checked: boolean) => setIsNewPatient(checked === true)}
+                                    onCheckedChange={(checked: boolean) => {
+                                        setIsNewPatient(checked === true);
+                                        // Le tarif change : l'aperçu existant n'est plus valable.
+                                        setInvoiceHTML(null);
+                                        pdfCache.current = null;
+                                    }}
                                 />
                                 <Label htmlFor="new-patient">Nouveau patient</Label>
                             </div>
