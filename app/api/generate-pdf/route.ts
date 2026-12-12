@@ -48,8 +48,46 @@ async function launchBrowser(): Promise<puppeteerType.Browser> {
     return puppeteer.launch(launchOptions);
 }
 
-async function renderPdf(browser: puppeteerType.Browser, htmlContent: string): Promise<Uint8Array> {
-    const page = await browser.newPage();
+// Chromium est réutilisé d'une requête à l'autre tant que l'instance (serverless) reste chaude.
+// On met en cache la promesse de lancement, et non le navigateur seul : deux requêtes
+// simultanées attendent ainsi le même lancement au lieu d'ouvrir deux Chromium.
+let browserPromise: Promise<puppeteerType.Browser> | undefined;
+
+function startBrowser(): Promise<puppeteerType.Browser> {
+    const launching = launchBrowser().then((browser) => {
+        browser.once("disconnected", () => {
+            if (browserPromise === launching) browserPromise = undefined;
+        });
+        return browser;
+    });
+    // Un lancement raté ne doit pas rester en cache : la requête suivante relance.
+    launching.catch(() => {
+        if (browserPromise === launching) browserPromise = undefined;
+    });
+    browserPromise = launching;
+    return launching;
+}
+
+async function getBrowser(): Promise<puppeteerType.Browser> {
+    const current = browserPromise ?? startBrowser();
+    const browser = await current;
+    if (browser.connected) return browser;
+    // Chromium s'est arrêté sans que l'événement "disconnected" ait encore vidé le cache.
+    if (browserPromise === current) browserPromise = undefined;
+    return browserPromise ?? startBrowser();
+}
+
+// Écarte du cache un navigateur qui ne répond plus et le ferme sans attendre :
+// la requête suivante en lancera un neuf.
+function discardBrowser(browser: puppeteerType.Browser): void {
+    const current = browserPromise;
+    void current?.then((cached) => {
+        if (cached === browser && browserPromise === current) browserPromise = undefined;
+    }, () => undefined);
+    void browser.close().catch(() => undefined);
+}
+
+async function renderPdf(page: puppeteerType.Page, htmlContent: string): Promise<Uint8Array> {
     page.setDefaultTimeout(STEP_TIMEOUT_MS);
     // Le HTML n'a besoin d'aucun script.
     await page.setJavaScriptEnabled(false);
@@ -99,12 +137,13 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Contenu trop volumineux" }, { status: 413 });
     }
 
-    // Le lancement a son propre délai (STEP_TIMEOUT_MS) : on peut donc toujours
-    // l'attendre dans le finally pour fermer Chromium, même après un timeout global.
-    const browserPromise = launchBrowser();
+    // Un onglet par requête, sur le Chromium partagé. Le lancement a son propre délai
+    // (STEP_TIMEOUT_MS) : un lancement bloqué finit par échouer et vider le cache.
+    const browserReady = getBrowser();
+    const pagePromise = browserReady.then((browser) => browser.newPage());
     try {
         const pdfBuffer = await withTimeout(
-            browserPromise.then((browser) => renderPdf(browser, htmlContent)),
+            pagePromise.then((page) => renderPdf(page, htmlContent)),
             RENDER_TIMEOUT_MS,
         );
 
@@ -117,7 +156,16 @@ export async function POST(req: NextRequest) {
         }
         return NextResponse.json({ error: "Impossible de générer le PDF" }, { status: 500 });
     } finally {
-        const browser = await browserPromise.catch(() => undefined);
-        await browser?.close().catch(() => undefined);
+        // On ferme l'onglet, jamais le navigateur partagé. Si l'onglet ne s'ouvre ou ne
+        // se ferme pas à temps, Chromium est bloqué : on l'écarte pour que la requête
+        // suivante en relance un neuf.
+        const browser = await browserReady.catch(() => undefined);
+        if (browser) {
+            try {
+                await withTimeout(pagePromise.then((page) => page.close()), STEP_TIMEOUT_MS);
+            } catch (error) {
+                if (error instanceof RenderTimeoutError) discardBrowser(browser);
+            }
+        }
     }
 }
