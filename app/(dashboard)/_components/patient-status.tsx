@@ -1,9 +1,11 @@
+import type { PatientStatus as PatientStatusValue } from "@/convex/lib/patientStatus";
+
 interface PatientStatusProps {
     patientId: string;
-    status: keyof typeof statusConfig;
+    status: PatientStatusValue;
 }
 
-const statusConfig = {
+const statusConfig: Record<PatientStatusValue, { label: string; textColor: string; bgColor: string; dotColor: string }> = {
     active: {
         label: "Actif",
         textColor: "text-brand",
@@ -22,7 +24,7 @@ const statusConfig = {
         bgColor: "bg-gold-soft",
         dotColor: "bg-gold"
     }
-} as const;
+};
 
 const PatientStatus = ({
     status

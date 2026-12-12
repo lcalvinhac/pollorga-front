@@ -3,6 +3,7 @@ import { v } from "convex/values";
 
 import { Triggers } from "convex-helpers/server/triggers";
 import type { DataModel } from "./_generated/dataModel";
+import { patientStatusValidator } from "./lib/patientStatus";
 
 const triggers = new Triggers<DataModel>();
 
@@ -40,7 +41,7 @@ export default defineSchema({
         lastName: v.string(),
         email: v.string(),
         DoB: v.string(),
-        status: v.string(),
+        status: patientStatusValidator,
         directPayment: v.boolean(),
         userId: v.string(),
     })
