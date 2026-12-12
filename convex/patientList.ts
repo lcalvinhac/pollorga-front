@@ -6,7 +6,7 @@ import { filterPatientsBySearch } from "./lib/search";
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Liste des patients avec, pour chaque ligne, la dernière séance passée (et sa note)
+ * Liste des patients avec, pour chaque ligne, la dernière séance jusqu'à aujourd'hui inclus (et sa note)
  * et un résumé de facturation. Remplace les 3 queries ouvertes par ligne (P3).
  *
  * `today` est la date locale du client (YYYY-MM-DD) : le serveur est en UTC et
@@ -37,7 +37,7 @@ export const list = query({
           .order("desc")
           .collect();
 
-        // Ordre décroissant par date : la première séance passée est la dernière en date.
+        // Ordre décroissant par date : la première séance <= today est la dernière en date.
         const last = seances.find((seance) => seance.date <= args.today) ?? null;
         let lastSeance = null;
         if (last) {

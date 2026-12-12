@@ -64,7 +64,7 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
                         ) : (
                             <div className="flex max-h-48 flex-col items-start gap-3 overflow-y-auto">
                                 <div className="sticky top-0 flex w-full items-center justify-between bg-card">
-                                    <h3 className="text-sm font-semibold tabular">{note.seanceDate}</h3>
+                                    <h3 className="text-sm font-semibold tabular">{note.seanceDate ?? "Séance supprimée"}</h3>
                                     <div className="flex gap-1">
                                         <Button
                                             variant="ghost"

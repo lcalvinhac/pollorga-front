@@ -51,7 +51,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
                         heightInRems > 3 ? "flex-col gap-1" : "h-full items-center justify-between",
                     )}>
                         <div>
-                            {patient?.firstName} {patient?.lastName}
+                            {patient ? `${patient.firstName} ${patient.lastName}` : "Patient introuvable"}
                         </div>
                         <div className="font-mono text-[11px] opacity-90">
                             {seance.time}–{endTime}

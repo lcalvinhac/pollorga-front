@@ -1,10 +1,9 @@
-import type { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import type { FunctionReturnType } from "convex/server";
+import type { PatientRow } from "./patients-list";
 import { useRouter } from "next/navigation";
 import { parseLocalDate } from "@/lib/utils";
 
-type Billing = FunctionReturnType<typeof api.patientList.list>[number]["billing"];
+type Billing = PatientRow["billing"];
 
 interface SeanceStatusProps {
     patientId: Id<"patients">;

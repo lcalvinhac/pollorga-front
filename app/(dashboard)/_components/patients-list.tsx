@@ -19,6 +19,9 @@ import SeanceStatus from "./seance-status"
 import { PatientActions } from "@/components/patient-actions"
 import LastSeance from "./last-seance"
 import { formatDate } from "@/lib/utils"
+import type { FunctionReturnType } from "convex/server"
+
+export type PatientRow = FunctionReturnType<typeof api.patientList.list>[number];
 
 const PatientsList = () => {
     const searchParams = useSearchParams();

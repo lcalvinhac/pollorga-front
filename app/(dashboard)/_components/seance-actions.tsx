@@ -19,6 +19,7 @@ import { NoteModal } from "@/components/modals/note-modal";
 import { ConvexError } from "convex/values";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
+import type { AgendaSeance } from "./agenda";
 
 interface SeanceActionsProps {
   children: React.ReactNode;
@@ -30,7 +31,7 @@ interface SeanceActionsProps {
   duration: string;
   patientId: Id<"patients">;
   /** Note de la séance, fournie par la query de l'agenda (`null` si aucune). */
-  existingNote: { _id: Id<"notes">; text: string } | null;
+  existingNote: AgendaSeance["note"];
 }
 
 export const SeanceActions = ({

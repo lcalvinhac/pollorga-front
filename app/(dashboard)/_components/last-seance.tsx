@@ -1,13 +1,11 @@
 import { api } from "@/convex/_generated/api";
-import type { FunctionReturnType } from "convex/server";
+import type { PatientRow } from "./patients-list";
 import { useState } from "react";
 import { NoteModal } from "@/components/modals/note-modal";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { formatDateToFrLocale } from "@/lib/utils";
-
-type PatientRow = FunctionReturnType<typeof api.patientList.list>[number];
 
 interface LastSeanceProps {
     lastSeance: PatientRow["lastSeance"];
