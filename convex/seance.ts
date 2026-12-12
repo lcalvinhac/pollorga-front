@@ -9,7 +9,7 @@ import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator, type SeanceType } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
-import { LEGACY_SPLIT_UNSET, seanceSplit, splitTwinId } from "./lib/split";
+import { splitTwinId } from "./lib/split";
 
 const triggers = new Triggers<DataModel>();
 
@@ -78,7 +78,7 @@ async function getNewPatientSeanceIds(
         .withIndex("by_user_patient_date", (q) => q.eq("userId", userId).eq("patientId", patientId))
         .order("asc");
     for await (const seance of seances) {
-        if (seanceSplit(seance)?.role === "part") continue;
+        if (seance.split?.role === "part") continue;
         // L'index ne trie que par date : on lit tout le dernier jour retenu avant de trier par heure.
         const last = candidates[candidates.length - 1];
         if (candidates.length >= NEW_PATIENT_SEANCE_COUNT && last && seance.date !== last.date) break;
@@ -169,11 +169,11 @@ export const remove = customRemove({
         const userId = await requireUserId(ctx);
         const seance = await getOwned(ctx, "seances", args.id, userId);
         // L'autre moitié d'une séance scindée redevient une séance simple : pas de lien orphelin.
-        const twinId = splitTwinId(seanceSplit(seance));
+        const twinId = splitTwinId(seance.split);
         if (twinId) {
             const twin = await ctx.db.get(twinId);
             if (twin && twin.userId === userId) {
-                await ctx.db.patch(twinId, { split: undefined, ...LEGACY_SPLIT_UNSET });
+                await ctx.db.patch(twinId, { split: undefined });
             }
         }
         await ctx.db.delete(args.id)
@@ -259,10 +259,10 @@ export const mark_billed = mutation({
                 throw new ConvexError("Séance introuvable");
             }
             toMark.add(id);
-            const twinId = splitTwinId(seanceSplit(seance));
+            const twinId = splitTwinId(seance.split);
             if (twinId) {
                 const twin = await ctx.db.get(twinId);
-                // Lien orphelin hérité d'avant l'étape 5.5 (ignoré par le backfill) : on ignore une moitié absente.
+                // Défensif : `remove` défait le lien, mais une moitié absente ne doit pas bloquer la facturation.
                 if (twin && twin.userId === identity.subject) {
                     toMark.add(twinId);
                 }
@@ -418,7 +418,7 @@ export const monthly_seance_by_patient_id = query({
         // tombe un autre mois : on l'ajoute pour que la page de facturation somme les deux durées.
         const inMonth = new Set(seances.map((seance) => seance._id));
         const outOfMonthParts = await Promise.all(seances.map(async (seance) => {
-            const split = seanceSplit(seance);
+            const split = seance.split;
             if (split?.role !== "original" || inMonth.has(split.partId)) return null;
             const part = await ctx.db.get(split.partId);
             return part && part.userId === identity.subject ? part : null;
@@ -473,7 +473,7 @@ export const split_seance = mutation({
             throw new ConvexError("La durée à séparer doit être inférieure à la durée de la séance");
         }
         // Un seul lien par séance : scinder une seconde fois écraserait le lien existant.
-        if (seanceSplit(originalSeance)) {
+        if (originalSeance.split) {
             throw new ConvexError("Cette séance est déjà scindée");
         }
 
@@ -501,7 +501,6 @@ export const split_seance = mutation({
         await ctx.db.patch(args.id, {
             duration: originalMinutes - splitMinutes,
             split: { role: "original", partId: newSeance },
-            ...LEGACY_SPLIT_UNSET,
         });
 
         return { original: args.id, new: newSeance };
@@ -565,10 +564,10 @@ export const get_new_patient_seance_ids = query({
  * comme sur la page de facturation du patient et dans la facture.
  */
 async function billedDuration(db: DatabaseReader, userId: string, seance: Doc<"seances">): Promise<number> {
-    const split = seanceSplit(seance);
+    const split = seance.split;
     if (split?.role !== "original") return seance.duration;
     const part = await db.get(split.partId);
-    // Lien orphelin hérité d'avant l'étape 5.5 : seule la durée restante est connue.
+    // Défensif (lien orphelin) : seule la durée restante est connue.
     if (!part || part.userId !== userId) return seance.duration;
     return seance.duration + part.duration;
 }
@@ -598,7 +597,7 @@ export const get_monthly_billing = query({
             .lte("date", endOfMonth)
         )
         .collect()
-    ).filter((seance) => seanceSplit(seance)?.role !== "part");
+    ).filter((seance) => seance.split?.role !== "part");
 
     // Group seances by patient
     const patientSeances = new Map<Id<"patients">, Doc<"seances">[]>();

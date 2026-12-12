@@ -31,12 +31,8 @@ export default defineSchema({
         type: seanceTypeValidator,
         isBilled: v.boolean(),
         isPayed: v.boolean(),
-        // Étape 5.5, déploiement 1 : `split` remplace isSplitted/parentSeanceId/childSeanceId,
-        // retirés au déploiement 2 une fois backfillSeanceSplit passé (convex/migrateSeanceSplit.ts).
+        // Absent : séance non scindée (étape 5.5, voir convex/lib/split.ts).
         split: v.optional(splitValidator),
-        isSplitted: v.optional(v.boolean()),
-        parentSeanceId: v.optional(v.id("seances")),
-        childSeanceId: v.optional(v.id("seances")),
     })
     .index("by_date", ["date"])
     .index("by_patient_by_date", ["patientId", "date"])
