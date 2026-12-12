@@ -40,6 +40,8 @@ async function launchBrowser(): Promise<puppeteerType.Browser> {
             executablePath: await chromium.executablePath(),
         };
     } else {
+        // Local only: `puppeteer` is a devDependency (it downloads its own Chrome).
+        // It is not installed in production, so this branch must never run on Vercel.
         puppeteer = await import("puppeteer") as unknown as typeof puppeteerType;
     }
     return puppeteer.launch(launchOptions);
