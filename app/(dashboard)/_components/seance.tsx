@@ -1,4 +1,5 @@
 import { cn, minutesToTime, timeToMinutes } from "@/lib/utils";
+import { isBilanType } from "@/lib/seance";
 import { SeanceActions } from "./seance-actions";
 import type { AgendaSeance } from "./agenda";
 
@@ -30,7 +31,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
                     "text-xs font-medium overflow-hidden",
                     "flex flex-col gap-1 cursor-pointer",
                     "transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-lift",
-                    seance.type === "Bilan"
+                    isBilanType(seance.type)
                         ? "border-l-brand bg-brand text-white"
                         : "border-l-gold bg-primary text-primary-foreground",
                 )}
