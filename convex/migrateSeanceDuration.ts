@@ -12,6 +12,14 @@ const POSITIVE_INTEGER = /^\d+$/;
 
 const label = (duration: unknown) => (duration === undefined ? "<missing>" : JSON.stringify(duration));
 
+/** Stored duration -> minutes, or null if it is not a positive integer. A padded string (" 30 ") counts. */
+function storedMinutes(stored: unknown): number | null {
+  if (typeof stored === "number") return Number.isInteger(stored) && stored > 0 ? stored : null;
+  if (typeof stored !== "string") return null;
+  const trimmed = stored.trim();
+  return POSITIVE_INTEGER.test(trimmed) && Number(trimmed) > 0 ? Number(trimmed) : null;
+}
+
 /** Distinct stored values of seances.duration with their counts. Read-only. */
 export const auditSeanceDurations = internalQuery({
   args: {},
@@ -24,10 +32,8 @@ export const auditSeanceDurations = internalQuery({
       // JSON-encode so "", " 30", "30min" and numbers (30 vs "30") stay distinguishable.
       const key = label(stored);
       counts.set(key, (counts.get(key) ?? 0) + 1);
-      const valid =
-        (typeof stored === "number" && Number.isInteger(stored) && stored > 0) ||
-        (typeof stored === "string" && POSITIVE_INTEGER.test(stored) && Number(stored) > 0);
-      if (!valid) invalid++;
+      // Same rule as the backfill: `invalid` counts exactly what it would skip.
+      if (storedMinutes(stored) === null) invalid++;
       total++;
     }
     return {
@@ -56,17 +62,16 @@ export const backfillSeanceDuration = internalMutation({
     const seances = await ctx.db.query("seances").collect();
     for (const seance of seances) {
       const stored: unknown = seance.duration;
-      if (typeof stored === "number" && Number.isInteger(stored) && stored > 0) {
-        alreadyNumber++;
-        continue;
-      }
-      const trimmed = typeof stored === "string" ? stored.trim() : undefined;
-      if (trimmed === undefined || !POSITIVE_INTEGER.test(trimmed) || Number(trimmed) <= 0) {
+      const next = storedMinutes(stored);
+      if (next === null) {
         const key = label(stored);
         skipped.set(key, (skipped.get(key) ?? 0) + 1);
         continue;
       }
-      const next = Number(trimmed);
+      if (typeof stored === "number") {
+        alreadyNumber++;
+        continue;
+      }
       if (!dryRun) await ctx.db.patch(seance._id, { duration: next });
       const key = `${label(stored)} -> ${next}`;
       changes.set(key, (changes.get(key) ?? 0) + 1);
