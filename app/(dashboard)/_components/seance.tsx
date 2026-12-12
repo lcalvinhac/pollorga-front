@@ -1,5 +1,4 @@
 import { cn, timeToMinutes } from "@/lib/utils";
-import { seanceSplit } from "@/convex/lib/split";
 import { SeanceActions } from "./seance-actions";
 import type { AgendaSeance } from "./agenda";
 
@@ -12,7 +11,7 @@ const calculateEndTime = (startTime: string, durationMinutes: number): string =>
 };
 
 type SeanceProps = Pick<AgendaSeance, "_id" | "patientId" | "date" | "time" | "duration" | "type" | "patient" | "note"
-    | "split" | "parentSeanceId" | "childSeanceId">;
+    | "split">;
 
 const Seance = ({ seance }: { seance: SeanceProps }) => {
     const { patient } = seance;
@@ -31,7 +30,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
             duration={durationMinutes}
             patientId={seance.patientId}
             existingNote={seance.note}
-            isSplit={seanceSplit(seance) !== undefined}
+            isSplit={seance.split !== undefined}
         >
             <button
                 className={cn(

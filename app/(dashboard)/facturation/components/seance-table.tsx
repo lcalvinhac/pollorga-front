@@ -1,6 +1,5 @@
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { seanceSplit } from "@/convex/lib/split";
 import { useQuery } from "convex/react";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -85,7 +84,7 @@ const SeanceTable = ({
         const seanceMap = new Map<Id<"seances">, Seance>();
 
         seancesData.forEach(seance => {
-            const split = seanceSplit(seance);
+            const split = seance.split;
             if (split?.role === "part") return;
 
             const seanceObj: Seance = { ...seance };

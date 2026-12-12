@@ -151,7 +151,7 @@ Use `convex/migrateUserId.ts` as the pattern, as an `internalMutation`. Each ste
 2. **Restrict patient `status`.** Change it to `v.union(v.literal("pending"), v.literal("active"), v.literal("completed"))` after auditing existing values. Fixes part of T5.
 3. **Restrict séance `type`.** Derive `SeanceType` from `PRICES` and use it in the schema, the arguments and the UI. First audit stored values, for example any old `"Séance"`. Fixes part of T5.
 4. **Store `duration` as a number of minutes.** Convert the stored strings and reject values of zero or below. Fixes part of T5.
-5. **Optional: model billing and split state as unions.** Use a billing enum and a discriminated union for split state. Fixes T7.
+5. **Optional: model split state as a union.** Replace `isSplitted`, `parentSeanceId` and `childSeanceId` with one optional `split` field, `{ role: "original", partId }` or `{ role: "part", originalId }` (`convex/lib/split.ts`). Fixes the split half of T7. Billing stays as two booleans: all four `isBilled` / `isPayed` combinations are produced by the app (direct payment, `mark_billed`, the paid toggle), so a union would rule nothing out.
 
 ### Phase 6: Dead code and simplification
 
