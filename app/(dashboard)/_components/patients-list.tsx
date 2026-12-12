@@ -21,7 +21,7 @@ import LastSeance from "./last-seance"
 
 const PatientsList = () => {
     const searchParams = useSearchParams();
-    const search = searchParams.get("search");
+    const search = searchParams.get("search")?.trim();
     const router = useRouter();
     const patients = useQuery(api.patients.get, { search: search || "" })
 
