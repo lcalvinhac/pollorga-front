@@ -9,6 +9,7 @@ import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator, type SeanceType } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
+import { LEGACY_SPLIT_UNSET, seanceSplit, splitTwinId } from "./lib/split";
 
 const triggers = new Triggers<DataModel>();
 
@@ -77,7 +78,7 @@ async function getNewPatientSeanceIds(
         .withIndex("by_user_patient_date", (q) => q.eq("userId", userId).eq("patientId", patientId))
         .order("asc");
     for await (const seance of seances) {
-        if (seance.parentSeanceId !== undefined) continue;
+        if (seanceSplit(seance)?.role === "part") continue;
         // L'index ne trie que par date : on lit tout le dernier jour retenu avant de trier par heure.
         const last = candidates[candidates.length - 1];
         if (candidates.length >= NEW_PATIENT_SEANCE_COUNT && last && seance.date !== last.date) break;
@@ -155,7 +156,6 @@ export const create = customCreate({
             type: args.type,
             isBilled: false,
             isPayed: patient.directPayment,
-            isSplitted: false,
             userId: identity.subject
         });
     }
@@ -167,7 +167,15 @@ export const remove = customRemove({
     args: {id: v.id("seances")},
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
-        await getOwned(ctx, "seances", args.id, userId);
+        const seance = await getOwned(ctx, "seances", args.id, userId);
+        // L'autre moitié d'une séance scindée redevient une séance simple : pas de lien orphelin.
+        const twinId = splitTwinId(seanceSplit(seance));
+        if (twinId) {
+            const twin = await ctx.db.get(twinId);
+            if (twin && twin.userId === userId) {
+                await ctx.db.patch(twinId, { split: undefined, ...LEGACY_SPLIT_UNSET });
+            }
+        }
         await ctx.db.delete(args.id)
     }
 })
@@ -251,10 +259,10 @@ export const mark_billed = mutation({
                 throw new ConvexError("Séance introuvable");
             }
             toMark.add(id);
-            const twinId = seance.childSeanceId ?? seance.parentSeanceId;
+            const twinId = splitTwinId(seanceSplit(seance));
             if (twinId) {
                 const twin = await ctx.db.get(twinId);
-                // `remove` peut laisser un lien orphelin : on ignore une moitié absente.
+                // Lien orphelin hérité d'avant l'étape 5.5 (ignoré par le backfill) : on ignore une moitié absente.
                 if (twin && twin.userId === identity.subject) {
                     toMark.add(twinId);
                 }
@@ -406,7 +414,16 @@ export const monthly_seance_by_patient_id = query({
             )
             .order("asc")
             .collect();
-        return seances;
+        // Une séance d'origine du mois est facturée avec sa partie reportée, même si celle-ci
+        // tombe un autre mois : on l'ajoute pour que la page de facturation somme les deux durées.
+        const inMonth = new Set(seances.map((seance) => seance._id));
+        const outOfMonthParts = await Promise.all(seances.map(async (seance) => {
+            const split = seanceSplit(seance);
+            if (split?.role !== "original" || inMonth.has(split.partId)) return null;
+            const part = await ctx.db.get(split.partId);
+            return part && part.userId === identity.subject ? part : null;
+        }));
+        return [...seances, ...outOfMonthParts.filter((part) => part !== null)];
     }
 })
 
@@ -455,6 +472,10 @@ export const split_seance = mutation({
         if (splitMinutes >= originalMinutes) {
             throw new ConvexError("La durée à séparer doit être inférieure à la durée de la séance");
         }
+        // Un seul lien par séance : scinder une seconde fois écraserait le lien existant.
+        if (seanceSplit(originalSeance)) {
+            throw new ConvexError("Cette séance est déjà scindée");
+        }
 
         const overlap = await findSplitOverlap(
             ctx.db, identity.subject, originalSeance, args.newDate, args.newTime, splitMinutes,
@@ -472,16 +493,15 @@ export const split_seance = mutation({
             type: originalSeance.type,
             isBilled: false,
             isPayed: false,
-            isSplitted: true,
-            parentSeanceId: args.id,
+            split: { role: "part", originalId: args.id },
             userId: identity.subject
         });
 
         // Update original seance's duration and split status
         await ctx.db.patch(args.id, {
             duration: originalMinutes - splitMinutes,
-            isSplitted: true,
-            childSeanceId: newSeance
+            split: { role: "original", partId: newSeance },
+            ...LEGACY_SPLIT_UNSET,
         });
 
         return { original: args.id, new: newSeance };
@@ -539,6 +559,20 @@ export const get_new_patient_seance_ids = query({
   },
 });
 
+/**
+ * Durée facturée d'une séance : une séance d'origine scindée est facturée sur sa durée
+ * initiale (durée restante + partie reportée, même si celle-ci tombe un autre mois),
+ * comme sur la page de facturation du patient et dans la facture.
+ */
+async function billedDuration(db: DatabaseReader, userId: string, seance: Doc<"seances">): Promise<number> {
+    const split = seanceSplit(seance);
+    if (split?.role !== "original") return seance.duration;
+    const part = await db.get(split.partId);
+    // Lien orphelin hérité d'avant l'étape 5.5 : seule la durée restante est connue.
+    if (!part || part.userId !== userId) return seance.duration;
+    return seance.duration + part.duration;
+}
+
 export const get_monthly_billing = query({
   args: {
     month: v.optional(v.number()),
@@ -554,15 +588,17 @@ export const get_monthly_billing = query({
     const startOfMonth = `${year}-${String(month).padStart(2, "0")}-01`;
     const endOfMonth = endOfMonthString(year, month);
 
-    const seances = await ctx.db
-      .query("seances")
-      .withIndex("by_user_date", (q) =>
-        q.eq("userId", identity.subject)
-          .gte("date", startOfMonth)
-          .lte("date", endOfMonth)
-      )
-      .filter((q) => q.eq(q.field("parentSeanceId"), undefined))
-      .collect();
+    // Les parties reportées sont facturées avec leur séance d'origine : on les écarte.
+    const seances = (
+      await ctx.db
+        .query("seances")
+        .withIndex("by_user_date", (q) =>
+          q.eq("userId", identity.subject)
+            .gte("date", startOfMonth)
+            .lte("date", endOfMonth)
+        )
+        .collect()
+    ).filter((seance) => seanceSplit(seance)?.role !== "part");
 
     // Group seances by patient
     const patientSeances = new Map<Id<"patients">, Doc<"seances">[]>();
@@ -581,9 +617,11 @@ export const get_monthly_billing = query({
         if (!patient) return null;
 
         const newIds = await getNewPatientSeanceIds(ctx.db, identity.subject, patientId);
-        const total = sessions.reduce((sum, seance) =>
-          sum + (getSeancePrice(seance.type, seance.duration, newIds.has(seance._id)) ?? 0), 0
-        );
+        const prices = await Promise.all(sessions.map(async (seance) => {
+          const duration = await billedDuration(ctx.db, identity.subject, seance);
+          return getSeancePrice(seance.type, duration, newIds.has(seance._id)) ?? 0;
+        }));
+        const total = prices.reduce((sum, price) => sum + price, 0);
 
         return {
           patientId,

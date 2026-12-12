@@ -33,6 +33,8 @@ interface SeanceActionsProps {
   patientId: Id<"patients">;
   /** Note de la séance, fournie par la query de l'agenda (`null` si aucune). */
   existingNote: AgendaSeance["note"];
+  /** Séance déjà scindée (d'origine ou partie reportée) : `split_seance` la refuse, l'action est masquée. */
+  isSplit: boolean;
 }
 
 export const SeanceActions = ({
@@ -45,6 +47,7 @@ export const SeanceActions = ({
   duration,
   patientId,
   existingNote,
+  isSplit,
 }: SeanceActionsProps) => {
   const removeSeance = useApiMutation(api.seance.remove);
   const updateSeance = useApiMutation(api.seance.update_date);
@@ -156,13 +159,15 @@ export const SeanceActions = ({
           </DropdownMenuItem>
         </UpdateModal>
 
-        {/* Scinder la séance */}
-        <SplitSeanceModal header="Déplacer la séance écourtée" onConfirm={onSplitSeance} disabled={splitSeance.pending} seanceId={id} originalDuration={duration}>
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
-            <ClockFading className="h-4 w-4 mr-2"/>
-            Séance écourtée ?
-          </DropdownMenuItem>
-        </SplitSeanceModal>
+        {/* Scinder la séance (une seule fois) */}
+        {!isSplit && (
+          <SplitSeanceModal header="Déplacer la séance écourtée" onConfirm={onSplitSeance} disabled={splitSeance.pending} seanceId={id} originalDuration={duration}>
+            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
+              <ClockFading className="h-4 w-4 mr-2"/>
+              Séance écourtée ?
+            </DropdownMenuItem>
+          </SplitSeanceModal>
+        )}
 
         {/* Supprimer la séance */}
         <ConfirmModal header="Supprimer la séance" description="La séance sera définitivement supprimée. Continuer ?" onConfirm={onDelete} disabled={removeSeance.pending}>
