@@ -13,7 +13,7 @@ const tsFiles = ["**/*.ts", "**/*.tsx"];
 
 const eslintConfig = [
   {
-    ignores: [".next/**", "convex/_generated/**", "next-env.d.ts"],
+    ignores: [".next/**", ".claude/**", "convex/_generated/**", "next-env.d.ts"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   // Type-aware rules (step 2.5), limited to TypeScript sources.
