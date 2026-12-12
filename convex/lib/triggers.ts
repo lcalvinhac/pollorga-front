@@ -10,7 +10,8 @@ import type { DataModel } from "../_generated/dataModel";
  */
 const triggers = new Triggers<DataModel>();
 
-// Suppression d'un patient : supprime ses séances (ce qui déclenche aussi le trigger "seances").
+// Suppression d'un patient : supprime ses séances (ce qui déclenche aussi le trigger "seances",
+// donc supprime leurs notes).
 triggers.register("patients", async (ctx, change) => {
     if (change.operation === "delete") {
         const seances = ctx.db
@@ -22,11 +23,21 @@ triggers.register("patients", async (ctx, change) => {
     }
 });
 
-// Statut du patient : "active" dès qu'il a une séance, "pending" quand il n'en a plus.
+// Séances : statut du patient ("active" dès qu'il a une séance, "pending" quand il n'en a
+// plus) et suppression des notes d'une séance supprimée (pas de note orpheline).
 triggers.register("seances", async (ctx, change) => {
     if (change.operation === "insert") {
         await ctx.db.patch(change.newDoc.patientId, { status: "active" });
     } else if (change.operation === "delete") {
+        // Avant le test du patient ci-dessous : en cascade depuis le patient, les notes
+        // doivent aussi être supprimées.
+        const notes = ctx.db
+            .query("notes")
+            .withIndex("by_seance", (q) => q.eq("seanceId", change.id));
+        for await (const note of notes) {
+            await ctx.db.delete(note._id);
+        }
+
         const { patientId } = change.oldDoc;
         // Suppression en cascade depuis le patient : il n'existe plus, rien à mettre à jour
         // (sans ce test, `patch` échouerait et annulerait la suppression du patient).
