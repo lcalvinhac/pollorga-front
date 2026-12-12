@@ -5,13 +5,13 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import type { Doc } from "@/convex/_generated/dataModel";
 
-// Forme reçue du client : la durée arrive déjà convertie en nombre (ou null).
-type Seance = Pick<Doc<"seances">, "date" | "type"> & { duration: number | null };
+// Forme reçue du client : la durée arrive déjà convertie en nombre (ou null) ;
+// `isNew` vient de api.seance.get_new_patient_seance_ids (tarif « nouveau patient »).
+type Seance = Pick<Doc<"seances">, "date" | "type"> & { duration: number | null; isNew: boolean };
 
 interface InvoiceData {
   firstName: string;
   lastName: string;
-  isNew: boolean;
   /** Toujours au moins une séance (vérifié par parseInvoiceData). */
   seances: [Seance, ...Seance[]];
 }
@@ -35,23 +35,23 @@ function isShortString(value: unknown): value is string {
 
 function parseInvoiceData(body: unknown): InvoiceData | null {
     if (!body || typeof body !== "object") return null;
-    const { firstName, lastName, isNew, seances } = body as Record<string, unknown>;
+    const { firstName, lastName, seances } = body as Record<string, unknown>;
     if (!isShortString(firstName) || !isShortString(lastName)) return null;
     if (!Array.isArray(seances) || seances.length === 0 || seances.length > MAX_SEANCES) return null;
 
     const parsed: Seance[] = [];
     for (const seance of seances) {
         if (!seance || typeof seance !== "object") return null;
-        const { date, type, duration } = seance as Record<string, unknown>;
+        const { date, type, duration, isNew } = seance as Record<string, unknown>;
         if (!isShortString(date) || !isShortString(type)) return null;
         if (duration !== null && !(typeof duration === "number" && Number.isFinite(duration))) return null;
-        parsed.push({ date, type, duration });
+        parsed.push({ date, type, duration, isNew: isNew === true });
     }
 
     const [first, ...rest] = parsed;
     if (!first) return null;
 
-    return { firstName, lastName, isNew: isNew === true, seances: [first, ...rest] };
+    return { firstName, lastName, seances: [first, ...rest] };
 }
 
 export async function POST(request: NextRequest) {
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
         }
 
-        const untariffed = data.seances.filter((seance) => getSeancePrice(seance.type, seance.duration ?? "", data.isNew) === null);
+        const untariffed = data.seances.filter((seance) => getSeancePrice(seance.type, seance.duration ?? "", seance.isNew) === null);
         if (untariffed.length > 0) {
             return NextResponse.json(
                 { error: `Aucun tarif pour : ${untariffed.map((s) => `${s.date} (${s.type}, ${s.duration} min)`).join(", ")}` },
@@ -92,12 +92,13 @@ export async function POST(request: NextRequest) {
 }
 
 function generateInvoiceHtml(data: InvoiceData): string {
-    const { isNew, seances } = data;
+    const { seances } = data;
+    const hasNewPatientRate = seances.some((seance) => seance.isNew);
     // Toute valeur venant du client est échappée avant d'entrer dans le HTML.
     const firstName = escapeHtml(data.firstName);
     const lastName = escapeHtml(data.lastName);
 
-    const rateOf = (seance: Seance) => getSeancePrice(seance.type, seance.duration ?? "", isNew);
+    const rateOf = (seance: Seance) => getSeancePrice(seance.type, seance.duration ?? "", seance.isNew);
     const totalAmount = seances.reduce((sum, seance) => sum + (rateOf(seance) ?? 0), 0);
 
     const firstSeanceDate = parseLocalDate(seances[0].date);
@@ -306,7 +307,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
         <div class="patient-info">
           <h3>
             Patient: ${firstName} ${lastName}
-            ${isNew ? '<span class="new-patient-badge">Nouveau Patient</span>' : ''}
+            ${hasNewPatientRate ? '<span class="new-patient-badge">Nouveau Patient</span>' : ''}
           </h3>
           <p>Facture pour les séances du mois de : ${month}</p>
         </div>

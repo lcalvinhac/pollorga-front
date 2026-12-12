@@ -8,8 +8,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ChevronDown, Download, Eye, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -50,10 +48,11 @@ const BillingPage = () => {
     const patient = useQuery(api.patients.get_by_id, { id: patientId })
     const patients = useQuery(api.patients.get_all);
     const markBilled = useApiMutation(api.seance.mark_billed);
+    // Séances au tarif « nouveau patient » : règle unique côté Convex (voir lib/pricing.ts).
+    const newPatientSeanceIds = useQuery(api.seance.get_new_patient_seance_ids, { patientId });
 
     const [selectedSeances, setSelectedSeances] = useState<Doc<"seances">[]>([]);
     const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId);
-    const [isNewPatient, setIsNewPatient] = useState(false);
     const [invoiceHTML, setInvoiceHTML] = useState<string | null>(null);
     const [isSendEnabled, setIsSendEnabled] = useState<boolean>(false)
     const [isSending, setIsSending] = useState<boolean>(false);
@@ -89,11 +88,11 @@ const BillingPage = () => {
         const invoiceData = {
             firstName: patient?.firstName,
             lastName: patient?.lastName,
-            isNew: isNewPatient,
             seances: sortedSeances.map((seance) => ({
                 date: seance.date,
                 type: seance.type,
-                duration: parseInt(seance.duration)
+                duration: parseInt(seance.duration),
+                isNew: newPatientSeanceIds?.includes(seance._id) === true,
             }))
         }
 
@@ -274,22 +273,9 @@ const BillingPage = () => {
                             initialDate={params.get("date")}
                             />
 
-                        {/* Check New Patient & Preview Button */}
-                        <div className="flex items-center justify-between border-t pt-4">
-                            <div className="flex gap-2 items-center">
-                                <Checkbox
-                                    id="new-patient"
-                                    checked={isNewPatient}
-                                    onCheckedChange={(checked: boolean) => {
-                                        setIsNewPatient(checked === true);
-                                        // Le tarif change : l'aperçu existant n'est plus valable.
-                                        setInvoiceHTML(null);
-                                        pdfCache.current = null;
-                                    }}
-                                />
-                                <Label htmlFor="new-patient">Nouveau patient</Label>
-                            </div>
-                            <Button variant="secondary" onClick={handlePreview}>
+                        {/* Preview Button */}
+                        <div className="flex items-center justify-end border-t pt-4">
+                            <Button variant="secondary" onClick={handlePreview} disabled={newPatientSeanceIds === undefined}>
                                 <Eye />
                                 Prévisualiser la facture
                             </Button>

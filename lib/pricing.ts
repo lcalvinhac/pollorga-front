@@ -11,6 +11,14 @@ export const PRICES = {
   },
 } as const;
 
+/**
+ * Nombre de premières séances d'un patient facturées au tarif « nouveau patient ».
+ * Toutes les séances comptent (Bilan compris), triées par date puis heure ; les parties
+ * reportées d'une séance scindée (`parentSeanceId`) ne comptent pas. Seul le Suivi a un
+ * tarif « nouveau » distinct. Règle appliquée par convex/seance.ts (getNewPatientSeanceIds).
+ */
+export const NEW_PATIENT_SEANCE_COUNT = 1;
+
 /** Renvoie le prix en euros, ou `null` si le couple type/durée n'est pas tarifé (ex. séance scindée à 15 min). */
 export function getSeancePrice(type: string, duration: string | number, isNew: boolean): number | null {
   if (!hasOwnKey(PRICES, type)) return null;

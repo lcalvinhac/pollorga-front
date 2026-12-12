@@ -127,7 +127,7 @@ Each step is meant to be one small pull request that can be merged on its own. E
 
 ### Phase 3: Functional bug fixes
 
-1. **Fix new-patient pricing.** First decide what "new patient" means: a field on the patient, or derived from the date of the first séance. Then use the same rule for the monthly totals and the PDF. Fixes B1. If a field is added, it needs a migration that backfills it.
+1. **Fix new-patient pricing.** First decide what "new patient" means: a field on the patient, or derived from the date of the first séance. Then use the same rule for the monthly totals and the PDF. Fixes B1. If a field is added, it needs a migration that backfills it. **Decided:** derived, no stored field. The new-patient rate applies to the patient's first séance (`NEW_PATIENT_SEANCE_COUNT = 1` in `lib/pricing.ts`), all types counted, split-off parts excluded; computed in Convex (`getNewPatientSeanceIds`) for both totals and PDF.
 2. **Fix the "payé" switch.** Bind `checked` to the stored state. Fixes B2.
 3. **Fix patient search.** Search first and last name on the server and remove the client-side filter. Optionally add a `searchIndex`. Fixes B3.
 4. **Fix date shifts.** Replace `toISOString()` and `new Date("YYYY-MM-DD")` with the local-safe helpers already in `lib/utils`. Fixes B4 and B7.

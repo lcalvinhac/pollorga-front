@@ -5,7 +5,7 @@ import { Triggers } from "convex-helpers/server/triggers";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
 import { durationToMinutes, endOfMonthString, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
-import { getSeancePrice } from "@/lib/pricing";
+import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
 
 const triggers = new Triggers<DataModel>();
@@ -60,6 +60,31 @@ async function findSplitOverlap(
     return start < originalStart + remaining && end > originalStart
         ? { ...original, duration: String(remaining) }
         : null;
+}
+
+/**
+ * Ids des séances facturées au tarif « nouveau patient » : les NEW_PATIENT_SEANCE_COUNT
+ * premières séances du patient (date puis heure), hors parties reportées d'une scission.
+ */
+async function getNewPatientSeanceIds(
+    db: DatabaseReader,
+    userId: string,
+    patientId: Id<"patients">,
+): Promise<Set<Id<"seances">>> {
+    const candidates: Doc<"seances">[] = [];
+    const seances = db
+        .query("seances")
+        .withIndex("by_user_patient_date", (q) => q.eq("userId", userId).eq("patientId", patientId))
+        .order("asc");
+    for await (const seance of seances) {
+        if (seance.parentSeanceId !== undefined) continue;
+        // L'index ne trie que par date : on lit tout le dernier jour retenu avant de trier par heure.
+        const last = candidates[candidates.length - 1];
+        if (candidates.length >= NEW_PATIENT_SEANCE_COUNT && last && seance.date !== last.date) break;
+        candidates.push(seance);
+    }
+    candidates.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+    return new Set(candidates.slice(0, NEW_PATIENT_SEANCE_COUNT).map((seance) => seance._id));
 }
 
 function assertValidTime(time: string) {
@@ -501,6 +526,16 @@ export const check_time_slot = mutation({
     }
 });
 
+/** Ids des séances du patient facturées au tarif « nouveau patient » (voir lib/pricing.ts). */
+export const get_new_patient_seance_ids = query({
+  args: { patientId: v.id("patients") },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    await getOwned(ctx, "patients", args.patientId, userId);
+    return Array.from(await getNewPatientSeanceIds(ctx.db, userId, args.patientId));
+  },
+});
+
 export const get_monthly_billing = query({
   args: {
     month: v.optional(v.number()),
@@ -542,8 +577,9 @@ export const get_monthly_billing = query({
         const patient = await ctx.db.get(patientId);
         if (!patient) return null;
 
+        const newIds = await getNewPatientSeanceIds(ctx.db, identity.subject, patientId);
         const total = sessions.reduce((sum, seance) =>
-          sum + (getSeancePrice(seance.type, seance.duration, patient.status === "new") ?? 0), 0
+          sum + (getSeancePrice(seance.type, seance.duration, newIds.has(seance._id)) ?? 0), 0
         );
 
         return {
