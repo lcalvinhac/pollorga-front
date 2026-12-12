@@ -4,7 +4,7 @@ import { mutation } from "../_generated/server";
 import type { DataModel } from "../_generated/dataModel";
 
 /**
- * Seule instance de `Triggers` du projet (D2). Les triggers ne s'exécutent que dans les
+ * Seule instance de `Triggers` du projet. Les triggers ne s'exécutent que dans les
  * mutations construites avec `mutationWithTriggers`.
  * Ce module n'exporte aucune query/mutation : il n'est pas appelable depuis le client.
  */
@@ -13,8 +13,10 @@ const triggers = new Triggers<DataModel>();
 // Suppression d'un patient : supprime ses séances (ce qui déclenche aussi le trigger "seances").
 triggers.register("patients", async (ctx, change) => {
     if (change.operation === "delete") {
-        for await (const seance of ctx.db.query("seances")
-            .filter((q) => q.eq(q.field("patientId"), change.id))) {
+        const seances = ctx.db
+            .query("seances")
+            .withIndex("by_patient_by_date", (q) => q.eq("patientId", change.id));
+        for await (const seance of seances) {
             await ctx.db.delete(seance._id);
         }
     }
@@ -26,7 +28,8 @@ triggers.register("seances", async (ctx, change) => {
         await ctx.db.patch(change.newDoc.patientId, { status: "active" });
     } else if (change.operation === "delete") {
         const { patientId } = change.oldDoc;
-        // Suppression en cascade depuis le patient : il n'existe plus, rien à mettre à jour.
+        // Suppression en cascade depuis le patient : il n'existe plus, rien à mettre à jour
+        // (sans ce test, `patch` échouerait et annulerait la suppression du patient).
         if ((await ctx.db.get(patientId)) === null) return;
         const remainingSeance = await ctx.db
             .query("seances")

@@ -39,11 +39,7 @@ export const create = mutation({
         directPayment: v.optional(v.boolean())
     },
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-
-        if (!identity) {
-            throw new Error("Unauthorized!")
-        }
+        const userId = await requireUserId(ctx);
         assertValidDoB(args.DoB);
 
         await ctx.db.insert("patients", {
@@ -53,11 +49,12 @@ export const create = mutation({
             DoB: args.DoB,
             status: "pending",
             directPayment: args.directPayment || false,
-            userId: identity.subject
+            userId
         })
     }
 });
 
+// `mutationWithTriggers` obligatoire : le trigger "patients" supprime les séances du patient.
 export const remove = mutationWithTriggers({
     args: {id: v.id("patients")},
     handler: async (ctx, args) => {
