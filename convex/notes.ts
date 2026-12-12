@@ -1,6 +1,8 @@
 ﻿import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./lib/auth";
+import { doc } from "convex-helpers/validators";
+import schema from "./schema";
 
 export const add = mutation({
   args: {
@@ -8,6 +10,7 @@ export const add = mutation({
     patientId: v.id("patients"),
     seanceId: v.id("seances"),
   },
+  returns: v.id("notes"),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     await getOwned(ctx, "patients", args.patientId, userId);
@@ -27,6 +30,12 @@ export const add = mutation({
 
 export const get_patient_notes = query({
   args: { patientId: v.id("patients") },
+  returns: v.array(
+    v.object({
+      ...doc(schema, "notes").fields,
+      seanceDate: v.union(v.string(), v.null()),
+    }),
+  ),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     const notes = await ctx.db
@@ -52,6 +61,7 @@ export const update = mutation({
     id: v.id("notes"),
     text: v.string(),
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     await getOwned(ctx, "notes", args.id, userId);
@@ -63,6 +73,7 @@ export const remove = mutation({
   args: {
     id: v.id("notes"),
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     await getOwned(ctx, "notes", args.id, userId);

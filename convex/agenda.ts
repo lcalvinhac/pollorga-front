@@ -3,6 +3,8 @@ import { query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUserId } from "./lib/auth";
 import { isValidDate } from "@/lib/time";
+import { doc } from "convex-helpers/validators";
+import schema from "./schema";
 
 /**
  * Séances de l'agenda entre `from` et `to` (YYYY-MM-DD, inclus), avec le nom du patient
@@ -11,6 +13,13 @@ import { isValidDate } from "@/lib/time";
  */
 export const week = query({
   args: { from: v.string(), to: v.string() },
+  returns: v.array(
+    v.object({
+      ...doc(schema, "seances").fields,
+      patient: v.union(v.object({ firstName: v.string(), lastName: v.string() }), v.null()),
+      note: v.union(v.object({ _id: v.id("notes"), text: v.string() }), v.null()),
+    }),
+  ),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     if (!isValidDate(args.from) || !isValidDate(args.to) || args.from > args.to) {

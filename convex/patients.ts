@@ -4,9 +4,14 @@ import { getOwned, requireUserId } from "./lib/auth";
 import { filterPatientsBySearch } from "./lib/search";
 import { patientStatusValidator } from "./lib/patientStatus";
 import { mutationWithTriggers } from "./lib/triggers";
+import { doc } from "convex-helpers/validators";
+import schema from "./schema";
+
+const patientDoc = doc(schema, "patients");
 
 export const get = query({
   args: { search: v.string() },
+  returns: v.array(patientDoc),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     const patients = await ctx.db
@@ -20,6 +25,7 @@ export const get = query({
 
 export const get_by_id = query({
     args: { id: v.id("patients") },
+    returns: patientDoc,
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         return await getOwned(ctx, "patients", args.id, userId);
@@ -41,6 +47,7 @@ export const create = mutation({
         DoB: v.string(),
         directPayment: v.optional(v.boolean())
     },
+    returns: v.null(),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         assertValidDoB(args.DoB);
@@ -60,6 +67,7 @@ export const create = mutation({
 // `mutationWithTriggers` obligatoire : le trigger "patients" supprime les séances du patient.
 export const remove = mutationWithTriggers({
     args: {id: v.id("patients")},
+    returns: v.null(),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         await getOwned(ctx, "patients", args.id, userId);
@@ -76,6 +84,7 @@ export const update = mutation({
         DoB: v.string(),
         directPayment: v.boolean()
     },
+    returns: v.null(),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         await getOwned(ctx, "patients", args.id, userId);
@@ -95,6 +104,7 @@ export const updateStatus = mutation({
         id: v.id("patients"),
         status: patientStatusValidator
     },
+    returns: v.null(),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         await getOwned(ctx, "patients", args.id, userId);

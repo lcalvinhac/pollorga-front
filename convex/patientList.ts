@@ -3,6 +3,8 @@ import { query } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
 import { isValidDate } from "@/lib/time";
 import { filterPatientsBySearch } from "./lib/search";
+import { doc } from "convex-helpers/validators";
+import schema from "./schema";
 
 /**
  * Liste des patients avec, pour chaque ligne, la dernière séance jusqu'à aujourd'hui inclus (et sa note)
@@ -13,6 +15,26 @@ import { filterPatientsBySearch } from "./lib/search";
  */
 export const list = query({
   args: { search: v.string(), today: v.string() },
+  returns: v.array(
+    v.object({
+      ...doc(schema, "patients").fields,
+      lastSeance: v.union(
+        v.object({
+          _id: v.id("seances"),
+          date: v.string(),
+          note: v.union(v.object({ _id: v.id("notes"), text: v.string() }), v.null()),
+        }),
+        v.null(),
+      ),
+      billing: v.object({
+        count: v.number(),
+        billedCount: v.number(),
+        payedCount: v.number(),
+        billedOrPayedCount: v.number(),
+        oldestUnpaidBilledDate: v.union(v.string(), v.null()),
+      }),
+    }),
+  ),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     if (!isValidDate(args.today)) {
