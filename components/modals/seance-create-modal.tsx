@@ -116,7 +116,18 @@ const SeanceModal = ({
     e.preventDefault();
 
     const { type } = seanceInfo;
-    if (!selectedPatientId || !seanceInfo.duration || !type) return;
+    if (!selectedPatientId) {
+      toast.warning("Veuillez choisir un patient");
+      return;
+    }
+    if (!type) {
+      toast.warning("Veuillez choisir un type de séance");
+      return;
+    }
+    if (!seanceInfo.duration) {
+      toast.warning("Veuillez choisir une durée");
+      return;
+    }
     if (!date) {
       toast.warning("Veuillez choisir une date");
       return;
