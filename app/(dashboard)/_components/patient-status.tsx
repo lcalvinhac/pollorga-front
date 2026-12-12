@@ -1,7 +1,6 @@
 import type { PatientStatus as PatientStatusValue } from "@/convex/lib/patientStatus";
 
 interface PatientStatusProps {
-    patientId: string;
     status: PatientStatusValue;
 }
 

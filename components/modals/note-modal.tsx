@@ -5,16 +5,6 @@ import { useEffect, useState } from "react";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
 import { Trash2 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { ConfirmModal } from "./confirm-modal";
 
 interface NoteModalProps {
@@ -37,7 +27,6 @@ export const NoteModal = ({
   mode = "create"
 }: NoteModalProps) => {
   const [text, setText] = useState(initialText);
-  const [, setIsDeleteAlertOpen] = useState(false);
 
   useEffect(() => {
     setText(initialText);
@@ -86,28 +75,6 @@ export const NoteModal = ({
           </Button>
         </div>
       </DialogContent>
-      <AlertDialog onOpenChange={setIsDeleteAlertOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer la note</AlertDialogTitle>
-            <AlertDialogDescription>
-              Êtes-vous sûr de vouloir supprimer cette note ? Cette action est irréversible.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                onDelete?.();
-                setIsDeleteAlertOpen(false);
-              }}
-              className="bg-red-500 hover:bg-red-600"
-            >
-              Supprimer
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Dialog>
   );
 };

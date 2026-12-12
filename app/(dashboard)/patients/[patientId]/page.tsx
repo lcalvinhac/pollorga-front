@@ -75,7 +75,7 @@ const PatientPage = () => {
                             </span>
                         )}
                     </h1>
-                    <PatientStatus patientId={patient._id} status={patient.status} />
+                    <PatientStatus status={patient.status} />
                 </div>
                 <PatientForm disabled={disabled}/>
                 <div>
