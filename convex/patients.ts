@@ -9,7 +9,10 @@ export const get = query({
   args: { search: v.string() },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-    const patients = await ctx.db.query("patients").filter((q) => q.eq(q.field("userId"), userId)).collect();
+    const patients = await ctx.db
+      .query("patients")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
 
     return filterPatientsBySearch(patients, args.search);
   },
