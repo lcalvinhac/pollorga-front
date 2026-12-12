@@ -52,6 +52,7 @@ export default defineSchema({
       userId: v.string(),
     })
     .index("by_user", ["userId"])
+    .index("by_user_patient", ["userId", "patientId"])
     .index("by_seance", ["seanceId"]),
 });
 
