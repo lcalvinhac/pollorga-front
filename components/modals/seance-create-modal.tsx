@@ -8,26 +8,15 @@ import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import TimePicker from "../time-picker";
 import { Checkbox } from "../ui/checkbox";
 import { addWeeks } from 'date-fns';
 import { useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
-import DateSelect from "../date-select";
 import { formatDate } from "@/lib/utils";
 import type { Id } from "@/convex/_generated/dataModel";
-import type { FunctionReturnType } from "convex/server";
-
-type TimeSlotConflict = Extract<
-  FunctionReturnType<typeof api.seance.check_time_slot>,
-  { result: true }
->;
-
-type TimeSlotState =
-  | { status: "free" }
-  | { status: "checking" }
-  | { status: "conflict"; conflict: TimeSlotConflict }
-  | { status: "error" };
+import { useTimeSlotCheck } from "@/hooks/use-time-slot-check";
+import { SeanceSlotFields } from "../seance-slot-fields";
+import { TimeSlotStatus } from "../time-slot-status";
 
 const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
   value === "weekly" || value === "biweekly";
@@ -58,7 +47,6 @@ const SeanceModal = ({
   const [time, setTime] = useState<string | undefined>(defaultTime);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceCount, setRecurrenceCount] = useState(10);
-  const [timeSlot, setTimeSlot] = useState<TimeSlotState>({ status: "free" });
 
   // À chaque ouverture, repartir du créneau cliqué (le composant peut rester monté entre deux ouvertures).
   useEffect(() => {
@@ -68,46 +56,17 @@ const SeanceModal = ({
     }
   }, [isOpen, defaultDate, defaultTime]);
 
-  // `mutate` est stable (voir useApiMutation), il peut figurer dans les dépendances.
+  // Vérification de toutes les dates (récurrence incluse) à la soumission.
   const { mutate: checkTimeSlot } = useApiMutation(api.seance.check_time_slot);
 
   // Vérifie le créneau choisi par l'utilisateur (date, heure, durée) à chaque changement.
-  useEffect(() => {
-    const duration = seanceInfo.duration;
-    if (!isOpen || !date || !time || !duration) {
-      setTimeSlot({ status: "free" });
-      return;
-    }
-
-    // Pas de résultat affiché tant que la vérification du nouveau créneau n'est pas revenue.
-    setTimeSlot({ status: "checking" });
-    // Ignore la réponse d'une vérification devenue obsolète.
-    let stale = false;
-    checkTimeSlot({ date, time, duration })
-      .then((check) => {
-        if (!stale) setTimeSlot(check.result ? { status: "conflict", conflict: check } : { status: "free" });
-      })
-      .catch((error: unknown) => {
-        console.error("Error checking time slot:", error instanceof ConvexError ? error.data : error);
-        // Échec de la vérification (réseau, auth...) : ne pas l'afficher comme un conflit.
-        // La soumission revérifie toutes les dates, donc le bouton reste actif.
-        if (!stale) setTimeSlot({ status: "error" });
-      });
-
-    return () => {
-      stale = true;
-    };
-  }, [isOpen, date, time, seanceInfo.duration, checkTimeSlot]);
-
+  // Si la vérification échoue, le bouton reste actif : la soumission revérifie toutes les dates.
+  const timeSlot = useTimeSlotCheck({ enabled: isOpen, date, time, duration: seanceInfo.duration });
 
   const addSeance = useApiMutation(api.seance.create)
   const patients = useQuery(api.patients.get_all)
 
 
-
-  const handleDateChange = (date: Date | null) => {
-    setDate(date ? formatDate(date) : undefined);
-  }
 
   const handleTypeChange = (type: string) => {
     setSeanceInfo("type", type ? type : "");
@@ -121,10 +80,6 @@ const SeanceModal = ({
 
   const handleDurationChange = (duration: string) => {
     setSeanceInfo("duration", duration);
-  };
-
-  const handleTimeChange = (time: string) => {
-    setTime(time || undefined);
   };
 
   const generateRecurringDates = (startDateStr: string, frequency: RecurrenceFrequency, count: number) => {
@@ -288,21 +243,7 @@ const SeanceModal = ({
           </div>
 
           {/* Seance Date & Time Select */}
-          <div className="grid grid-cols-2 gap-8">
-            <div className="space-y-2">
-              <Label htmlFor="date" className="text-xs font-normal">Date</Label>
-              <DateSelect
-                value={date}
-                onChange={handleDateChange}
-                disabled={false}
-                />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="time" className="text-xs font-normal">Heure</Label>
-              <TimePicker value={time} onChange={handleTimeChange} />
-            </div>
-
-          </div>
+          <SeanceSlotFields date={date} time={time} onDateChange={setDate} onTimeChange={setTime} />
 
           {/* Seance Recurrence Select */}
           <div className="flex flex-col w-full gap-4 min-h-36 py-2">
@@ -341,25 +282,7 @@ const SeanceModal = ({
               </div>
             )}
           </div>
-          {date && time && (
-            <div className="text-center text-sm text-destructive">
-              {timeSlot.status === "conflict" && (
-                <div>
-                  Le créneau sélectionné n&apos;est pas disponible
-                  <br />
-                  <span className="text-xs font-bold">
-                    [{timeSlot.conflict.startTime}-{timeSlot.conflict.endTime}] - {timeSlot.conflict.patientName}
-                  </span>
-                </div>
-              )}
-              {timeSlot.status === "checking" && (
-                <div className="text-muted-foreground">Vérification...</div>
-              )}
-              {timeSlot.status === "error" && (
-                <div>Impossible de vérifier la disponibilité du créneau, réessayez.</div>
-              )}
-            </div>
-          )}
+          {date && time && <TimeSlotStatus timeSlot={timeSlot} />}
 
           <DialogFooter>
             <DialogClose asChild>
