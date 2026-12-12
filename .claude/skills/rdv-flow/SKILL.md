@@ -75,7 +75,7 @@ Fichier : `app/(dashboard)/facturation/[patientId]/page.tsx`. Chaîne : sélecti
 ## 4. Dates et fuseaux horaires
 
 - Les dates sont des strings `YYYY-MM-DD` construites avec `formatDate(date)` (composants **locaux**). Garder ce format partout.
-- Fin de mois : utiliser `endOfMonthString(year, month)` (`lib/utils.ts`), jamais `new Date(y, m, 0).toISOString()`. Ce dernier convertit en UTC : dans un environnement UTC+1/+2 (navigateur en France), minuit local tombe la veille et le 31 devient le 30. Les fonctions Convex tournent en UTC, donc l'ancien code y était correct par chance ; le helper supprime la dépendance au fuseau.
+- Bornes d'un mois : utiliser `monthRange(year, month)` (`{ start, end }`, `lib/time.ts`, qui s'appuie sur `endOfMonthString`), jamais `new Date(y, m, 0).toISOString()`. Ce dernier convertit en UTC : dans un environnement UTC+1/+2 (navigateur en France), minuit local tombe la veille et le 31 devient le 30. Les fonctions Convex tournent en UTC, donc l'ancien code y était correct par chance ; le helper supprime la dépendance au fuseau.
 - `new Date("YYYY-MM-DD")` est interprété en UTC ; pour de l'affichage de jour, passer par `parseLocalDate` de `lib/time.ts` (comme `recurringDates`).
 
 ## Avant de modifier ce flux
