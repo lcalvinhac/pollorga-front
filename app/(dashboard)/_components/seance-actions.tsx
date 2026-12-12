@@ -147,7 +147,7 @@ export const SeanceActions = ({
         </DropdownMenuItem>
 
         {/* Déplacer la séance */}
-        <UpdateModal header="Déplacer la séance" onConfirm={onUpdate} disabled={updateSeance.pending} currentDate={date} currentTime={time}>
+        <UpdateModal header="Déplacer la séance" onConfirm={onUpdate} disabled={updateSeance.pending} seanceId={id} currentDate={date} currentTime={time} duration={duration}>
           <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
             <Shuffle className="h-4 w-4 mr-2"/>
             Déplacer la séance
@@ -155,7 +155,7 @@ export const SeanceActions = ({
         </UpdateModal>
 
         {/* Scinder la séance */}
-        <SplitSeanceModal header="Déplacer la séance écourtée" onConfirm={onSplitSeance} disabled={splitSeance.pending} originalDuration={duration}>
+        <SplitSeanceModal header="Déplacer la séance écourtée" onConfirm={onSplitSeance} disabled={splitSeance.pending} seanceId={id} originalDuration={duration}>
           <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
             <ClockFading className="h-4 w-4 mr-2"/>
             Séance écourtée ?

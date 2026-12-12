@@ -38,6 +38,30 @@ async function findOverlap(
     }) ?? null;
 }
 
+/**
+ * Conflit pour la partie reportée d'une séance scindée : une autre séance du praticien,
+ * ou la séance d'origine raccourcie (même début, durée restante) si elle est le même jour.
+ */
+async function findSplitOverlap(
+    db: DatabaseReader,
+    userId: string,
+    original: Doc<"seances">,
+    date: string,
+    time: string,
+    duration: string,
+) {
+    const overlap = await findOverlap(db, userId, date, time, duration, original._id);
+    if (overlap || date !== original.date) return overlap;
+
+    const start = timeToMinutes(time);
+    const end = start + durationToMinutes(duration);
+    const remaining = durationToMinutes(original.duration) - durationToMinutes(duration);
+    const originalStart = timeToMinutes(original.time);
+    return start < originalStart + remaining && end > originalStart
+        ? { ...original, duration: String(remaining) }
+        : null;
+}
+
 function assertValidTime(time: string) {
     if (!isValidTime(time)) throw new ConvexError("Heure invalide");
 }
@@ -393,45 +417,47 @@ export const split_seance = mutation({
             throw new Error("Unauthorized!")
         }
 
-        try {
-            const originalSeance = await ctx.db.get(args.id);
-            if (!originalSeance || originalSeance.userId !== identity.subject) {
-                throw new ConvexError("Séance introuvable");
-            }
-            assertValidTime(args.newTime);
-            const splitMinutes = durationToMinutes(args.newDuration);
-            if (splitMinutes <= 0 || splitMinutes >= durationToMinutes(originalSeance.duration)) {
-                throw new ConvexError("La durée à séparer doit être inférieure à la durée de la séance");
-            }
-
-            // Create new seance for the remaining duration
-            const newSeance = await ctx.db.insert("seances", {
-                patientId: originalSeance.patientId,
-                date: args.newDate,
-                time: args.newTime,
-                duration: args.newDuration,
-                type: originalSeance.type,
-                isBilled: false,
-                isPayed: false,
-                isSplitted: true,
-                parentSeanceId: args.id,
-                userId: identity.subject
-            });
-
-            // Update original seance's duration and split status
-            const originalDuration = parseInt(originalSeance.duration);
-            const newDurationValue = parseInt(args.newDuration);
-            await ctx.db.patch(args.id, {
-                duration: (originalDuration - newDurationValue).toString(),
-                isSplitted: true,
-                childSeanceId: newSeance
-            });
-
-            return { original: args.id, new: newSeance };
-        } catch (error) {
-            console.log(error);
-            throw error;
+        const originalSeance = await ctx.db.get(args.id);
+        if (!originalSeance || originalSeance.userId !== identity.subject) {
+            throw new ConvexError("Séance introuvable");
         }
+        assertValidTime(args.newTime);
+        const splitMinutes = durationToMinutes(args.newDuration);
+        if (splitMinutes <= 0 || splitMinutes >= durationToMinutes(originalSeance.duration)) {
+            throw new ConvexError("La durée à séparer doit être inférieure à la durée de la séance");
+        }
+
+        const overlap = await findSplitOverlap(
+            ctx.db, identity.subject, originalSeance, args.newDate, args.newTime, args.newDuration,
+        );
+        if (overlap) {
+            throw new ConvexError(`Créneau déjà occupé le ${args.newDate} (${slotLabel(overlap)})`);
+        }
+
+        // Create new seance for the remaining duration
+        const newSeance = await ctx.db.insert("seances", {
+            patientId: originalSeance.patientId,
+            date: args.newDate,
+            time: args.newTime,
+            duration: args.newDuration,
+            type: originalSeance.type,
+            isBilled: false,
+            isPayed: false,
+            isSplitted: true,
+            parentSeanceId: args.id,
+            userId: identity.subject
+        });
+
+        // Update original seance's duration and split status
+        const originalDuration = parseInt(originalSeance.duration);
+        const newDurationValue = parseInt(args.newDuration);
+        await ctx.db.patch(args.id, {
+            duration: (originalDuration - newDurationValue).toString(),
+            isSplitted: true,
+            childSeanceId: newSeance
+        });
+
+        return { original: args.id, new: newSeance };
     }
 });
 
@@ -440,13 +466,26 @@ export const check_time_slot = mutation({
         date: v.string(),
         time: v.string(),
         duration: v.string(),
+        /** Séance déplacée : son créneau actuel ne compte pas comme un conflit. */
+        excludeId: v.optional(v.id("seances")),
+        /** Séance scindée : le créneau vérifié est celui de la partie reportée. */
+        splitFromId: v.optional(v.id("seances")),
     },
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
         assertValidTime(args.time);
 
-        const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, args.duration);
+        const overlap = args.splitFromId
+            ? await findSplitOverlap(
+                ctx.db,
+                identity.subject,
+                await getOwned(ctx, "seances", args.splitFromId, identity.subject),
+                args.date,
+                args.time,
+                args.duration,
+            )
+            : await findOverlap(ctx.db, identity.subject, args.date, args.time, args.duration, args.excludeId);
         if (!overlap) {
             return { result: false as const };
         }
