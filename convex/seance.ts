@@ -550,6 +550,20 @@ export const get_new_patient_seance_ids = query({
   },
 });
 
+/**
+ * Durée facturée d'une séance : une séance d'origine scindée est facturée sur sa durée
+ * initiale (durée restante + partie reportée, même si celle-ci tombe un autre mois),
+ * comme sur la page de facturation du patient et dans la facture.
+ */
+async function billedDuration(db: DatabaseReader, userId: string, seance: Doc<"seances">): Promise<number> {
+    const split = seanceSplit(seance);
+    if (split?.role !== "original") return seance.duration;
+    const part = await db.get(split.partId);
+    // Lien orphelin hérité d'avant l'étape 5.5 : seule la durée restante est connue.
+    if (!part || part.userId !== userId) return seance.duration;
+    return seance.duration + part.duration;
+}
+
 export const get_monthly_billing = query({
   args: {
     month: v.optional(v.number()),
@@ -594,9 +608,11 @@ export const get_monthly_billing = query({
         if (!patient) return null;
 
         const newIds = await getNewPatientSeanceIds(ctx.db, identity.subject, patientId);
-        const total = sessions.reduce((sum, seance) =>
-          sum + (getSeancePrice(seance.type, seance.duration, newIds.has(seance._id)) ?? 0), 0
-        );
+        const prices = await Promise.all(sessions.map(async (seance) => {
+          const duration = await billedDuration(ctx.db, identity.subject, seance);
+          return getSeancePrice(seance.type, duration, newIds.has(seance._id)) ?? 0;
+        }));
+        const total = prices.reduce((sum, price) => sum + price, 0);
 
         return {
           patientId,
