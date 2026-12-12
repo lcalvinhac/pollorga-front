@@ -25,6 +25,7 @@ type TimeSlotConflict = Extract<
 
 type TimeSlotState =
   | { status: "free" }
+  | { status: "checking" }
   | { status: "conflict"; conflict: TimeSlotConflict }
   | { status: "error" };
 
@@ -59,6 +60,14 @@ const SeanceModal = ({
   const [recurrenceCount, setRecurrenceCount] = useState(10);
   const [timeSlot, setTimeSlot] = useState<TimeSlotState>({ status: "free" });
 
+  // À chaque ouverture, repartir du créneau cliqué (le composant peut rester monté entre deux ouvertures).
+  useEffect(() => {
+    if (isOpen) {
+      setDate(defaultDate);
+      setTime(defaultTime);
+    }
+  }, [isOpen, defaultDate, defaultTime]);
+
   // `mutate` est stable (voir useApiMutation), il peut figurer dans les dépendances.
   const { mutate: checkTimeSlot } = useApiMutation(api.seance.check_time_slot);
 
@@ -70,6 +79,8 @@ const SeanceModal = ({
       return;
     }
 
+    // Pas de résultat affiché tant que la vérification du nouveau créneau n'est pas revenue.
+    setTimeSlot({ status: "checking" });
     // Ignore la réponse d'une vérification devenue obsolète.
     let stale = false;
     checkTimeSlot({ date, time, duration })
@@ -88,13 +99,6 @@ const SeanceModal = ({
     };
   }, [isOpen, date, time, seanceInfo.duration, checkTimeSlot]);
 
-
-  // Keep only the duration sync effect
-  useEffect(() => {
-    if (seanceInfo.type === "Bilan" || seanceInfo.type === "Bilan d'évolution") {
-      setSeanceInfo("duration", "150");
-    }
-  }, [seanceInfo.type, setSeanceInfo]);
 
   const addSeance = useApiMutation(api.seance.create)
   const patients = useQuery(api.patients.get_all)
@@ -155,7 +159,11 @@ const SeanceModal = ({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!date || !selectedPatientId || !seanceInfo.duration) return;
+    if (!selectedPatientId || !seanceInfo.duration) return;
+    if (!date) {
+      toast.warning("Veuillez choisir une date");
+      return;
+    }
     if (!time) {
       toast.warning("Veuillez choisir une heure");
       return;
@@ -343,6 +351,9 @@ const SeanceModal = ({
                     [{timeSlot.conflict.startTime}-{timeSlot.conflict.endTime}] - {timeSlot.conflict.patientName}
                   </span>
                 </div>
+              )}
+              {timeSlot.status === "checking" && (
+                <div className="text-muted-foreground">Vérification...</div>
               )}
               {timeSlot.status === "error" && (
                 <div>Impossible de vérifier la disponibilité du créneau, réessayez.</div>
