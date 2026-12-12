@@ -17,6 +17,11 @@ const PatientCreateModal = () => {
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
 
+        if (!patientInfo.DoB) {
+            toast.error("Veuillez renseigner la date de naissance.")
+            return
+        }
+
         try {
 
             await createPatient.mutate({ ...patientInfo })

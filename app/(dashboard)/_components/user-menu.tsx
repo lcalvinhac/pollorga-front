@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarIcon, HomeIcon, ReceiptIcon, SettingsIcon, StethoscopeIcon } from "lucide-react";
+import { CalendarIcon, HomeIcon, ReceiptIcon, StethoscopeIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const menuData = [
@@ -39,8 +39,7 @@ const UserMenu = () => {
             {menuData.map((item) => (
                 <NavLink key={item.href} {...item} />
             ))}
-            <hr className="my-3 border-border" />
-            <NavLink label="Paramètres" href="/settings" icon={SettingsIcon} />
+            {/* Lien "Paramètres" masqué tant que la page /settings n'existe pas. */}
         </nav>
     )
 }
