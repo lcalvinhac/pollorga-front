@@ -6,6 +6,7 @@ import type { DataModel } from "./_generated/dataModel";
 import { patientStatusValidator } from "./lib/patientStatus";
 import { seanceTypeValidator } from "./lib/seanceType";
 import { durationValidator } from "./lib/duration";
+import { splitValidator } from "./lib/split";
 
 const triggers = new Triggers<DataModel>();
 
@@ -30,7 +31,10 @@ export default defineSchema({
         type: seanceTypeValidator,
         isBilled: v.boolean(),
         isPayed: v.boolean(),
-        isSplitted: v.boolean(),
+        // Étape 5.5, déploiement 1 : `split` remplace isSplitted/parentSeanceId/childSeanceId,
+        // retirés au déploiement 2 une fois backfillSeanceSplit passé (convex/migrateSeanceSplit.ts).
+        split: v.optional(splitValidator),
+        isSplitted: v.optional(v.boolean()),
         parentSeanceId: v.optional(v.id("seances")),
         childSeanceId: v.optional(v.id("seances")),
     })

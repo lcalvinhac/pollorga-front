@@ -11,7 +11,7 @@ Vocabulaire : un rendez-vous = une **séance** (table Convex `seances`). Types :
 
 ## Modèle de données (`convex/schema.ts`)
 
-- `seances` : `patientId`, `userId`, `date` (`YYYY-MM-DD`, string), `time` (`HH:mm`, string), `duration` (minutes, **number**, entier > 0 ; ancienne chaîne convertie à l'étape 5.4, voir `convex/migrateSeanceDuration.ts`), `type`, `isBilled`, `isPayed`, `isSplitted`, `parentSeanceId?`, `childSeanceId?`. Index : `by_date`, `by_patient_by_date`.
+- `seances` : `patientId`, `userId`, `date` (`YYYY-MM-DD`, string), `time` (`HH:mm`, string), `duration` (minutes, **number**, entier > 0 ; ancienne chaîne convertie à l'étape 5.4, voir `convex/migrateSeanceDuration.ts`), `type`, `isBilled`, `isPayed`, `split?` (`{ role: "original", partId }` ou `{ role: "part", originalId }`, absent si non scindée ; remplace `isSplitted`/`parentSeanceId`/`childSeanceId` à l'étape 5.5, lire via `seanceSplit()` de `convex/lib/split.ts` tant que le déploiement 2 n'est pas passé). Index : `by_date`, `by_patient_by_date`.
 - `patients` : `firstName`, `lastName`, `email`, `DoB`, `status`, `directPayment`, `userId`.
 - `notes` : rattachées à `patientId` + `seanceId`.
 
@@ -41,7 +41,7 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 - Soumission sans date ou sans heure : toast d'avertissement (« Veuillez choisir une date » / « Veuillez choisir une heure »). Sans patient ou sans durée, rien ne se passe (bouton sans effet).
 - Avant le choix de la durée, aucun contrôle n'est fait (créneau considéré libre dans l'UI ; le serveur, lui, contrôle toujours avec la durée envoyée).
 - Pas de gestion des jours fériés, des horaires d'ouverture ni des séances à cheval sur deux jours.
-- ⚠️ `remove` ne gère pas le lien parent/enfant (le jumeau garde un `parentSeanceId`/`childSeanceId` orphelin) et ne supprime pas les notes liées. Supprimer un patient supprime ses séances (trigger) mais **pas ses notes**.
+- `remove` retire le lien de scission de l'autre moitié (elle redevient une séance simple). ⚠️ Il ne supprime pas les notes liées. `split_seance` refuse une séance déjà scindée. Supprimer un patient supprime ses séances (trigger) mais **pas ses notes**.
 
 ## 2. Pas d'e-mail de rendez-vous
 
