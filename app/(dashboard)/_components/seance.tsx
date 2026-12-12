@@ -1,4 +1,4 @@
-import { cn, durationToMinutes, timeToMinutes } from "@/lib/utils";
+import { cn, timeToMinutes } from "@/lib/utils";
 import { SeanceActions } from "./seance-actions";
 import type { AgendaSeance } from "./agenda";
 
@@ -15,7 +15,7 @@ type SeanceProps = Pick<AgendaSeance, "_id" | "patientId" | "date" | "time" | "d
 const Seance = ({ seance }: { seance: SeanceProps }) => {
     const { patient } = seance;
     const startMinutes = timeToMinutes(seance.time) - timeToMinutes("08:00");
-    const durationMinutes = durationToMinutes(seance.duration);
+    const durationMinutes = seance.duration;
     const heightInRems = (durationMinutes / 15) * 1;
     const topInRems = (startMinutes / 15) * 1;
     const endTime = calculateEndTime(seance.time, durationMinutes);

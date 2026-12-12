@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
-import { durationToMinutes, formatMonth } from "@/lib/utils";
+import { formatMonth } from "@/lib/utils";
 import { LoadingSpinner } from "@/components/auth/loading";
 
 // Erreur dont le message vient du code (textes fixes de /api/generate-pdf) : affichable tel quel.
@@ -99,7 +99,7 @@ const BillingPage = () => {
             seances: sortedSeances.map((seance) => ({
                 date: seance.date,
                 type: seance.type,
-                duration: durationToMinutes(seance.duration),
+                duration: seance.duration,
                 isNew: newPatientSeanceIds?.includes(seance._id) === true,
             }))
         }

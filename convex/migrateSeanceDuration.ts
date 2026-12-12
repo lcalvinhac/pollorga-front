@@ -4,6 +4,9 @@ import { internalMutation, internalQuery } from "./_generated/server";
 // Step 5.4 (docs/upgrade-plan.md): migration of seances.duration from a string to a number of minutes.
 // Internal: run from the CLI only, e.g. `npx convex run migrateSeanceDuration:auditSeanceDurations`.
 // Returns no patient data, only duration values and counts.
+// Dev, 2026-12-12: 54 séances, all positive-integer strings ("30" x44, "150" x7, "45" x2, "120" x1),
+// backfilled to numbers. Prod: backfilled before deploy 2, which narrows the schema to v.number().
+// Since deploy 2 the backfill can find nothing to convert; kept with the audit as a record.
 
 const POSITIVE_INTEGER = /^\d+$/;
 
