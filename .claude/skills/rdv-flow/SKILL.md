@@ -24,7 +24,7 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 3. La date et l'heure ont une **source unique** : l'état local de la modale (le store Zustand ne porte que type, durée et récurrence). À chaque ouverture, elles repartent de `defaultDate` / `defaultTime` (créneau cliqué dans l'agenda). Dès que date, heure et durée sont renseignées (et à chaque changement), le hook partagé `useTimeSlotCheck` (`hooks/use-time-slot-check.ts`) appelle `api.seance.check_time_slot` (mutation utilisée comme lecture) avec ces valeurs ; les réponses obsolètes sont ignorées. États : `checking` (« Vérification... »), `free`, `conflict` (affiche `[début-fin] - Nom` et désactive « Enregistrer »), `error`.
 4. À la soumission, la modale **vérifie toutes les dates** (récurrence incluse : hebdomadaire +1 semaine, bihebdomadaire +2, 2 à 56 occurrences) avec `check_time_slot`. Au moindre conflit : toast d'erreur listant les dates, **aucune séance créée**. Sinon, création date par date avec `api.seance.create`.
 5. Si une création échoue malgré tout (conflit concurrent, réseau), la boucle s'arrête et le toast indique `X/N séance(s) créée(s)`, la date en échec et le motif. Pas de rollback des séances déjà créées.
-6. Trigger Convex : à l'insertion, le patient passe en `status: "active"` ; à la suppression de sa **dernière** séance il repasse en `"pending"`. `isPayed` est initialisé à `patient.directPayment`.
+6. Trigger Convex (`convex/lib/triggers.ts`) : à l'insertion, le patient passe en `status: "active"` ; à la suppression de sa **dernière** séance il repasse en `"pending"`. `isPayed` est initialisé à `patient.directPayment`.
 
 ### Règles côté serveur (`convex/seance.ts`)
 

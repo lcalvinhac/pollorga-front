@@ -16,7 +16,7 @@ Application de gestion de cabinet (patients, séances, agenda, facturation). UI 
 
 - Next.js 15 (App Router) + React 18 + TypeScript strict
 - Convex (base de données + fonctions serveur), authentification Clerk (`@clerk/nextjs`)
-- Tailwind CSS 3 + composants Radix/shadcn (`components/ui/`), `framer-motion`, `recharts`, `sonner`
+- Tailwind CSS 3 + composants Radix/shadcn (`components/ui/`), `recharts`, `sonner`
 - Zustand pour l'état UI (`store/`)
 - Factures : génération PDF via `puppeteer-core` + `@sparticuz/chromium` (sur Vercel), envoi par email via Resend (pas de stockage : le PDF est généré à la demande)
 - Alias d'import : `@/*` → racine du projet
@@ -27,7 +27,7 @@ Application de gestion de cabinet (patients, séances, agenda, facturation). UI 
 npm run dev     # next dev (http://localhost:3000)
 npm run build   # next build
 npm run start   # next start (après build)
-npm run lint    # next lint
+npm run lint    # eslint .
 npx convex dev  # synchronise convex/ avec le déploiement de dev (à lancer en parallèle de npm run dev)
 tsc --noEmit    # vérification des erreurs de typage à chaque review
 ```
@@ -55,4 +55,4 @@ tsc --noEmit    # vérification des erreurs de typage à chaque review
 - Composants UI réutilisables dans `components/ui/` ; composants de page dans `app/(dashboard)/**/_components/` ; modales dans `components/modals/`.
 - Utiliser `cn()` de `lib/utils.ts` pour fusionner les classes Tailwind.
 - Textes d'interface en français ; garder le vocabulaire existant (séance, patient, facturation, agenda).
-- Les dates sont manipulées en `string` dans le schéma Convex (`date`, `time`) ; utiliser `date-fns` / `@js-temporal/polyfill` déjà présents plutôt qu'une nouvelle lib.
+- Les dates sont manipulées en `string` dans le schéma Convex (`date`, `time`) ; utiliser `date-fns` (déjà présent) et les helpers de `lib/time.ts` plutôt qu'une nouvelle lib. Le frontend importe ces helpers depuis `@/lib/utils` (qui les réexporte), `convex/` depuis `@/lib/time` ; `lib/time.ts` est inclus dans le bundle Convex et doit rester sans import (pas de `date-fns`).
