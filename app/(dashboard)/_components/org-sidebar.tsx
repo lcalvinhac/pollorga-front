@@ -6,6 +6,7 @@ import UserMenu from "./user-menu";
 import { Calendar } from "@/components/ui/calendar";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatDate } from "@/lib/utils";
 
 const OrgSidebar = () => {
   const pathname = usePathname();
@@ -15,8 +16,7 @@ const OrgSidebar = () => {
   const onSelect = (date: Date | undefined) => {
     setDate(date);
     if (date) {
-      const formattedDate = date.toISOString().split('T')[0];
-      router.push(`/agenda?date=${formattedDate}`);
+      router.push(`/agenda?date=${formatDate(date)}`);
     }
   };
 

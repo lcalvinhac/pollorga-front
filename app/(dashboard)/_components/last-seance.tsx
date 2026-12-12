@@ -49,10 +49,9 @@ const LastSeance = ({ patientId }: LastSeanceProps) => {
             .catch(() => toast.error("La note n'a pas pu être mise à jour..."));
     };
 
+    // La date est déjà au format YYYY-MM-DD : pas de conversion (toISOString() décale en UTC).
     const handleDateClick = (dateStr: string) => {
-        const date = new Date(dateStr);
-        const isoDate = date.toISOString().split('T')[0];
-        router.push(`/agenda?date=${isoDate}`);
+        router.push(`/agenda?date=${dateStr}`);
     };
 
     if (lastSeance == undefined) return <span className="text-muted-foreground">—</span>

@@ -4,6 +4,7 @@ import { Label } from "./ui/label";
 import React, { useCallback } from "react";
 import DateSelect from "./date-select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { formatDate } from "@/lib/utils";
 
 const TEXT_FIELDS = ["firstName", "lastName", "email"] as const satisfies readonly (keyof PatientInfo)[];
 type TextField = (typeof TEXT_FIELDS)[number];
@@ -35,7 +36,7 @@ const PatientForm = ({
 
     const handleDateOfBirthChange = useCallback((date: Date | null) => {
         if (date) {
-            setPatientInfo('DoB', date.toISOString());
+            setPatientInfo('DoB', formatDate(date));
         }
     }, [setPatientInfo]);
 
