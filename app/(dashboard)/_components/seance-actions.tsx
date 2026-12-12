@@ -28,7 +28,8 @@ interface SeanceActionsProps {
   id: Id<"seances">;
   date: string;
   time: string;
-  duration: string;
+  /** Durée de la séance en minutes. */
+  duration: number;
   patientId: Id<"patients">;
   /** Note de la séance, fournie par la query de l'agenda (`null` si aucune). */
   existingNote: AgendaSeance["note"];
@@ -95,7 +96,7 @@ export const SeanceActions = ({
     .catch(() => toast.error("La séance n'a pas pu être supprimée..."))
   }
 
-  const onSplitSeance = (newDate: string, newTime: string, newDuration: string) => {
+  const onSplitSeance = (newDate: string, newTime: string, newDuration: number) => {
     splitSeance.mutate({
       id,
       newDate,

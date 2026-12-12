@@ -26,7 +26,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
             side="right"
             date={seance.date}
             time={seance.time}
-            duration={seance.duration}
+            duration={durationMinutes}
             patientId={seance.patientId}
             existingNote={seance.note}
         >

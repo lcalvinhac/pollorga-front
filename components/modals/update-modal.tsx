@@ -24,7 +24,8 @@ interface UpdateModalProps {
   seanceId: Id<"seances">;
   currentDate: string;
   currentTime: string;
-  duration: string;
+  /** Durée de la séance en minutes. */
+  duration: number;
 }
 
 export const UpdateModal = ({

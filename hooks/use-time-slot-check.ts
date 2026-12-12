@@ -21,7 +21,8 @@ interface TimeSlotCheckOptions {
   enabled: boolean;
   date?: string;
   time?: string;
-  duration?: string;
+  /** Durée en minutes. */
+  duration?: number | null;
   /** Séance déplacée : ignorée dans la recherche de conflit. */
   excludeId?: Id<"seances">;
   /** Séance scindée : le créneau vérifié est celui de la partie reportée. */

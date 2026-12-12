@@ -17,16 +17,16 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useTimeSlotCheck } from "@/hooks/use-time-slot-check";
 import { SeanceSlotFields } from "../seance-slot-fields";
 import { TimeSlotStatus } from "../time-slot-status";
-import { durationToMinutes } from "@/lib/utils";
 
-const SPLIT_DURATIONS = ["15", "30", "45"];
+const SPLIT_DURATIONS = [15, 30, 45];
 
 interface SplitSeanceModalProps {
   children: React.ReactNode;
   header: string;
-  onConfirm: (newDate: string, newTime: string, newDuration: string) => void;
+  onConfirm: (newDate: string, newTime: string, newDuration: number) => void;
   seanceId: Id<"seances">;
-  originalDuration: string;
+  /** Durée de la séance en minutes. */
+  originalDuration: number;
   disabled?: boolean;
 }
 
@@ -41,11 +41,11 @@ export const SplitSeanceModal = ({
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState<string | undefined>();
   const [time, setTime] = useState<string | undefined>();
-  const [duration, setDuration] = useState("");
+  const [duration, setDuration] = useState<number | null>(null);
 
   // Le serveur exige une durée reportée strictement inférieure à celle de la séance.
   const splitOptions = SPLIT_DURATIONS.filter(
-    (minutes) => durationToMinutes(minutes) < durationToMinutes(originalDuration),
+    (minutes) => minutes < originalDuration,
   );
 
   // Vérifie la partie reportée contre les autres séances et contre la séance d'origine raccourcie.
@@ -56,7 +56,7 @@ export const SplitSeanceModal = ({
     if (next) {
       setDate(undefined);
       setTime(undefined);
-      setDuration("");
+      setDuration(null);
     }
     setOpen(next);
   };
@@ -86,13 +86,13 @@ export const SplitSeanceModal = ({
           />
           <div className="space-y-2">
             <Label className="text-xs font-normal">Durée à reporter</Label>
-            <Select onValueChange={setDuration} value={duration}>
+            <Select onValueChange={(value) => setDuration(Number(value))} value={duration?.toString() ?? ""}>
               <SelectTrigger>
                 <SelectValue placeholder="Sélectionner la durée à reporter" />
               </SelectTrigger>
               <SelectContent>
                 {splitOptions.map((minutes) => (
-                  <SelectItem key={minutes} value={minutes}>{minutes}min</SelectItem>
+                  <SelectItem key={minutes} value={String(minutes)}>{minutes}min</SelectItem>
                 ))}
               </SelectContent>
             </Select>

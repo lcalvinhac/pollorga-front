@@ -25,7 +25,8 @@ export default defineSchema({
         userId: v.string(),
         date: v.string(),
         time: v.string(),
-        duration: v.string(),
+        // Étape 5.4, déploiement 1 : chaîne (ancien format) ou nombre de minutes, le temps du backfill.
+        duration: v.union(v.string(), v.number()),
         type: seanceTypeValidator,
         isBilled: v.boolean(),
         isPayed: v.boolean(),
