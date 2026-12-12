@@ -11,7 +11,7 @@ Vocabulaire : un rendez-vous = une **séance** (table Convex `seances`). Types :
 
 ## Modèle de données (`convex/schema.ts`)
 
-- `seances` : `patientId`, `userId`, `date` (`YYYY-MM-DD`, string), `time` (`HH:mm`, string), `duration` (minutes, **string**), `type`, `isBilled`, `isPayed`, `isSplitted`, `parentSeanceId?`, `childSeanceId?`. Index : `by_date`, `by_patient_by_date`.
+- `seances` : `patientId`, `userId`, `date` (`YYYY-MM-DD`, string), `time` (`HH:mm`, string), `duration` (minutes, **number**, entier > 0 ; ancienne chaîne convertie à l'étape 5.4, voir `convex/migrateSeanceDuration.ts`), `type`, `isBilled`, `isPayed`, `isSplitted`, `parentSeanceId?`, `childSeanceId?`. Index : `by_date`, `by_patient_by_date`.
 - `patients` : `firstName`, `lastName`, `email`, `DoB`, `status`, `directPayment`, `userId`.
 - `notes` : rattachées à `patientId` + `seanceId`.
 
@@ -20,7 +20,7 @@ Vocabulaire : un rendez-vous = une **séance** (table Convex `seances`). Types :
 Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-modal.ts` (état du formulaire, Zustand), `convex/seance.ts` → `create`.
 
 1. L'utilisateur choisit patient (sauf si `patientId` est passé en prop), type, durée, date, heure.
-2. `Bilan` et `Bilan d'évolution` forcent la durée à `"150"` (2h30) ; `Suivi` propose `"30"` ou `"45"`.
+2. `Bilan` et `Bilan d'évolution` forcent la durée à `150` (2h30) ; `Suivi` propose `30` ou `45` (minutes, nombre). Le serveur refuse toute durée qui n'est pas un entier strictement positif (`assertValidDuration`, `convex/lib/duration.ts`).
 3. La date et l'heure ont une **source unique** : l'état local de la modale (le store Zustand ne porte que type, durée et récurrence). À chaque ouverture, elles repartent de `defaultDate` / `defaultTime` (créneau cliqué dans l'agenda). Dès que date, heure et durée sont renseignées (et à chaque changement), le hook partagé `useTimeSlotCheck` (`hooks/use-time-slot-check.ts`) appelle `api.seance.check_time_slot` (mutation utilisée comme lecture) avec ces valeurs ; les réponses obsolètes sont ignorées. États : `checking` (« Vérification... »), `free`, `conflict` (affiche `[début-fin] - Nom` et désactive « Enregistrer »), `error`.
 4. À la soumission, la modale **vérifie toutes les dates** (récurrence incluse : hebdomadaire +1 semaine, bihebdomadaire +2, 2 à 56 occurrences) avec `check_time_slot`. Au moindre conflit : toast d'erreur listant les dates, **aucune séance créée**. Sinon, création date par date avec `api.seance.create`.
 5. Si une création échoue malgré tout (conflit concurrent, réseau), la boucle s'arrête et le toast indique `X/N séance(s) créée(s)`, la date en échec et le motif. Pas de rollback des séances déjà créées.

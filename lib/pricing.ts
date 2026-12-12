@@ -20,7 +20,7 @@ export const PRICES = {
 export const NEW_PATIENT_SEANCE_COUNT = 1;
 
 /** Renvoie le prix en euros, ou `null` si le couple type/durée n'est pas tarifé (ex. séance scindée à 15 min). */
-export function getSeancePrice(type: string, duration: string | number, isNew: boolean): number | null {
+export function getSeancePrice(type: string, duration: number, isNew: boolean): number | null {
   if (!hasOwnKey(PRICES, type)) return null;
   const entry = PRICES[type];
   if (typeof entry === "number") return entry;

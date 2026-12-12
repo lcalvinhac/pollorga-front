@@ -85,11 +85,6 @@ export function minutesToTime(minutes: number): string {
     return `${paddedHours}:${paddedMinutes}`;
 };
 
-/** Durée stockée -> minutes. Accepte encore l'ancien format chaîne ("30") jusqu'à la fin de l'étape 5.4. */
-export function durationToMinutes(duration: string | number): number {
-    return typeof duration === "number" ? duration : parseInt(duration) || 0;
-};
-
 // Retourne null si la date est vide ou invalide (patients enregistrés sans date de naissance).
 export function calculateAge(dateOfBirth: string): number | null {
     if (!dateOfBirth) return null;

@@ -4,11 +4,11 @@ import { mutation, query } from "./_generated/server";
 import { Triggers } from "convex-helpers/server/triggers";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
-import { durationToMinutes, endOfMonthString, isValidDate, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
+import { endOfMonthString, isValidDate, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
 import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator, type SeanceType } from "./lib/seanceType";
-import { durationArgValidator, toDurationMinutes } from "./lib/duration";
+import { assertValidDuration, durationValidator } from "./lib/duration";
 
 const triggers = new Triggers<DataModel>();
 
@@ -33,7 +33,7 @@ async function findOverlap(
     return sameDay.find((seance) => {
         if (excludeId && seance._id === excludeId) return false;
         const existingStart = timeToMinutes(seance.time);
-        const existingEnd = existingStart + durationToMinutes(seance.duration);
+        const existingEnd = existingStart + seance.duration;
         return start < existingEnd && end > existingStart;
     }) ?? null;
 }
@@ -55,7 +55,7 @@ async function findSplitOverlap(
 
     const start = timeToMinutes(time);
     const end = start + minutes;
-    const remaining = durationToMinutes(original.duration) - minutes;
+    const remaining = original.duration - minutes;
     const originalStart = timeToMinutes(original.time);
     return start < originalStart + remaining && end > originalStart
         ? { ...original, duration: remaining }
@@ -93,9 +93,9 @@ function assertValidSlot(date: string, time: string) {
     if (!isValidTime(time)) throw new ConvexError("Heure invalide");
 }
 
-function slotLabel(seance: { time: string; duration: string | number }) {
+function slotLabel(seance: { time: string; duration: number }) {
     const start = timeToMinutes(seance.time);
-    return `${minutesToTime(start)}-${minutesToTime(start + durationToMinutes(seance.duration))}`;
+    return `${minutesToTime(start)}-${minutesToTime(start + seance.duration)}`;
 }
 
 // Add trigger to update patient status when seances change
@@ -126,7 +126,7 @@ export const create = customCreate({
         patientId: v.id("patients"),
         date: v.string(),
         time: v.string(),
-        duration: durationArgValidator,
+        duration: durationValidator,
         type: seanceTypeValidator
     },
     handler: async (ctx, args) => {
@@ -140,7 +140,7 @@ export const create = customCreate({
             throw new ConvexError("Patient introuvable");
         }
         assertValidSlot(args.date, args.time);
-        const duration = toDurationMinutes(args.duration);
+        const duration = assertValidDuration(args.duration);
 
         const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, duration);
         if (overlap) {
@@ -285,7 +285,7 @@ export const update_date = mutation({
         }
         assertValidSlot(args.date, args.time);
 
-        const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, durationToMinutes(seance.duration), args.id);
+        const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, seance.duration, args.id);
         if (overlap) {
             throw new ConvexError(`Créneau déjà occupé le ${args.date} (${slotLabel(overlap)})`);
         }
@@ -434,7 +434,7 @@ export const get_patient_next = query({
 export const split_seance = mutation({
     args: {
         id: v.id("seances"),
-        newDuration: durationArgValidator,
+        newDuration: durationValidator,
         newDate: v.string(),
         newTime: v.string(),
     },
@@ -450,8 +450,8 @@ export const split_seance = mutation({
             throw new ConvexError("Séance introuvable");
         }
         assertValidSlot(args.newDate, args.newTime);
-        const splitMinutes = toDurationMinutes(args.newDuration);
-        const originalMinutes = durationToMinutes(originalSeance.duration);
+        const splitMinutes = assertValidDuration(args.newDuration);
+        const originalMinutes = originalSeance.duration;
         if (splitMinutes >= originalMinutes) {
             throw new ConvexError("La durée à séparer doit être inférieure à la durée de la séance");
         }
@@ -492,7 +492,7 @@ export const check_time_slot = mutation({
     args: {
         date: v.string(),
         time: v.string(),
-        duration: durationArgValidator,
+        duration: durationValidator,
         /** Séance déplacée : son créneau actuel ne compte pas comme un conflit. */
         excludeId: v.optional(v.id("seances")),
         /** Séance scindée : le créneau vérifié est celui de la partie reportée. */
@@ -502,7 +502,7 @@ export const check_time_slot = mutation({
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Unauthorized!");
         assertValidSlot(args.date, args.time);
-        const duration = toDurationMinutes(args.duration);
+        const duration = assertValidDuration(args.duration);
 
         const overlap = args.splitFromId
             ? await findSplitOverlap(
@@ -523,7 +523,7 @@ export const check_time_slot = mutation({
         return {
             result: true as const,
             startTime: minutesToTime(start),
-            endTime: minutesToTime(start + durationToMinutes(overlap.duration)),
+            endTime: minutesToTime(start + overlap.duration),
             patientName: `${patient?.firstName} ${patient?.lastName}`,
         };
     }

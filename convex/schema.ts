@@ -5,6 +5,7 @@ import { Triggers } from "convex-helpers/server/triggers";
 import type { DataModel } from "./_generated/dataModel";
 import { patientStatusValidator } from "./lib/patientStatus";
 import { seanceTypeValidator } from "./lib/seanceType";
+import { durationValidator } from "./lib/duration";
 
 const triggers = new Triggers<DataModel>();
 
@@ -25,8 +26,7 @@ export default defineSchema({
         userId: v.string(),
         date: v.string(),
         time: v.string(),
-        // Étape 5.4, déploiement 1 : chaîne (ancien format) ou nombre de minutes, le temps du backfill.
-        duration: v.union(v.string(), v.number()),
+        duration: durationValidator,
         type: seanceTypeValidator,
         isBilled: v.boolean(),
         isPayed: v.boolean(),

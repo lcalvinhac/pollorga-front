@@ -6,9 +6,9 @@ import { NextResponse } from "next/server";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { isSeanceType } from "@/convex/lib/seanceType";
 
-// Forme reçue du client : la durée arrive déjà convertie en nombre (ou null) ;
+// Forme reçue du client : la durée est un nombre entier de minutes, comme dans le schéma ;
 // `isNew` vient de api.seance.get_new_patient_seance_ids (tarif « nouveau patient »).
-type Seance = Pick<Doc<"seances">, "date" | "type"> & { duration: number | null; isNew: boolean };
+type Seance = Pick<Doc<"seances">, "date" | "type"> & { duration: number; isNew: boolean };
 
 interface InvoiceData {
   firstName: string;
@@ -45,7 +45,7 @@ function parseInvoiceData(body: unknown): InvoiceData | null {
         if (!seance || typeof seance !== "object") return null;
         const { date, type, duration, isNew } = seance as Record<string, unknown>;
         if (!isShortString(date) || !isSeanceType(type)) return null;
-        if (duration !== null && !(typeof duration === "number" && Number.isFinite(duration))) return null;
+        if (typeof duration !== "number" || !Number.isInteger(duration) || duration <= 0) return null;
         parsed.push({ date, type, duration, isNew: isNew === true });
     }
 
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
         }
 
-        const untariffed = data.seances.filter((seance) => getSeancePrice(seance.type, seance.duration ?? "", seance.isNew) === null);
+        const untariffed = data.seances.filter((seance) => getSeancePrice(seance.type, seance.duration, seance.isNew) === null);
         if (untariffed.length > 0) {
             return NextResponse.json(
                 { error: `Aucun tarif pour : ${untariffed.map((s) => `${s.date} (${s.type}, ${s.duration} min)`).join(", ")}` },
@@ -99,7 +99,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
     const firstName = escapeHtml(data.firstName);
     const lastName = escapeHtml(data.lastName);
 
-    const rateOf = (seance: Seance) => getSeancePrice(seance.type, seance.duration ?? "", seance.isNew);
+    const rateOf = (seance: Seance) => getSeancePrice(seance.type, seance.duration, seance.isNew);
     const totalAmount = seances.reduce((sum, seance) => sum + (rateOf(seance) ?? 0), 0);
 
     const firstSeanceDate = parseLocalDate(seances[0].date);
