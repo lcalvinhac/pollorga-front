@@ -7,12 +7,11 @@ import { customCtx, customMutation } from "convex-helpers/server/customFunctions
 import { durationToMinutes, endOfMonthString, isValidDate, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
 import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
+import { seanceTypeValidator, type SeanceType } from "./lib/seanceType";
 
 const triggers = new Triggers<DataModel>();
 
-export interface SeanceCount {
-    [type: string]: number;
-}
+export type SeanceCount = Partial<Record<SeanceType, number>>;
 
 /** Séance du même praticien qui chevauche [time, time + duration[ le jour `date`, hors `excludeId`. */
 async function findOverlap(
@@ -127,7 +126,7 @@ export const create = customCreate({
         date: v.string(),
         time: v.string(),
         duration: v.string(),
-        type: v.string()
+        type: seanceTypeValidator
     },
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
@@ -356,7 +355,7 @@ export const seance_counts_by_date = query({
             .withIndex("by_user_date", (q) => q.eq("userId", identity.subject).eq("date", args.date))
             .collect();
         const countByType: SeanceCount = seances.reduce((acc, seance) => {
-            acc[seance.type] = (acc[seance.type] || 0) + 1;
+            acc[seance.type] = (acc[seance.type] ?? 0) + 1;
             return acc
         }, {} as SeanceCount);
         return countByType;

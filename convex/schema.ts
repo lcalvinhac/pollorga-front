@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { Triggers } from "convex-helpers/server/triggers";
 import type { DataModel } from "./_generated/dataModel";
 import { patientStatusValidator } from "./lib/patientStatus";
+import { seanceTypeValidator } from "./lib/seanceType";
 
 const triggers = new Triggers<DataModel>();
 
@@ -25,7 +26,7 @@ export default defineSchema({
         date: v.string(),
         time: v.string(),
         duration: v.string(),
-        type: v.string(),
+        type: seanceTypeValidator,
         isBilled: v.boolean(),
         isPayed: v.boolean(),
         isSplitted: v.boolean(),
