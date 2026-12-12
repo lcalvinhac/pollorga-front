@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import SeanceTable from "../components/seance-table";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +33,9 @@ const BillingPage = () => {
     const [invoiceHTML, setInvoiceHTML] = useState<string | null>(null);
     const [isSendEnabled, setIsSendEnabled] = useState<boolean>(false)
     const [isSending, setIsSending] = useState<boolean>(false);
+    // PDF (base64) rendu pour le HTML courant : téléchargement et envoi le réutilisent
+    // au lieu de relancer Chromium. La clé `html` invalide le cache dès que l'aperçu change.
+    const pdfCache = useRef<{ html: string; pdf: Promise<string> } | null>(null);
 
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
@@ -81,6 +84,34 @@ const BillingPage = () => {
         }
     }
 
+    const getPdf = (html: string): Promise<string> => {
+        if (pdfCache.current?.html === html) {
+            return pdfCache.current.pdf;
+        }
+        const pdf = (async () => {
+            const response = await fetch("/api/generate-pdf", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ htmlContent: html }),
+            });
+            if (!response.ok) {
+                throw new Error(`Impossible de générer le fichier PDF (${response.status})`);
+            }
+            const { pdf: pdfBase64 } = (await response.json()) as { pdf?: string };
+            if (!pdfBase64) {
+                throw new Error("Le contenu du PDF est vide");
+            }
+            return pdfBase64;
+        })();
+        const entry = { html, pdf };
+        pdfCache.current = entry;
+        // Un échec ne reste pas en cache : le prochain clic relance la génération.
+        pdf.catch(() => {
+            if (pdfCache.current === entry) pdfCache.current = null;
+        });
+        return pdf;
+    };
+
     const handleDownload = async () => {
         if (!invoiceHTML) {
             toast.warning("Veuillez générer la facture pour pouvoir la télécharger!");
@@ -88,23 +119,7 @@ const BillingPage = () => {
         }
 
         try {
-            const response = await fetch("/api/generate-pdf", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    htmlContent: invoiceHTML,
-                    fileName: `${patient?.lastName}_${patient?.firstName}.pdf`,
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error("Failed to generate PDF");
-            }
-
-            const { pdf } = (await response.json()) as { pdf?: string };
-            if (!pdf) {
-                throw new Error("Le contenu du PDF est vide");
-            }
+            const pdf = await getPdf(invoiceHTML);
             const pdfBlob = new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: "application/pdf" });
 
             // Create a link to download the PDF
@@ -134,24 +149,7 @@ const BillingPage = () => {
         }
 
         try {
-            const generatePdf = await fetch("/api/generate-pdf", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    htmlContent: invoiceHTML,
-                    fileName: `${patient?.lastName}_${patient?.firstName}.pdf`,
-                }),
-            });
-
-            if (!generatePdf.ok) {
-                const error = await generatePdf.text();
-                throw new Error(`Impossible de générer le fichier PDF: ${error}`);
-            }
-            const { pdf: pdfBase64 } = (await generatePdf.json()) as { pdf?: string };
-
-            if (!pdfBase64) {
-                throw new Error("Le contenu du PDF est vide");
-            }
+            const pdfBase64 = await getPdf(invoiceHTML);
 
             const emailResponse = await fetch("/api/send", {
                 method: "POST",
