@@ -92,10 +92,13 @@ const SeanceTable = ({
 
             if (split?.role === "original") {
                 const childSeance = byId.get(split.partId);
+                // Présente aussi quand elle tombe un autre mois (ajoutée par la query).
                 if (childSeance) {
                     seanceObj.duration = seance.duration + childSeance.duration;
-                    seanceObj.date = seance.date < childSeance.date ? seance.date : childSeance.date;
-                    seanceObj.time = seance.time < childSeance.time ? seance.time : childSeance.time;
+                    // Date et heure de la moitié la plus tôt, prises ensemble.
+                    const first = `${childSeance.date} ${childSeance.time}` < `${seance.date} ${seance.time}` ? childSeance : seance;
+                    seanceObj.date = first.date;
+                    seanceObj.time = first.time;
                 }
             }
 

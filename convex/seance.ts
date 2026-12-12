@@ -414,7 +414,16 @@ export const monthly_seance_by_patient_id = query({
             )
             .order("asc")
             .collect();
-        return seances;
+        // Une séance d'origine du mois est facturée avec sa partie reportée, même si celle-ci
+        // tombe un autre mois : on l'ajoute pour que la page de facturation somme les deux durées.
+        const inMonth = new Set(seances.map((seance) => seance._id));
+        const outOfMonthParts = await Promise.all(seances.map(async (seance) => {
+            const split = seanceSplit(seance);
+            if (split?.role !== "original" || inMonth.has(split.partId)) return null;
+            const part = await ctx.db.get(split.partId);
+            return part && part.userId === identity.subject ? part : null;
+        }));
+        return [...seances, ...outOfMonthParts.filter((part) => part !== null)];
     }
 })
 

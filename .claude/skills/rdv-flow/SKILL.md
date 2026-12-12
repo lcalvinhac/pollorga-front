@@ -58,7 +58,7 @@ Fichier : `app/(dashboard)/facturation/[patientId]/page.tsx`. Chaîne : sélecti
 
 ### Tarifs : source unique
 
-`lib/pricing.ts` (`PRICES`, `getSeancePrice(type, duration, isNew)`) est la **seule** source : Bilan 160 €, Bilan d'évolution 120 €, Suivi 30 min 26 € (27 € nouveau patient), Suivi 45 min 37 € (40 € nouveau). Utilisée par `get_monthly_billing` (Convex) et `/api/generate-invoice`. Une séance scindée est tarifée sur sa durée initiale (d'origine + partie reportée) : `billedDuration` dans `get_monthly_billing`, durée agrégée par `seance-table.tsx` pour la facture. Une combinaison inconnue renvoie `null` (jamais d'exception) : la facture est refusée en 422, le total mensuel compte 0. `convex/invoice.ts` (barème « exemple ») est **déprécié et inutilisé** ; ne pas s'y référer.
+`lib/pricing.ts` (`PRICES`, `getSeancePrice(type, duration, isNew)`) est la **seule** source : Bilan 160 €, Bilan d'évolution 120 €, Suivi 30 min 26 € (27 € nouveau patient), Suivi 45 min 37 € (40 € nouveau). Utilisée par `get_monthly_billing` (Convex) et `/api/generate-invoice`. Une séance scindée est tarifée sur sa durée initiale (d'origine + partie reportée) : `billedDuration` dans `get_monthly_billing`, durée agrégée par `seance-table.tsx` pour la facture (`monthly_seance_by_patient_id` y ajoute la partie reportée quand elle tombe un autre mois). La séance est facturée le mois de sa séance d'origine ; une partie reportée n'apparaît jamais seule. Une combinaison inconnue renvoie `null` (jamais d'exception) : la facture est refusée en 422, le total mensuel compte 0. `convex/invoice.ts` (barème « exemple ») est **déprécié et inutilisé** ; ne pas s'y référer.
 
 ### Cas limites restants (facturation et e-mail)
 
