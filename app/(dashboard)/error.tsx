@@ -1,6 +1,6 @@
 "use client"
 
-import { ConvexError } from "convex/values";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 
@@ -17,9 +17,7 @@ interface DashboardErrorProps {
 const DashboardError = ({ error, reset }: DashboardErrorProps) => {
     // Les ConvexError portent un message destiné à l'utilisateur (en français) ;
     // les autres erreurs restent génériques.
-    const message = error instanceof ConvexError && typeof error.data === "string"
-        ? error.data
-        : "Les données n'ont pas pu être chargées.";
+    const message = convexErrorMessage(error, "Les données n'ont pas pu être chargées.");
 
     return (
         <div className="flex h-full flex-col gap-6 p-8">

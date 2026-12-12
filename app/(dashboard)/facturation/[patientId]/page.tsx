@@ -15,6 +15,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { formatMonth } from "@/lib/utils";
+import { compareSeanceDateTime } from "@/lib/seance";
 import { LoadingSpinner } from "@/components/auth/loading";
 
 // Erreur dont le message vient du code (textes fixes de /api/generate-pdf) : affichable tel quel.
@@ -87,11 +88,7 @@ const BillingPage = () => {
             return;
         }
 
-        // Sort seances by date and time before sending
-        const sortedSeances = [...selectedSeances].sort((a, b) => {
-            const dateComparison = a.date.localeCompare(b.date);
-            return dateComparison !== 0 ? dateComparison : a.time.localeCompare(b.time);
-        });
+        const sortedSeances = [...selectedSeances].sort(compareSeanceDateTime);
 
         const invoiceData = {
             firstName: patient?.firstName,

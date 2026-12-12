@@ -16,7 +16,7 @@ import { UpdateModal } from "@/components/modals/update-modal";
 import { SplitSeanceModal } from "@/components/modals/split-seance-modal";
 import { useState } from "react";
 import { NoteModal } from "@/components/modals/note-modal";
-import { ConvexError } from "convex/values";
+import { convexErrorMessage } from "@/lib/convex-error";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 import type { AgendaSeance } from "./agenda";
@@ -90,7 +90,7 @@ export const SeanceActions = ({
   const onUpdate = (newDate: string, newTime: string) => {
     updateSeance.mutate({ id, date: newDate, time: newTime })
       .then(() => toast.success("Séance modifiée !"))
-      .catch((error) => toast.error(error instanceof ConvexError ? String(error.data) : "La séance n'a pas pu être modifiée..."));
+      .catch((error) => toast.error(convexErrorMessage(error, "La séance n'a pas pu être modifiée...")));
   };
 
   const onDelete = () => {
@@ -107,7 +107,7 @@ export const SeanceActions = ({
       newDuration,
     })
     .then(() => toast.success("Séance scindée avec succès !"))
-    .catch((error) => toast.error(error instanceof ConvexError ? String(error.data) : "Erreur lors de la scission de la séance"));
+    .catch((error) => toast.error(convexErrorMessage(error, "Erreur lors de la scission de la séance")));
   };
 
   return (

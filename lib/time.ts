@@ -17,6 +17,22 @@ export function endOfMonthString(year: number, month: number): string {
     return `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
 };
 
+/** Mois de l'année (`month` 1-12), forme des arguments des queries de facturation. */
+export type YearMonth = { year: number; month: number };
+
+/** Mois contenant `date` (par défaut aujourd'hui, heure locale). */
+export function toYearMonth(date: Date = new Date()): YearMonth {
+    return { year: date.getFullYear(), month: date.getMonth() + 1 };
+};
+
+/** Premier et dernier jour du mois (`month` 1-12) en "YYYY-MM-DD", bornes incluses des requêtes par plage. */
+export function monthRange(year: number, month: number): { start: string; end: string } {
+    return {
+        start: `${year}-${String(month).padStart(2, "0")}-01`,
+        end: endOfMonthString(year, month),
+    };
+};
+
 export function formatDate(date: Date): string {
     const year = date.getFullYear();
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
@@ -50,6 +66,17 @@ export function parseLocalDate(value: string): Date {
     if (!match) return new Date(value);
     const [, year, month, day] = match;
     return new Date(Number(year), Number(month) - 1, Number(day));
+};
+
+/**
+ * `count` dates "YYYY-MM-DD" espacées de `intervalWeeks` semaines à partir de `start` (incluse).
+ * Calcul en jours calendaires heure locale (comme `addWeeks` de date-fns) : pas de décalage au changement d'heure.
+ */
+export function recurringDates(start: string, intervalWeeks: number, count: number): string[] {
+    const first = parseLocalDate(start);
+    return Array.from({ length: count }, (_, i) =>
+        formatDate(new Date(first.getFullYear(), first.getMonth(), first.getDate() + i * intervalWeeks * 7)),
+    );
 };
 
 export function formatDateToFrLocale(dateStr: string): string {

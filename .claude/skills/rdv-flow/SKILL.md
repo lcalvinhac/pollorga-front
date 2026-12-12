@@ -30,7 +30,7 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 
 - Helper `findOverlap` : chevauchement `[début, début+durée[` sur le même jour, **filtré par `userId`**, avec `excludeId` pour ignorer la séance déplacée. Utilisé par `create`, `update_date` et `check_time_slot`. Le garde-fou serveur est donc le même que celui de l'UI.
 - Helper `findSplitOverlap` (scission) : `findOverlap` en excluant la séance d'origine, plus un contrôle contre la séance d'origine **raccourcie** (même début, durée restante) si la partie reportée est le même jour. Utilisé par `split_seance` et par `check_time_slot` quand `splitFromId` est fourni.
-- `create`, `update_date` et `split_seance` **ne font plus de `try/catch` silencieux** : elles lèvent une `ConvexError` (message utilisateur dans `error.data`) pour un conflit, un patient/une séance introuvable ou n'appartenant pas à l'utilisateur. Côté client : `error instanceof ConvexError ? String(error.data) : message générique` (voir `seance-create-modal.tsx`, `seance-actions.tsx`). Toute nouvelle mutation doit suivre ce schéma ; ne jamais réintroduire un `catch` qui logue seulement.
+- `create`, `update_date` et `split_seance` **ne font plus de `try/catch` silencieux** : elles lèvent une `ConvexError` (message utilisateur dans `error.data`) pour un conflit, un patient/une séance introuvable ou n'appartenant pas à l'utilisateur. Côté client : `convexErrorMessage(error, message générique)` de `lib/convex-error.ts` (voir `seance-create-modal.tsx`, `seance-actions.tsx`). Toute nouvelle mutation doit suivre ce schéma ; ne jamais réintroduire un `catch` qui logue seulement.
 - `check_time_slot` vérifie l'identité et ne compare qu'avec les séances de l'utilisateur. Arguments optionnels : `excludeId` (déplacement : la séance déplacée est ignorée) et `splitFromId` (scission : appartenance vérifiée par `getOwned`).
 - Les modales de création, de déplacement (`update-modal.tsx`) et de scission (`split-seance-modal.tsx`) partagent `SeanceSlotFields` (date + heure), `useTimeSlotCheck` et `TimeSlotStatus`. Déplacement et scission désactivent le bouton de confirmation sur un conflit et réinitialisent leurs champs à chaque ouverture.
 - `split_seance` valide l'appartenance, exige `0 < newDuration < durée de la séance` et refuse un créneau qui chevauche (`findSplitOverlap`). La modale ne propose que des durées strictement inférieures à la durée de la séance.
@@ -75,8 +75,8 @@ Fichier : `app/(dashboard)/facturation/[patientId]/page.tsx`. Chaîne : sélecti
 ## 4. Dates et fuseaux horaires
 
 - Les dates sont des strings `YYYY-MM-DD` construites avec `formatDate(date)` (composants **locaux**). Garder ce format partout.
-- Fin de mois : utiliser `endOfMonthString(year, month)` (`lib/utils.ts`), jamais `new Date(y, m, 0).toISOString()`. Ce dernier convertit en UTC : dans un environnement UTC+1/+2 (navigateur en France), minuit local tombe la veille et le 31 devient le 30. Les fonctions Convex tournent en UTC, donc l'ancien code y était correct par chance ; le helper supprime la dépendance au fuseau.
-- `new Date("YYYY-MM-DD")` est interprété en UTC ; pour de l'affichage de jour, découper à la main (comme `generateRecurringDates`).
+- Bornes d'un mois : utiliser `monthRange(year, month)` (`{ start, end }`, `lib/time.ts`, qui s'appuie sur `endOfMonthString`), jamais `new Date(y, m, 0).toISOString()`. Ce dernier convertit en UTC : dans un environnement UTC+1/+2 (navigateur en France), minuit local tombe la veille et le 31 devient le 30. Les fonctions Convex tournent en UTC, donc l'ancien code y était correct par chance ; le helper supprime la dépendance au fuseau.
+- `new Date("YYYY-MM-DD")` est interprété en UTC ; pour de l'affichage de jour, passer par `parseLocalDate` de `lib/time.ts` (comme `recurringDates`).
 
 ## Avant de modifier ce flux
 
