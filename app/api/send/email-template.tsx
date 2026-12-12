@@ -1,15 +1,50 @@
-import React from 'react';
+import type { CSSProperties } from 'react';
+import { PRACTITIONER } from '@/lib/practitioner';
 
 interface EmailTemplateProps {
   date: string;
   message?: string;
 }
 
+// Les clients mail ignorent les feuilles de style : tout le style est en ligne.
+// Les blocs répétés partagent ces styles au lieu de les recopier.
+const TEXT_COLOR = '#5a5a5a';
+const MUTED_COLOR = '#6b7280';
+const BORDER_COLOR = '#e5e7eb';
+const ACCENT_COLOR = '#667eea';
+
+/** Encadré coloré (salutation, message personnel, informations). */
+function card(backgroundColor: string, borderColor: string): CSSProperties {
+  return {
+    backgroundColor,
+    border: `1px solid ${borderColor}`,
+    borderRadius: '8px',
+    padding: '20px',
+    marginBottom: '24px',
+  };
+}
+
+/** Titre d'un encadré, avec une icône à gauche. */
+function cardTitle(color: string, fontSize: string, marginBottom: string): CSSProperties {
+  return {
+    color,
+    fontSize,
+    fontWeight: '600',
+    margin: `0 0 ${marginBottom} 0`,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  };
+}
+
+function cardText(fontSize: string): CSSProperties {
+  return { color: TEXT_COLOR, fontSize, margin: '0', lineHeight: '1.6' };
+}
+
 export function EmailTemplate({ date, message }: EmailTemplateProps) {
   return (
     <html>
-      {/* Email HTML rendered by @react-email/render, not a Next.js page, so next/head does not apply. */}
-      {/* eslint-disable-next-line @next/next/no-head-element */}
+      {/* Email HTML rendered by @react-email/render, not a Next.js page: a plain <head>, not next/head. */}
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,9 +69,9 @@ export function EmailTemplate({ date, message }: EmailTemplateProps) {
 
           {/* Header with gradient */}
           <div style={{
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            background: `linear-gradient(135deg, ${ACCENT_COLOR} 0%, #764ba2 100%)`,
             padding: '32px 24px',
-            textAlign: 'center' as const
+            textAlign: 'center'
           }}>
             <h1 style={{
               color: '#ffffff',
@@ -61,103 +96,36 @@ export function EmailTemplate({ date, message }: EmailTemplateProps) {
           <div style={{ padding: '32px 24px' }}>
 
             {/* Greeting */}
-            <div style={{
-              backgroundColor: '#f8f9ff',
-              border: '1px solid #e3e8ff',
-              borderRadius: '8px',
-              padding: '20px',
-              marginBottom: '24px'
-            }}>
-              <h2 style={{
-                color: '#4c51bf',
-                fontSize: '20px',
-                fontWeight: '600',
-                margin: '0 0 12px 0',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}>
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}>
-                  <span>
-                    👋
-                  </span>
-                  <span>
-                    Bonjour !
-                  </span>
+            <div style={card('#f8f9ff', '#e3e8ff')}>
+              <h2 style={cardTitle('#4c51bf', '20px', '12px')}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span>👋</span>
+                  <span>Bonjour !</span>
                 </div>
               </h2>
-              <p style={{
-                color: '#5a5a5a',
-                fontSize: '16px',
-                margin: '0',
-                lineHeight: '1.6'
-              }}>
+              <p style={cardText('16px')}>
                 Veuillez trouver ci-joint votre facture pour les séances du mois de <strong>{date.toLowerCase()}</strong>.
               </p>
             </div>
 
             {/* Custom message if provided */}
             {message && message.trim() && (
-              <div style={{
-                backgroundColor: '#fff7ed',
-                border: '1px solid #fed7aa',
-                borderRadius: '8px',
-                padding: '20px',
-                marginBottom: '24px'
-              }}>
-                <h3 style={{
-                  color: '#ea580c',
-                  fontSize: '16px',
-                  fontWeight: '600',
-                  margin: '0 0 8px 0',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}>
+              <div style={card('#fff7ed', '#fed7aa')}>
+                <h3 style={cardTitle('#ea580c', '16px', '8px')}>
                   <span>💬</span> Message personnel
                 </h3>
-                <p style={{
-                  color: '#5a5a5a',
-                  fontSize: '15px',
-                  margin: '0',
-                  lineHeight: '1.6',
-                  whiteSpace: 'pre-line' as const
-                }}>
+                <p style={{ ...cardText('15px'), whiteSpace: 'pre-line' }}>
                   {message}
                 </p>
               </div>
             )}
 
             {/* Instructions */}
-            <div style={{
-              backgroundColor: '#f0fdf4',
-              border: '1px solid #bbf7d0',
-              borderRadius: '8px',
-              padding: '20px',
-              marginBottom: '24px'
-            }}>
-              <h3 style={{
-                color: '#16a34a',
-                fontSize: '16px',
-                fontWeight: '600',
-                margin: '0 0 12px 0',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}>
+            <div style={card('#f0fdf4', '#bbf7d0')}>
+              <h3 style={cardTitle('#16a34a', '16px', '12px')}>
                 <span>📋</span> Informations importantes
               </h3>
-              <ul style={{
-                color: '#5a5a5a',
-                fontSize: '14px',
-                margin: '0',
-                paddingLeft: '20px',
-                lineHeight: '1.6'
-              }}>
+              <ul style={{ ...cardText('14px'), paddingLeft: '20px' }}>
                 <li style={{ marginBottom: '6px' }}>
                   La facture est jointe à cet email au format PDF
                 </li>
@@ -172,12 +140,12 @@ export function EmailTemplate({ date, message }: EmailTemplateProps) {
 
             {/* Contact section */}
             <div style={{
-              textAlign: 'center' as const,
+              textAlign: 'center',
               padding: '24px 0 0 0',
-              borderTop: '1px solid #e5e7eb'
+              borderTop: `1px solid ${BORDER_COLOR}`
             }}>
               <p style={{
-                color: '#6b7280',
+                color: MUTED_COLOR,
                 fontSize: '14px',
                 margin: '0 0 8px 0'
               }}>
@@ -185,7 +153,7 @@ export function EmailTemplate({ date, message }: EmailTemplateProps) {
               </p>
               <div style={{
                 display: 'inline-block',
-                backgroundColor: '#667eea',
+                backgroundColor: ACCENT_COLOR,
                 color: '#ffffff',
                 padding: '8px 16px',
                 borderRadius: '20px',
@@ -203,11 +171,11 @@ export function EmailTemplate({ date, message }: EmailTemplateProps) {
           <div style={{
             backgroundColor: '#f8f9fa',
             padding: '20px 24px',
-            borderTop: '1px solid #e5e7eb',
-            textAlign: 'center' as const
+            borderTop: `1px solid ${BORDER_COLOR}`,
+            textAlign: 'center'
           }}>
             <p style={{
-              color: '#6b7280',
+              color: MUTED_COLOR,
               fontSize: '14px',
               margin: '0 0 4px 0'
             }}>
@@ -219,7 +187,7 @@ export function EmailTemplate({ date, message }: EmailTemplateProps) {
               fontWeight: '600',
               margin: '0'
             }}>
-              Louis Pollart
+              {PRACTITIONER.name}
             </p>
             <p style={{
               color: '#9ca3af',

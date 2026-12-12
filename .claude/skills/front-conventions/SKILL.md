@@ -58,7 +58,7 @@ Règles :
 - Interactions : transitions courtes (150 ms, `ease-out`) comme dans `button.tsx` ; focus visible fourni globalement (`:focus-visible`), ne pas le supprimer. `prefers-reduced-motion` est géré globalement.
 - Barres de défilement masquées avec la classe utilitaire `no-scrollbar` seulement sur les panneaux qui défilent à l'intérieur d'une page pleine hauteur.
 - Dark mode : `darkMode: ["class"]` est configuré mais aucun thème sombre n'est défini dans `globals.css` ; ne pas ajouter de classes `dark:` sans définir les variables correspondantes.
-- Les e-mails et le HTML des factures (`components/email-template.tsx`, `app/api/generate-invoice/route.ts`) utilisent du style **en ligne / CSS embarqué**, car Tailwind n'y est pas disponible ; c'est la seule exception, et leurs couleurs (violet `#667eea`) ne suivent pas la palette de l'app.
+- Les e-mails et le HTML des factures (`app/api/send/email-template.tsx`, `app/api/generate-invoice/invoice-template.ts` et `invoice-styles.ts`) utilisent du style **en ligne / CSS embarqué**, car Tailwind n'y est pas disponible ; c'est la seule exception, et leurs couleurs (violet `#667eea`) ne suivent pas la palette de l'app.
 
 ## Avant de rendre une modification
 

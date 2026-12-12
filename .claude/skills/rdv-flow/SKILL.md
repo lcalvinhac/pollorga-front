@@ -52,8 +52,8 @@ Le seul e-mail envoyé est **l'e-mail de facture mensuelle**. Créer, déplacer 
 Fichier : `app/(dashboard)/facturation/[patientId]/page.tsx`. Chaîne : sélection des séances → aperçu → PDF → e-mail → marquage « facturé ».
 
 1. `handlePreview` → `POST /api/generate-invoice` `{ firstName, lastName, seances: [{ date, type, duration, isNew }] }` → `{ html }`. 400 si prénom/nom/séances manquants ; **422 si une séance n'a pas de tarif** (ex. durée issue d'un split à 15 min) : le message liste les séances concernées, et `handlePreview` affiche l'échec par un toast générique (pensez à y afficher `error`).
-2. `handleDownload` / `handleSendEmail` → `POST /api/generate-pdf` `{ htmlContent, fileName }` → `{ pdf }` base64. `@sparticuz/chromium` si `process.env.VERCEL`, sinon `puppeteer`.
-3. `handleSendEmail` → `POST /api/send` `{ email, date, message, pdfContent }`. Resend (`RESEND_API_KEY`), expéditeur `facturation@pollorga.org`, template `components/email-template.tsx`, pièce jointe `facture_<date>.pdf`.
+2. `handleDownload` / `handleSendEmail` → `POST /api/generate-pdf` `{ htmlContent }` → `{ pdf }` base64. `@sparticuz/chromium` si `process.env.VERCEL`, sinon `puppeteer`.
+3. `handleSendEmail` → `POST /api/send` `{ email, date, message, pdfContent }`. Resend (`RESEND_API_KEY`), expéditeur `BILLING_SENDER` et identité du praticien dans `lib/practitioner.ts`, template `app/api/send/email-template.tsx`, pièce jointe `facture_<date>.pdf`.
 4. Si l'envoi réussit, **une seule mutation** `api.seance.mark_billed({ ids })` marque toutes les séances (`isBilled: true`, `isPayed: false`) dans une transaction : tout ou rien, avec vérification du propriétaire.
 
 ### Tarifs : source unique

@@ -1,0 +1,141 @@
+import { capitalize, parseLocalDate } from "@/lib/utils";
+import { getSeancePrice } from "@/lib/pricing";
+import { escapeHtml } from "@/lib/escape-html";
+import { PRACTITIONER } from "@/lib/practitioner";
+import type { Doc } from "@/convex/_generated/dataModel";
+import { INVOICE_CSS } from "./invoice-styles";
+
+// Forme reçue du client : la durée est un nombre entier de minutes, comme dans le schéma ;
+// `isNew` vient de api.seance.get_new_patient_seance_ids (tarif « nouveau patient »).
+export type InvoiceSeance = Pick<Doc<"seances">, "date" | "type"> & { duration: number; isNew: boolean };
+
+export interface InvoiceData {
+  firstName: string;
+  lastName: string;
+  /** Toujours au moins une séance (vérifié par parseInvoiceData). */
+  seances: [InvoiceSeance, ...InvoiceSeance[]];
+}
+
+export function seanceRate(seance: InvoiceSeance): number | null {
+  return getSeancePrice(seance.type, seance.duration, seance.isNew);
+}
+
+/** Lignes du tableau des séances. Toute valeur est échappée. */
+function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
+  return seances
+    .map((seance) => {
+      const rate = seanceRate(seance);
+      return `
+                <tr>
+                  <td>${escapeHtml(seance.date)}</td>
+                  <td>${escapeHtml(seance.type)}</td>
+                  <td>${escapeHtml(seance.duration)} min</td>
+                  <td>${rate === null ? "À définir" : `${escapeHtml(rate)} €`}</td>
+                </tr>
+              `;
+    })
+    .join("");
+}
+
+export function generateInvoiceHtml(data: InvoiceData): string {
+  const { seances } = data;
+  const hasNewPatientRate = seances.some((seance) => seance.isNew);
+  // Toute valeur venant du client est échappée avant d'entrer dans le HTML.
+  const firstName = escapeHtml(data.firstName);
+  const lastName = escapeHtml(data.lastName);
+  const practitionerName = escapeHtml(PRACTITIONER.name);
+  const profession = escapeHtml(PRACTITIONER.profession);
+  const billingEmail = escapeHtml(PRACTITIONER.billingEmail);
+
+  const totalAmount = seances.reduce((sum, seance) => sum + (seanceRate(seance) ?? 0), 0);
+
+  const firstSeanceDate = parseLocalDate(seances[0].date);
+  const month = escapeHtml(capitalize(firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })));
+
+  const now = new Date();
+  const today = now.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+  const nowTime = now.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" });
+
+  return `
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Facture - ${firstName} ${lastName}</title>
+      <style>${INVOICE_CSS}</style>
+    </head>
+    <body>
+      <div class="invoice-container">
+        <!-- Header -->
+        <div class="invoice-header">
+          <div class="practitioner-info">
+            <h1>${practitionerName}</h1>
+            <p>${profession}</p>
+            <p>📧 ${billingEmail}</p>
+          </div>
+          <div class="invoice-details">
+            <h2>FACTURE</h2>
+            <p>Date: ${today}</p>
+            <p>Période: ${month}</p>
+          </div>
+        </div>
+
+        <!-- Patient Info -->
+        <div class="patient-info">
+          <h3>
+            Patient: ${firstName} ${lastName}
+            ${hasNewPatientRate ? '<span class="new-patient-badge">Nouveau Patient</span>' : ""}
+          </h3>
+          <p>Facture pour les séances du mois de : ${month}</p>
+        </div>
+
+        <!-- Seances Table -->
+        <table class="seances-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type de séance</th>
+              <th>Durée</th>
+              <th>Tarif</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${renderSeanceRows(seances)}
+          </tbody>
+        </table>
+
+        <!-- Total Section -->
+        <div class="total-section">
+          <div class="total-row">
+            <span>Nombre de séances:</span>
+            <span>${seances.length}</span>
+          </div>
+          <div class="total-row">
+            <span>Sous-total:</span>
+            <span>${totalAmount} €</span>
+          </div>
+          <div class="total-row">
+            <span><strong>TOTAL À PAYER:</strong></span>
+            <span><strong>${totalAmount} €</strong></span>
+          </div>
+        </div>
+
+        <!-- Payment Info -->
+        <div class="payment-info">
+          <h4>💳 Informations de paiement</h4>
+          <p><strong>Mode de paiement:</strong> Espèces / Chèque / Virement</p>
+          <p><strong>Échéance:</strong> Paiement à réception de facture</p>
+          <p><strong>Note:</strong> Cette facture peut être utilisée pour vos remboursements mutuelle/assurance.</p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+          <p>Merci pour votre confiance • ${practitionerName} - ${profession}</p>
+          <p>Cette facture a été générée le ${today} à ${nowTime}</p>
+        </div>
+      </div>
+    </body>
+    </html>
+    `;
+}
