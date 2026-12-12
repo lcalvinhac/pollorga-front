@@ -297,7 +297,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
           </div>
           <div class="invoice-details">
             <h2>FACTURE</h2>
-            <p>Date: ${new Date().toLocaleDateString('fr-FR')}</p>
+            <p>Date: ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}</p>
             <p>Période: ${month}</p>
           </div>
         </div>
@@ -363,7 +363,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
         <!-- Footer -->
         <div class="footer">
           <p>Merci pour votre confiance • Louis Pollart - Psychomotricien</p>
-          <p>Cette facture a été générée le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
+          <p>Cette facture a été générée le ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} à ${new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris' })}</p>
         </div>
       </div>
     </body>
