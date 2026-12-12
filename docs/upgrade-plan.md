@@ -122,7 +122,7 @@ The re-audit found 45 findings fixed, 5 partly fixed (T9, T10, P1, P4, D4) and 1
 |---|---|---|---|---|
 | A1 | The weekday header row is not aligned with the grid columns (#57). The header grid sits outside the `overflow-y-auto` container and the body grid inside it, so the scrollbar narrows only the body columns. `repeat(7,1fr)` also lets each grid's content widen its own columns. | `app/(dashboard)/_components/agenda.tsx:98-136` | M | S |
 | A2 | The "08:00" label of the first grid row is partly hidden (#58). Hour labels are `absolute -top-2`, so the first one sticks out 8px above the scroll content and the scroll container cuts it off. | `app/(dashboard)/_components/agenda.tsx:119-126` | M | S |
-| A3 | The sidebar calendar is 322px or 362px tall depending on the month (#59). react-day-picker shows 4 to 6 week rows, and one row is 40px (`h-8` plus `mt-2`). The calendar is pinned with `mt-auto`, so it also moves. | `app/(dashboard)/_components/org-sidebar.tsx:34`, `components/ui/calendar.tsx` | M | S |
+| A3 | The sidebar calendar is 282px, 322px or 362px tall depending on the month (#59). react-day-picker shows 4 to 6 week rows, and one row is 40px (`h-8` plus `mt-2`). The calendar is pinned with `mt-auto`, so it also moves. | `app/(dashboard)/_components/org-sidebar.tsx:34`, `components/ui/calendar.tsx` | M | S |
 
 ## 3. Phased plan
 
@@ -223,9 +223,10 @@ These steps fix the GitHub issues #57 to #59 (see 2.7). 9.1 and 9.2 touch differ
 1. **Align the agenda header with the grid.**
    - In `agenda.tsx`, move the header row inside the scroll container as its first child, `sticky top-0 z-10 border-b bg-card`, above the séance blocks (`z-[1]`).
    - Use one column template for the header and the body, `grid-cols-[4rem_repeat(7,minmax(0,1fr))]`, and drop the redundant `w-16` widths.
-   - Put top padding on the body grid, not on the scroll container, so the first hour label is not cut off and the sticky header stays at the top.
-   - Fixes A1 and A2 (#57, #58). Check by hand: with classic scrollbars, every weekday header lines up with its column at 1920px and 1280px wide; scrolling keeps the header above séance blocks; "08:00" shows in full and each hour label sits on its line up to 20:00; séances start at the right slot and clicking a slot opens "Ajouter une séance" with the right time; today is still highlighted in the header.
-2. **Give the sidebar calendar a fixed height.** Pass `fixedWeeks` to `<Calendar>` in `org-sidebar.tsx`, so it always renders 6 weeks. Leave `components/ui/calendar.tsx` unchanged. Fixes A3 (#59). Check by hand: the calendar keeps the same height across months, including one that fits in 4 or 5 weeks (February 2027); the 6th row's next-month days are greyed out like other outside days; clicking a day still opens `/agenda?date=YYYY-MM-DD` for the local day.
+   - Put top padding on each column of the body grid (`*:pt-2`), not on the scroll container or the grid itself, so the first hour label is not cut off, the sticky header stays at the top and the day borders reach the header.
+   - Make the scroll container `flex flex-col` and the body grid `flex-1` (instead of `h-full`), so the day columns reach the bottom on a tall screen without adding a scrollbar.
+   - Fixes A1 and A2 (#57, #58). Check by hand: with classic scrollbars, every weekday header lines up with its column at 1920px and 1280px wide; on a screen taller than the grid, the day borders reach the bottom; scrolling keeps the header above séance blocks; "08:00" shows in full and each hour label sits on its line up to 20:00; séances start at the right slot and clicking a slot opens "Ajouter une séance" with the right time; today is still highlighted in the header.
+2. **Give the sidebar calendar a fixed height.** Pass `fixedWeeks` to `<Calendar>` in `org-sidebar.tsx`, so it always renders 6 weeks. Leave `components/ui/calendar.tsx` unchanged. Fixes A3 (#59). Check by hand: the calendar keeps the same height across months, including a 4-week month (February 2027), a 5-week month (January 2027) and a 6-week month (August 2027); the 6th row's next-month days are greyed out like other outside days; clicking a day still opens `/agenda?date=YYYY-MM-DD` for the local day.
 
 After the last step, run the audit again (section 1, then every ID from S1 to D9 and from N1 to N5), update the audit date at the top of this file, and run the full manual smoke test with two Clerk accounts.
 
