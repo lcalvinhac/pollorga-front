@@ -44,7 +44,7 @@ function cardText(fontSize: string): CSSProperties {
 export function EmailTemplate({ date, message }: EmailTemplateProps) {
   return (
     <html>
-      {/* Email HTML rendered by @react-email/render, not a Next.js page, so next/head does not apply. */}
+      {/* Email HTML rendered by @react-email/render, not a Next.js page: a plain <head>, not next/head. */}
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

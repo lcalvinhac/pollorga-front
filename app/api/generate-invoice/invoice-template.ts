@@ -21,7 +21,7 @@ export function seanceRate(seance: InvoiceSeance): number | null {
 }
 
 /** Lignes du tableau des séances. Toute valeur est échappée. */
-export function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
+function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
   return seances
     .map((seance) => {
       const rate = seanceRate(seance);
