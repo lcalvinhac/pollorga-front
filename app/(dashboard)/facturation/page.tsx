@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/components/layout/page-header";
+import { cn } from "@/lib/utils";
 
 const chartConfig = {
   billedSeances: {
@@ -48,7 +49,27 @@ export default function BillingPage() {
     year: date.year
   });
 
-  const updateBillingStatus = useMutation(api.seance.update_billing_status);
+  // Mise à jour optimiste : le switch est contrôlé par la query, il bascule donc
+  // immédiatement au lieu d'attendre le retour du serveur (annulée en cas d'erreur).
+  const updateBillingStatus = useMutation(api.seance.update_billing_status).withOptimisticUpdate(
+    (localStore, { patientId, month, year, isPayed }) => {
+      const current = localStore.getQuery(api.seance.get_monthly_billing, { month, year });
+      if (current === undefined) return;
+      localStore.setQuery(
+        api.seance.get_monthly_billing,
+        { month, year },
+        current.map((billing) =>
+          billing.patientId === patientId
+            ? {
+                ...billing,
+                paidCount: isPayed ? billing.sessionCount : 0,
+                seances: billing.seances.map((seance) => ({ ...seance, isPayed })),
+              }
+            : billing
+        )
+      );
+    }
+  );
 
   const stats = monthlySeances?.reduce(
     (acc, billing) => {
@@ -226,12 +247,22 @@ export default function BillingPage() {
                     <TableCell>
                       {billing.directPayment ?
                         <span className="text-muted-foreground">—</span> : (
-                          <Switch
-                            aria-label={`Paiement reçu pour ${billing.patientName}`}
-                            // Payé quand toutes les séances du mois sont marquées payées en base.
-                            checked={billing.sessionCount > 0 && billing.paidCount === billing.sessionCount}
-                            onCheckedChange={(checked) => void setBillingState(billing.patientId, checked, billing.patientName)}
-                          />
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              aria-label={`Paiement reçu pour ${billing.patientName}`}
+                              // Payé quand le patient a au moins une séance ce mois-ci et qu'elles sont toutes marquées payées en base.
+                              checked={billing.sessionCount > 0 && billing.paidCount === billing.sessionCount}
+                              onCheckedChange={(checked) => void setBillingState(billing.patientId, checked, billing.patientName)}
+                            />
+                            {billing.paidCount > 0 && billing.paidCount < billing.sessionCount && (
+                              <span
+                                className={cn("text-xs text-muted-foreground tabular")}
+                                title={`${billing.paidCount} séance(s) payée(s) sur ${billing.sessionCount}`}
+                              >
+                                {billing.paidCount}/{billing.sessionCount} payées
+                              </span>
+                            )}
+                          </div>
                         )
                       }
                     </TableCell>
