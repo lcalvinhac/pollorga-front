@@ -116,6 +116,14 @@ The re-audit found 45 findings fixed, 5 partly fixed (T9, T10, P1, P4, D4) and 1
 | N4 | `react-day-picker@8` declares React 18 at most in its peer dependencies, but React is now `^19` (step 7.2), so `npm ls` fails with `ELSPROBLEMS`. | `package.json`, `components/ui/calendar.tsx` | L | S |
 | N5 | Outdated docs: CLAUDE.md still describes `npm run lint` as `next lint`, and a migration comment places the status trigger in `convex/seance.ts`. | `CLAUDE.md:30`, `convex/migratePatientStatus.ts:30` | L | S |
 
+### 2.7 Agenda layout issues (GitHub #57 to #59, 2026-12-13)
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| A1 | The weekday header row is not aligned with the grid columns (#57). The header grid sits outside the `overflow-y-auto` container and the body grid inside it, so the scrollbar narrows only the body columns. `repeat(7,1fr)` also lets each grid's content widen its own columns. | `app/(dashboard)/_components/agenda.tsx:98-136` | M | S |
+| A2 | The "08:00" label of the first grid row is partly hidden (#58). Hour labels are `absolute -top-2`, so the first one sticks out 8px above the scroll content and the scroll container cuts it off. | `app/(dashboard)/_components/agenda.tsx:119-126` | M | S |
+| A3 | The sidebar calendar is 322px or 362px tall depending on the month (#59). react-day-picker shows 4 to 6 week rows, and one row is 40px (`h-8` plus `mt-2`). The calendar is pinned with `mt-auto`, so it also moves. | `app/(dashboard)/_components/org-sidebar.tsx:34`, `components/ui/calendar.tsx` | M | S |
+
 ## 3. Phased plan
 
 Each step is meant to be one small pull request that can be merged on its own. Every step ends with `npm run lint`, `npm run build` and `tsc --noEmit`. After phase 2, `npm run lint` also covers `convex/` and the other folders. The repo has no automated tests, so each step lists what to check by hand.
@@ -208,6 +216,17 @@ These steps close what the re-audit of 2026-12-12 left open (see 2.6). Do 8.1 fi
    - Keep the `process.env.VERCEL` branch, the request interception and the timeouts.
    - Fixes the rest of P4. Check by hand: a second render is faster, two renders can run at once, and a request after a timeout still works.
 
+### Phase 9: Agenda layout
+
+These steps fix the GitHub issues #57 to #59 (see 2.7). 9.1 and 9.2 touch different files and can run in parallel.
+
+1. **Align the agenda header with the grid.**
+   - In `agenda.tsx`, move the header row inside the scroll container as its first child, `sticky top-0 z-10 border-b bg-card`, above the séance blocks (`z-[1]`).
+   - Use one column template for the header and the body, `grid-cols-[4rem_repeat(7,minmax(0,1fr))]`, and drop the redundant `w-16` widths.
+   - Put top padding on the body grid, not on the scroll container, so the first hour label is not cut off and the sticky header stays at the top.
+   - Fixes A1 and A2 (#57, #58). Check by hand: with classic scrollbars, every weekday header lines up with its column at 1920px and 1280px wide; scrolling keeps the header above séance blocks; "08:00" shows in full and each hour label sits on its line up to 20:00; séances start at the right slot and clicking a slot opens "Ajouter une séance" with the right time; today is still highlighted in the header.
+2. **Give the sidebar calendar a fixed height.** Pass `fixedWeeks` to `<Calendar>` in `org-sidebar.tsx`, so it always renders 6 weeks. Leave `components/ui/calendar.tsx` unchanged. Fixes A3 (#59). Check by hand: the calendar keeps the same height across months, including one that fits in 4 or 5 weeks (February 2027); the 6th row's next-month days are greyed out like other outside days; clicking a day still opens `/agenda?date=YYYY-MM-DD` for the local day.
+
 After the last step, run the audit again (section 1, then every ID from S1 to D9 and from N1 to N5), update the audit date at the top of this file, and run the full manual smoke test with two Clerk accounts.
 
 ### Optional, but it would make phases 3 to 6 safer
@@ -222,3 +241,4 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phase 5 depends on decisions such as B1 and the existing data values, so plan it on its own.
 - Phases 6 and 7 can be done whenever there is time.
 - Phase 8 comes last. Step 8.1 goes first, 8.2 and 8.3 are merged one after the other, and 8.6 comes after 8.5.
+- Phase 9 fixes the agenda layout issues #57 to #59. Its two steps are independent and can run in parallel.
