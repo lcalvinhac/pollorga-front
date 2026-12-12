@@ -6,6 +6,7 @@ import { useQuery } from "convex/react";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 
 interface PatientNotesProps {
     patientId: Id<"patients">;
@@ -20,17 +21,16 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
     const updateNote = useApiMutation(api.notes.update);
     const deleteNote = useApiMutation(api.notes.remove);
 
-    const handleUpdateNote = async (id: Id<"notes">) => {
+    const handleUpdateNote = (id: Id<"notes">) => {
         if (!editText.trim()) return;
-        await updateNote.mutate({
-            id,
-            text: editText
-        });
-        setEditingNote(null);
+        updateNote.mutate({ id, text: editText })
+            .then(() => setEditingNote(null))
+            .catch(() => toast.error("La note n'a pas pu être mise à jour..."));
     };
 
-    const handleDeleteNote = async (id: Id<"notes">) => {
-        await deleteNote.mutate({ id });
+    const handleDeleteNote = (id: Id<"notes">) => {
+        deleteNote.mutate({ id })
+            .catch(() => toast.error("La note n'a pas pu être supprimée..."));
     };
 
     if (!notes) return null;
