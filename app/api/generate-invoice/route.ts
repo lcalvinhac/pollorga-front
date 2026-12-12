@@ -4,6 +4,7 @@ import { getSeancePrice } from "@/lib/pricing";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import type { Doc } from "@/convex/_generated/dataModel";
+import { isSeanceType } from "@/convex/lib/seanceType";
 
 // Forme reçue du client : la durée arrive déjà convertie en nombre (ou null) ;
 // `isNew` vient de api.seance.get_new_patient_seance_ids (tarif « nouveau patient »).
@@ -43,7 +44,7 @@ function parseInvoiceData(body: unknown): InvoiceData | null {
     for (const seance of seances) {
         if (!seance || typeof seance !== "object") return null;
         const { date, type, duration, isNew } = seance as Record<string, unknown>;
-        if (!isShortString(date) || !isShortString(type)) return null;
+        if (!isShortString(date) || !isSeanceType(type)) return null;
         if (duration !== null && !(typeof duration === "number" && Number.isFinite(duration))) return null;
         parsed.push({ date, type, duration, isNew: isNew === true });
     }
