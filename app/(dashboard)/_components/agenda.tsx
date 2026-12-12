@@ -99,7 +99,7 @@ const Agenda = () => {
                 </div>
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card">
-                <div className="relative flex-1 overflow-y-auto">
+                <div className="relative flex flex-1 flex-col overflow-y-auto">
                     <div className={cn(GRID_COLUMNS, "sticky top-0 z-10 border-b bg-card")}>
                         <div></div>
                         {weekCalendar.map((day, index) => {
@@ -120,8 +120,9 @@ const Agenda = () => {
                     </div>
                     {/* Marge haute sur chaque colonne (et non sur le conteneur qui défile) :
                         le libellé 08:00 reste visible, l'en-tête collant reste en haut
-                        et les bordures des jours vont jusqu'à l'en-tête. */}
-                    <div className={cn(GRID_COLUMNS, "*:pt-2")}>
+                        et les bordures des jours vont jusqu'à l'en-tête.
+                        flex-1 : sur un grand écran, les colonnes descendent jusqu'en bas. */}
+                    <div className={cn(GRID_COLUMNS, "flex-1 *:pt-2")}>
                         <div className="flex flex-col pr-3 text-right">
                             {Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => (
                                 <div key={hour} className="h-16 relative">
