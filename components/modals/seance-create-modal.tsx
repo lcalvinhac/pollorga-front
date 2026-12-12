@@ -73,14 +73,14 @@ const SeanceModal = ({
     setSeanceInfo("type", isSeanceType(type) ? type : "");
 
     if (type === "Bilan" || type === "Bilan d'évolution") {
-      setSeanceInfo("duration", "150");
+      setSeanceInfo("duration", 150);
     } else {
-      setSeanceInfo("duration", "");
+      setSeanceInfo("duration", null);
     }
   };
 
   const handleDurationChange = (duration: string) => {
-    setSeanceInfo("duration", duration);
+    setSeanceInfo("duration", Number(duration));
   };
 
   const generateRecurringDates = (startDateStr: string, frequency: RecurrenceFrequency, count: number) => {
@@ -102,12 +102,12 @@ const SeanceModal = ({
     }
   };
 
-  const getSeancePayload = (date: string, time: string, patientId: Id<"patients">, type: SeanceType) => {
+  const getSeancePayload = (date: string, time: string, patientId: Id<"patients">, type: SeanceType, duration: number) => {
     return {
       patientId,
       date,
       time,
-      duration: seanceInfo.duration,
+      duration,
       type
     };
   };
@@ -115,7 +115,7 @@ const SeanceModal = ({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const { type } = seanceInfo;
+    const { type, duration } = seanceInfo;
     if (!selectedPatientId) {
       toast.warning("Veuillez choisir un patient");
       return;
@@ -124,7 +124,7 @@ const SeanceModal = ({
       toast.warning("Veuillez choisir un type de séance");
       return;
     }
-    if (!seanceInfo.duration) {
+    if (!duration) {
       toast.warning("Veuillez choisir une durée");
       return;
     }
@@ -148,7 +148,7 @@ const SeanceModal = ({
       // 1. Vérifier TOUTES les dates avant de créer quoi que ce soit : un conflit annule l'ensemble.
       const conflicts: string[] = [];
       for (const day of dates) {
-        const check = await checkTimeSlot({ date: day, time, duration: seanceInfo.duration });
+        const check = await checkTimeSlot({ date: day, time, duration });
         if (check.result) {
           conflicts.push(`${day} (${check.startTime}-${check.endTime}, ${check.patientName})`);
         }
@@ -162,7 +162,7 @@ const SeanceModal = ({
       const created: string[] = [];
       for (const day of dates) {
         try {
-          await addSeance.mutate(getSeancePayload(day, time, selectedPatientId, type));
+          await addSeance.mutate(getSeancePayload(day, time, selectedPatientId, type, duration));
           created.push(day);
         } catch (error) {
           console.error(error);
@@ -231,7 +231,7 @@ const SeanceModal = ({
             <Label htmlFor="type" className="text-xs font-normal">Durée de la séance</Label>
             <Select
               onValueChange={handleDurationChange}
-              value={seanceInfo.duration}
+              value={seanceInfo.duration?.toString() ?? ""}
               disabled={!seanceInfo.type || seanceInfo.type === "Bilan" || seanceInfo.type === "Bilan d'évolution"}
             >
               <SelectTrigger>

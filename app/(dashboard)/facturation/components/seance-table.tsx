@@ -5,7 +5,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import MonthNavigator from "./month-navigator";
-import { cn, parseLocalDate } from "@/lib/utils";
+import { cn, durationToMinutes, parseLocalDate } from "@/lib/utils";
 
 type Seance = Doc<"seances">;
 
@@ -91,8 +91,7 @@ const SeanceTable = ({
             if (seance.isSplitted && seance.childSeanceId) {
                 const childSeance = byId.get(seance.childSeanceId);
                 if (childSeance) {
-                    seanceObj.duration = (parseInt(seance.duration) +
-                        parseInt(childSeance.duration)).toString();
+                    seanceObj.duration = durationToMinutes(seance.duration) + durationToMinutes(childSeance.duration);
                     seanceObj.date = seance.date < childSeance.date ? seance.date : childSeance.date;
                     seanceObj.time = seance.time < childSeance.time ? seance.time : childSeance.time;
                 }

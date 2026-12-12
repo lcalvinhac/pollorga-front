@@ -16,10 +16,12 @@ import type {
 import type * as agenda from "../agenda.js";
 import type * as invoice from "../invoice.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_duration from "../lib/duration.js";
 import type * as lib_patientStatus from "../lib/patientStatus.js";
 import type * as lib_seanceType from "../lib/seanceType.js";
 import type * as lib_search from "../lib/search.js";
 import type * as migratePatientStatus from "../migratePatientStatus.js";
+import type * as migrateSeanceDuration from "../migrateSeanceDuration.js";
 import type * as migrateSeanceType from "../migrateSeanceType.js";
 import type * as migrateUserId from "../migrateUserId.js";
 import type * as notes from "../notes.js";
@@ -40,10 +42,12 @@ declare const fullApi: ApiFromModules<{
   agenda: typeof agenda;
   invoice: typeof invoice;
   "lib/auth": typeof lib_auth;
+  "lib/duration": typeof lib_duration;
   "lib/patientStatus": typeof lib_patientStatus;
   "lib/seanceType": typeof lib_seanceType;
   "lib/search": typeof lib_search;
   migratePatientStatus: typeof migratePatientStatus;
+  migrateSeanceDuration: typeof migrateSeanceDuration;
   migrateSeanceType: typeof migrateSeanceType;
   migrateUserId: typeof migrateUserId;
   notes: typeof notes;
