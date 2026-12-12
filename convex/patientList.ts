@@ -1,0 +1,87 @@
+import { ConvexError, v } from "convex/values";
+import { query } from "./_generated/server";
+import { requireUserId } from "./lib/auth";
+import { filterPatientsBySearch } from "./lib/search";
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Liste des patients avec, pour chaque ligne, la dernière séance passée (et sa note)
+ * et un résumé de facturation. Remplace les 3 queries ouvertes par ligne (P3).
+ *
+ * `today` est la date locale du client (YYYY-MM-DD) : le serveur est en UTC et
+ * `Date.now()` dans une query ne se met pas à jour avec le temps.
+ */
+export const list = query({
+  args: { search: v.string(), today: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    if (!DATE_ONLY.test(args.today)) {
+      throw new ConvexError("Date invalide");
+    }
+
+    const patients = await ctx.db
+      .query("patients")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    const filtered = filterPatientsBySearch(patients, args.search);
+
+    return await Promise.all(
+      filtered.map(async (patient) => {
+        const seances = await ctx.db
+          .query("seances")
+          .withIndex("by_user_patient_date", (q) =>
+            q.eq("userId", userId).eq("patientId", patient._id),
+          )
+          .order("desc")
+          .collect();
+
+        // Ordre décroissant par date : la première séance passée est la dernière en date.
+        const last = seances.find((seance) => seance.date <= args.today) ?? null;
+        let lastSeance = null;
+        if (last) {
+          const note = await ctx.db
+            .query("notes")
+            .withIndex("by_seance", (q) => q.eq("seanceId", last._id))
+            .filter((q) => q.eq(q.field("userId"), userId))
+            .first();
+          lastSeance = {
+            _id: last._id,
+            date: last.date,
+            note: note ? { _id: note._id, text: note.text } : null,
+          };
+        }
+
+        let billedCount = 0;
+        let payedCount = 0;
+        let billedOrPayedCount = 0;
+        let oldestUnpaidBilledDate: string | null = null;
+        for (const seance of seances) {
+          if (seance.isBilled) billedCount++;
+          if (seance.isPayed) payedCount++;
+          if (seance.isBilled || seance.isPayed) billedOrPayedCount++;
+          if (
+            seance.isBilled &&
+            !seance.isPayed &&
+            (oldestUnpaidBilledDate === null || seance.date < oldestUnpaidBilledDate)
+          ) {
+            oldestUnpaidBilledDate = seance.date;
+          }
+        }
+
+        return {
+          ...patient,
+          lastSeance,
+          billing: {
+            count: seances.length,
+            billedCount,
+            payedCount,
+            billedOrPayedCount,
+            oldestUnpaidBilledDate,
+          },
+        };
+      }),
+    );
+  },
+});

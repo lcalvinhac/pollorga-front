@@ -13,7 +13,6 @@ interface PatientNotesProps {
 
 const PatientNotes = ({ patientId }: PatientNotesProps) => {
     const notes = useQuery(api.notes.get_patient_notes, { patientId });
-    const seances = useQuery(api.seance.seance_by_patient_id, { id: patientId })
 
     const [editingNote, setEditingNote] = useState<Id<"notes"> | null>(null);
     const [editText, setEditText] = useState("");
@@ -65,7 +64,7 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
                         ) : (
                             <div className="flex max-h-48 flex-col items-start gap-3 overflow-y-auto">
                                 <div className="sticky top-0 flex w-full items-center justify-between bg-card">
-                                    <h3 className="text-sm font-semibold tabular">{seances?.find((seance) => seance._id === note.seanceId)?.date}</h3>
+                                    <h3 className="text-sm font-semibold tabular">{note.seanceDate}</h3>
                                     <div className="flex gap-1">
                                         <Button
                                             variant="ghost"

@@ -1,6 +1,5 @@
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
-import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { NoteModal } from "@/components/modals/note-modal";
 import { useApiMutation } from "@/hooks/use-api-mutation";
@@ -8,16 +7,15 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { formatDateToFrLocale } from "@/lib/utils";
 
+type PatientRow = FunctionReturnType<typeof api.patientList.list>[number];
+
 interface LastSeanceProps {
-    patientId: Id<"patients">;
+    lastSeance: PatientRow["lastSeance"];
 }
 
-const LastSeance = ({ patientId }: LastSeanceProps) => {
+const LastSeance = ({ lastSeance }: LastSeanceProps) => {
     const router = useRouter();
-    const lastSeance = useQuery(api.seance.get_last_seance, { id: patientId });
-    const note = useQuery(api.notes.get_seance_note,
-        lastSeance ? { seanceId: lastSeance._id } : "skip"
-    );
+    const note = lastSeance?.note ?? null;
     const updateNote = useApiMutation(api.notes.update);
     const removeNote = useApiMutation(api.notes.remove);
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
@@ -54,7 +52,7 @@ const LastSeance = ({ patientId }: LastSeanceProps) => {
         router.push(`/agenda?date=${dateStr}`);
     };
 
-    if (lastSeance == undefined) return <span className="text-muted-foreground">—</span>
+    if (!lastSeance) return <span className="text-muted-foreground">—</span>
 
     return (
         <div>
@@ -76,13 +74,13 @@ const LastSeance = ({ patientId }: LastSeanceProps) => {
                     </button>
                 )}
             </div>
-            {lastSeance && (
+            {note && (
                 <NoteModal
                     isOpen={isNoteModalOpen}
                     onClose={() => setIsNoteModalOpen(false)}
                     onSubmit={onUpdateNote}
                     disabled={updateNote.pending}
-                    initialText={note?.text}
+                    initialText={note.text}
                     mode="edit"
                     onDelete={onRemoveNote}
                 />

@@ -18,12 +18,15 @@ import PatientStatus from "./patient-status"
 import SeanceStatus from "./seance-status"
 import { PatientActions } from "@/components/patient-actions"
 import LastSeance from "./last-seance"
+import { formatDate } from "@/lib/utils"
 
 const PatientsList = () => {
     const searchParams = useSearchParams();
     const search = searchParams.get("search")?.trim();
     const router = useRouter();
-    const patients = useQuery(api.patients.get, { search: search || "" })
+    // Date locale du jour : la dernière séance affichée est la dernière <= aujourd'hui.
+    const today = formatDate(new Date());
+    const patients = useQuery(api.patientList.list, { search: search || "", today })
 
     if (patients == undefined) return
 
@@ -57,10 +60,10 @@ const PatientsList = () => {
                                 <PatientStatus patientId={patient._id} status={patient.status as "active" | "completed" | "pending"} />
                             </TableCell>
                             <TableCell>
-                                <LastSeance patientId={patient._id} />
+                                <LastSeance lastSeance={patient.lastSeance} />
                             </TableCell>
                             <TableCell>
-                                <SeanceStatus patientId={patient._id} />
+                                <SeanceStatus patientId={patient._id} billing={patient.billing} />
                             </TableCell>
                             <TableCell className="w-12 text-right">
                                 <PatientActions id={patient._id}>

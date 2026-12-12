@@ -1,7 +1,5 @@
 import { cn } from "@/lib/utils"
-import type { weekCalendarProps } from "./agenda"
-import { useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import type { AgendaSeance, weekCalendarProps } from "./agenda"
 import Seance from "./seance";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SeanceModal from "@/components/modals/seance-create-modal";
@@ -12,13 +10,9 @@ import type { Temporal } from "@js-temporal/polyfill";
 
 interface DayProps {
     day: weekCalendarProps;
+    seances: AgendaSeance[] | undefined;
 }
 
-
-// Update date formatting utility
-const formatDateForQuery = (plainDate: Temporal.PlainDate): string => {
-    return `${plainDate.year}-${String(plainDate.month).padStart(2, '0')}-${String(plainDate.day).padStart(2, '0')}`;
-};
 
 const TimeSlot = ({ hour, minute, day }: { hour: number, minute: number, day: weekCalendarProps }) => {
     const { onOpen } = useSeanceModal();
@@ -71,11 +65,9 @@ const Hour = ({ hour, day }: { hour: number, day: weekCalendarProps }) => {
 }
 
 const Day = ({
-    day
+    day,
+    seances,
 }: DayProps) => {
-    const seances = useQuery(api.seance.get_by_date, {
-        date: formatDateForQuery(day.date)
-    });
     const hours = Array.from({ length: 13 }, (_, i) => i + 8);
 
     return (

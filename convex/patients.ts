@@ -1,15 +1,7 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server"
 import { getOwned, requireUserId } from "./lib/auth";
-
-/** Normalise un texte pour la recherche : sans accents, espaces réduits, en minuscules. */
-const normalize = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .toLowerCase();
+import { filterPatientsBySearch } from "./lib/search";
 
 export const get = query({
   args: { search: v.string() },
@@ -17,21 +9,7 @@ export const get = query({
     const userId = await requireUserId(ctx);
     const patients = await ctx.db.query("patients").filter((q) => q.eq(q.field("userId"), userId)).collect();
 
-    const search = normalize(args.search);
-    if (search === "") {
-      return patients;
-    }
-
-    return patients.filter((patient) => {
-      const firstName = normalize(patient.firstName);
-      const lastName = normalize(patient.lastName);
-      return (
-        firstName.includes(search) ||
-        lastName.includes(search) ||
-        `${firstName} ${lastName}`.includes(search) ||
-        `${lastName} ${firstName}`.includes(search)
-      );
-    });
+    return filterPatientsBySearch(patients, args.search);
   },
 });
 

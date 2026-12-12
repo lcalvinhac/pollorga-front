@@ -1,8 +1,6 @@
-import { api } from "@/convex/_generated/api";
 import { cn, durationToMinutes, timeToMinutes } from "@/lib/utils";
-import { useQuery } from "convex/react";
 import { SeanceActions } from "./seance-actions";
-import type { Doc } from "@/convex/_generated/dataModel";
+import type { AgendaSeance } from "./agenda";
 
 const calculateEndTime = (startTime: string, durationMinutes: number): string => {
     const [hours = 0, minutes = 0] = startTime.split(':').map(Number);
@@ -12,10 +10,10 @@ const calculateEndTime = (startTime: string, durationMinutes: number): string =>
     return `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`;
 };
 
-type SeanceProps = Pick<Doc<"seances">, "_id" | "patientId" | "date" | "time" | "duration" | "type">;
+type SeanceProps = Pick<AgendaSeance, "_id" | "patientId" | "date" | "time" | "duration" | "type" | "patient" | "note">;
 
 const Seance = ({ seance }: { seance: SeanceProps }) => {
-    const patient = useQuery(api.patients.get_by_id, { id: seance.patientId });
+    const { patient } = seance;
     const startMinutes = timeToMinutes(seance.time) - timeToMinutes("08:00");
     const durationMinutes = durationToMinutes(seance.duration);
     const heightInRems = (durationMinutes / 15) * 1;
@@ -30,6 +28,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
             time={seance.time}
             duration={seance.duration}
             patientId={seance.patientId}
+            existingNote={seance.note}
         >
             <button
                 className={cn(
