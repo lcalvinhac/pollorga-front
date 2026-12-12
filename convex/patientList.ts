@@ -1,9 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
+import { isValidDate } from "@/lib/time";
 import { filterPatientsBySearch } from "./lib/search";
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Liste des patients avec, pour chaque ligne, la dernière séance jusqu'à aujourd'hui inclus (et sa note)
@@ -16,7 +15,7 @@ export const list = query({
   args: { search: v.string(), today: v.string() },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-    if (!DATE_ONLY.test(args.today)) {
+    if (!isValidDate(args.today)) {
       throw new ConvexError("Date invalide");
     }
 

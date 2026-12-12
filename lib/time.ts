@@ -25,7 +25,20 @@ export function formatDate(date: Date): string {
     return `${year}-${month}-${day}`;
 };
 
-const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** Format des champs `date` des séances : "YYYY-MM-DD". Les requêtes par plage comparent ces chaînes. */
+export const DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Format des champs `time` des séances : "HH:MM" sur 24 h, celui produit par le TimePicker. */
+export const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** "YYYY-MM-DD" et jour existant dans le calendrier (refuse "2025-02-30" ou "2025-13-01"). */
+export function isValidDate(date: string): boolean {
+    const match = DATE_REGEX.exec(date);
+    if (!match) return false;
+    const [, year, month, day] = match.map(Number);
+    if (year === undefined || month === undefined || day === undefined) return false;
+    return month >= 1 && month <= 12 && day >= 1 && day <= new Date(year, month, 0).getDate();
+};
 
 /**
  * "YYYY-MM-DD" -> minuit heure locale. `new Date("YYYY-MM-DD")` lit la chaîne en UTC
@@ -33,7 +46,7 @@ const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
  * enregistrée en ISO complet par les anciennes versions) passe par `new Date()`.
  */
 export function parseLocalDate(value: string): Date {
-    const match = DATE_ONLY.exec(value);
+    const match = DATE_REGEX.exec(value);
     if (!match) return new Date(value);
     const [, year, month, day] = match;
     return new Date(Number(year), Number(month) - 1, Number(day));
@@ -56,7 +69,7 @@ export const previousMonth = (prev: Date) => {
 
 /** "HH:MM" sur 24 h, le format produit par le TimePicker. */
 export function isValidTime(time: string): boolean {
-    return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+    return TIME_REGEX.test(time);
 };
 
 export function timeToMinutes(time: string): number {
