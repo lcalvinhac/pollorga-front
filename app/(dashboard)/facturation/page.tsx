@@ -225,7 +225,14 @@ export default function BillingPage() {
                     </TableCell>
                     <TableCell>
                       {billing.directPayment ?
-                        <span className="text-muted-foreground">—</span> : <Switch aria-label={`Paiement reçu pour ${billing.patientName}`} onCheckedChange={(e) => setBillingState(billing.patientId, e.valueOf(), billing.patientName)}/>
+                        <span className="text-muted-foreground">—</span> : (
+                          <Switch
+                            aria-label={`Paiement reçu pour ${billing.patientName}`}
+                            // Payé quand toutes les séances du mois sont marquées payées en base.
+                            checked={billing.sessionCount > 0 && billing.paidCount === billing.sessionCount}
+                            onCheckedChange={(checked) => void setBillingState(billing.patientId, checked, billing.patientName)}
+                          />
+                        )
                       }
                     </TableCell>
                     <TableCell className="text-muted-foreground">
