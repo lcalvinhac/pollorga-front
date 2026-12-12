@@ -27,7 +27,7 @@ export const auditPatientStatuses = internalQuery({
 /**
  * Rewrites every invalid status. A case or whitespace variant of a valid status
  * (" Completed") becomes that status; any other value becomes "active" if the patient
- * has a séance, else "pending" (same rule as the séance trigger in convex/seance.ts).
+ * has a séance, else "pending" (same rule as the séance trigger in convex/lib/triggers.ts).
  * Dry run by default: pass `{"dryRun": false}` to write. Idempotent.
  */
 export const backfillPatientStatus = internalMutation({
