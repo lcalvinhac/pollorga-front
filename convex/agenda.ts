@@ -2,8 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUserId } from "./lib/auth";
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+import { isValidDate } from "@/lib/time";
 
 /**
  * Séances de l'agenda entre `from` et `to` (YYYY-MM-DD, inclus), avec le nom du patient
@@ -14,7 +13,7 @@ export const week = query({
   args: { from: v.string(), to: v.string() },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-    if (!DATE_ONLY.test(args.from) || !DATE_ONLY.test(args.to) || args.from > args.to) {
+    if (!isValidDate(args.from) || !isValidDate(args.to) || args.from > args.to) {
       throw new ConvexError("Période invalide");
     }
 
