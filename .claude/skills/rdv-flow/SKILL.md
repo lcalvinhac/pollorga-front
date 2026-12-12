@@ -41,7 +41,7 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 - Soumission sans date ou sans heure : toast d'avertissement (« Veuillez choisir une date » / « Veuillez choisir une heure »). Sans patient ou sans durée, rien ne se passe (bouton sans effet).
 - Avant le choix de la durée, aucun contrôle n'est fait (créneau considéré libre dans l'UI ; le serveur, lui, contrôle toujours avec la durée envoyée).
 - Pas de gestion des jours fériés, des horaires d'ouverture ni des séances à cheval sur deux jours.
-- `remove` retire le lien de scission de l'autre moitié (elle redevient une séance simple). ⚠️ Il ne supprime pas les notes liées. `split_seance` refuse une séance déjà scindée ; l'agenda masque alors l'action « Séance écourtée ? ». Supprimer un patient supprime ses séances (trigger) mais **pas ses notes**.
+- `remove` retire le lien de scission de l'autre moitié (elle redevient une séance simple). ⚠️ Il ne supprime pas les notes liées. `split_seance` refuse une séance déjà scindée ; l'agenda masque alors l'action « Séance écourtée ? ». Supprimer un patient supprime ses séances (trigger, `convex/lib/triggers.ts`) mais **pas ses notes**.
 
 ## 2. Pas d'e-mail de rendez-vous
 
@@ -58,7 +58,7 @@ Fichier : `app/(dashboard)/facturation/[patientId]/page.tsx`. Chaîne : sélecti
 
 ### Tarifs : source unique
 
-`lib/pricing.ts` (`PRICES`, `getSeancePrice(type, duration, isNew)`) est la **seule** source : Bilan 160 €, Bilan d'évolution 120 €, Suivi 30 min 26 € (27 € nouveau patient), Suivi 45 min 37 € (40 € nouveau). Utilisée par `get_monthly_billing` (Convex) et `/api/generate-invoice`. Une séance scindée est tarifée sur sa durée initiale (d'origine + partie reportée) : `billedDuration` dans `get_monthly_billing`, durée agrégée par `seance-table.tsx` pour la facture (`monthly_seance_by_patient_id` y ajoute la partie reportée quand elle tombe un autre mois). La séance est facturée le mois de sa séance d'origine ; une partie reportée n'apparaît jamais seule. Une combinaison inconnue renvoie `null` (jamais d'exception) : la facture est refusée en 422, le total mensuel compte 0. `convex/invoice.ts` (barème « exemple ») est **déprécié et inutilisé** ; ne pas s'y référer.
+`lib/pricing.ts` (`PRICES`, `getSeancePrice(type, duration, isNew)`) est la **seule** source : Bilan 160 €, Bilan d'évolution 120 €, Suivi 30 min 26 € (27 € nouveau patient), Suivi 45 min 37 € (40 € nouveau). Utilisée par `get_monthly_billing` (Convex) et `/api/generate-invoice`. Une séance scindée est tarifée sur sa durée initiale (d'origine + partie reportée) : `billedDuration` dans `get_monthly_billing`, durée agrégée par `seance-table.tsx` pour la facture (`monthly_seance_by_patient_id` y ajoute la partie reportée quand elle tombe un autre mois). La séance est facturée le mois de sa séance d'origine ; une partie reportée n'apparaît jamais seule. Une combinaison inconnue renvoie `null` (jamais d'exception) : la facture est refusée en 422, le total mensuel compte 0.
 
 ### Cas limites restants (facturation et e-mail)
 
@@ -76,7 +76,6 @@ Fichier : `app/(dashboard)/facturation/[patientId]/page.tsx`. Chaîne : sélecti
 
 - Les dates sont des strings `YYYY-MM-DD` construites avec `formatDate(date)` (composants **locaux**). Garder ce format partout.
 - Fin de mois : utiliser `endOfMonthString(year, month)` (`lib/utils.ts`), jamais `new Date(y, m, 0).toISOString()`. Ce dernier convertit en UTC : dans un environnement UTC+1/+2 (navigateur en France), minuit local tombe la veille et le 31 devient le 30. Les fonctions Convex tournent en UTC, donc l'ancien code y était correct par chance ; le helper supprime la dépendance au fuseau.
-- ⚠️ `get_last_seance` / `get_patient_next` utilisent la date **UTC** du jour (`new Date().toISOString()` côté serveur) : décalage possible entre minuit et 1h/2h du matin heure de Paris.
 - `new Date("YYYY-MM-DD")` est interprété en UTC ; pour de l'affichage de jour, découper à la main (comme `generateRecurringDates`).
 
 ## Avant de modifier ce flux

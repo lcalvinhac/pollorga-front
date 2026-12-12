@@ -65,7 +65,7 @@ const SeanceModal = ({
   const timeSlot = useTimeSlotCheck({ enabled: isOpen, date, time, duration: seanceInfo.duration });
 
   const addSeance = useApiMutation(api.seance.create)
-  const patients = useQuery(api.patients.get_all)
+  const patients = useQuery(api.patients.get, { search: "" })
 
 
 

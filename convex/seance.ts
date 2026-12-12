@@ -1,19 +1,14 @@
 import { ConvexError, v } from "convex/values";
 import type { DatabaseReader } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import { Triggers } from "convex-helpers/server/triggers";
-import type { DataModel, Doc, Id } from "./_generated/dataModel";
-import { customCtx, customMutation } from "convex-helpers/server/customFunctions";
+import type { Doc, Id } from "./_generated/dataModel";
 import { endOfMonthString, isValidDate, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
 import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
 import { getOwned, requireUserId } from "./lib/auth";
-import { seanceTypeValidator, type SeanceType } from "./lib/seanceType";
+import { seanceTypeValidator } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
 import { splitTwinId } from "./lib/split";
-
-const triggers = new Triggers<DataModel>();
-
-export type SeanceCount = Partial<Record<SeanceType, number>>;
+import { mutationWithTriggers } from "./lib/triggers";
 
 /** Séance du même praticien qui chevauche [time, time + minutes[ le jour `date`, hors `excludeId`. */
 async function findOverlap(
@@ -99,30 +94,7 @@ function slotLabel(seance: { time: string; duration: number }) {
     return `${minutesToTime(start)}-${minutesToTime(start + seance.duration)}`;
 }
 
-// Add trigger to update patient status when seances change
-triggers.register("seances", async (ctx, change) => {
-  if (change.operation === "insert") {
-    // When a seance is created, set patient status to active
-    const seance = change.newDoc;
-    await ctx.db.patch(seance.patientId, { status: "active" });
-  } else if (change.operation === "delete") {
-    // When a seance is deleted, check if it was the last one
-    const seance = change.oldDoc;
-    const remainingSeance = await ctx.db
-      .query("seances")
-      .withIndex("by_patient_by_date", (q) => q.eq("patientId", seance.patientId))
-      .first();
-
-    if (remainingSeance === null) {
-      // If no seances left, set patient status to pending
-      await ctx.db.patch(seance.patientId, { status: "pending" });
-    }
-  }
-});
-
-// Update the create mutation to use the trigger
-export const customCreate = customMutation(mutation, customCtx(triggers.wrapDB));
-export const create = customCreate({
+export const create = mutationWithTriggers({
     args: {
         patientId: v.id("patients"),
         date: v.string(),
@@ -161,9 +133,7 @@ export const create = customCreate({
     }
 });
 
-// Update the remove mutation to use the trigger
-export const customRemove = customMutation(mutation, customCtx(triggers.wrapDB));
-export const remove = customRemove({
+export const remove = mutationWithTriggers({
     args: {id: v.id("seances")},
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
@@ -219,27 +189,6 @@ export const update_billing_status = mutation({
         }
     }
 })
-
-export const update_billing = mutation({
-    args: {
-        id: v.id("seances"),
-        isBilled: v.boolean()
-    },
-    handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) {
-            throw new Error("Unauthorized!")
-        }
-        try {
-            await ctx.db.patch(args.id, {
-                isBilled: args.isBilled,
-                isPayed: false
-            });
-        } catch (error) {
-            console.log(error)
-        }
-    }
-});
 
 /** Marque toutes les séances d'un coup (une seule transaction : tout ou rien). */
 export const mark_billed = mutation({
@@ -305,91 +254,6 @@ export const update_date = mutation({
     }
 });
 
-export const get_by_id = query({
-    args: {
-        id: v.id("seances")
-    },
-    handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
-        const seance = await ctx.db.get(args.id);
-        return seance && seance.userId === identity.subject ? seance : null;
-    }
-})
-
-export const get_by_date = query({
-    args: {
-        date: v.string()
-    },
-    handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
-        const seances = await ctx.db
-            .query("seances")
-            .withIndex("by_user_date", (q) => q.eq("userId", identity.subject).eq("date", args.date))
-            .collect();
-        return seances;
-    }
-})
-
-export const get_last_seance = query({
-    args: {
-        id: v.id("patients")
-    },
-    handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
-        const currentDate = new Date().toISOString().slice(0, 10);
-        const seance = await ctx.db
-            .query("seances")
-            .withIndex("by_user_patient_date", (q) =>
-                q.eq("userId", identity.subject)
-                    .eq("patientId", args.id)
-                    .lte("date", currentDate)
-            )
-            .order("desc")
-            .first();
-        return seance;
-    }
-});
-
-export const seance_counts_by_date = query({
-    args: {
-        date: v.string()
-    },
-    handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
-        const seances = await ctx.db
-            .query("seances")
-            .withIndex("by_user_date", (q) => q.eq("userId", identity.subject).eq("date", args.date))
-            .collect();
-        const countByType: SeanceCount = seances.reduce((acc, seance) => {
-            acc[seance.type] = (acc[seance.type] ?? 0) + 1;
-            return acc
-        }, {} as SeanceCount);
-        return countByType;
-    }
-})
-
-export const seance_by_patient_id = query({
-    args: {
-        id: v.id("patients")
-    },
-    handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
-        const seances = await ctx.db
-            .query("seances")
-            .withIndex("by_user_patient_date", (q) =>
-                q.eq("userId", identity.subject).eq("patientId", args.id)
-            )
-            .order("desc")
-            .collect();
-        return seances;
-    }
-})
-
 export const monthly_seance_by_patient_id = query({
     args: {
         id: v.id("patients"),
@@ -425,27 +289,6 @@ export const monthly_seance_by_patient_id = query({
         }));
         return [...seances, ...outOfMonthParts.filter((part) => part !== null)];
     }
-})
-
-export const get_patient_next = query({
-    args: {
-        id: v.id("patients")
-    },
-    handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
-        const currentDate = new Date().toISOString().slice(0, 10);
-        const seance = await ctx.db
-            .query("seances")
-            .withIndex("by_user_patient_date", (q) =>
-                q.eq("userId", identity.subject)
-                    .eq("patientId", args.id)
-                    .gt("date", currentDate)
-            )
-            .order("asc")
-            .first();
-        return seance?.date;
-    },
 })
 
 export const split_seance = mutation({

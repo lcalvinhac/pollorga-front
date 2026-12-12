@@ -33,8 +33,8 @@ export const PatientActions = ({
   id,
 }: PatientActionsProps) => {
 
-  const removePatient = useApiMutation(api.patient.remove)
-  const updatePatientStatus = useApiMutation(api.patient.updateStatus)
+  const removePatient = useApiMutation(api.patients.remove)
+  const updatePatientStatus = useApiMutation(api.patients.updateStatus)
 
   const onUpdateStatus = (status: PatientStatus) => {
     updatePatientStatus.mutate({ id, status })

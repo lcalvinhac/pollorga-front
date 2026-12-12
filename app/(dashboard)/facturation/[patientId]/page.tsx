@@ -46,7 +46,7 @@ const BillingPage = () => {
     const { patientId } = useParams<{ patientId: Id<"patients"> }>();
     const params = useSearchParams();
     const patient = useQuery(api.patients.get_by_id, { id: patientId })
-    const patients = useQuery(api.patients.get_all);
+    const patients = useQuery(api.patients.get, { search: "" });
     const markBilled = useApiMutation(api.seance.mark_billed);
     // Séances au tarif « nouveau patient » : règle unique côté Convex (voir lib/pricing.ts).
     const newPatientSeanceIds = useQuery(api.seance.get_new_patient_seance_ids, { patientId });
