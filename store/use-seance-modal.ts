@@ -4,7 +4,8 @@ import type { Doc } from "@/convex/_generated/dataModel";
 export type RecurrenceFrequency = "weekly" | "biweekly";
 
 // Champs de séance repris du schéma Convex ; `type` et `duration` valent "" tant que rien n'est choisi.
-export type SeanceInfo = Pick<Doc<"seances">, "date" | "time" | "duration" | "type"> & {
+// La date et l'heure vivent dans l'état local du modal (source unique), pas ici.
+export type SeanceInfo = Pick<Doc<"seances">, "duration" | "type"> & {
   isRecurring: boolean;
   recurrenceFrequency?: RecurrenceFrequency;
   recurrenceCount?: number;
@@ -19,8 +20,6 @@ interface ISeanceModal {
 }
 
 const defaultSeanceInfos: SeanceInfo = {
-    date: "",
-    time: "",
     type: "",
     duration: "",
     isRecurring: false,

@@ -1,7 +1,7 @@
 ﻿import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
 import { useSeanceModal, type RecurrenceFrequency } from "@/store/use-seance-modal";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
@@ -52,49 +52,41 @@ const SeanceModal = ({
   const { isOpen, onClose, onOpen, seanceInfo, setSeanceInfo} = useSeanceModal();
 
   const [selectedPatientId, setSelectedPatientId] = useState<Id<"patients"> | "">(patientId ?? "");
+  // Source unique pour la date et l'heure : l'état local du modal (le store ne les porte plus).
   const [date, setDate] = useState<string | undefined>(defaultDate);
   const [time, setTime] = useState<string | undefined>(defaultTime);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceCount, setRecurrenceCount] = useState(10);
   const [timeSlot, setTimeSlot] = useState<TimeSlotState>({ status: "free" });
 
-  useEffect(() => {
-    if (defaultTime) {
-      setSeanceInfo("time", defaultTime);
-    }
-  }, [defaultTime, setSeanceInfo]);
-
-  // Destructure `mutate` (stable) rather than depending on the hook's result object,
-  // which is recreated on every render.
+  // `mutate` est stable (voir useApiMutation), il peut figurer dans les dépendances.
   const { mutate: checkTimeSlot } = useApiMutation(api.seance.check_time_slot);
-  const checkTimeSlotAvailability = useCallback(async (dateToCheck: string, timeToCheck: string) => {
-    if (!dateToCheck || !timeToCheck || !seanceInfo.duration) {
-      setTimeSlot({ status: "free" });
-        return;
-      }
 
-    try {
-      const check = await checkTimeSlot({
-        date: dateToCheck,
-        time: timeToCheck,
-        duration: seanceInfo.duration,
-      });
-      setTimeSlot(check.result ? { status: "conflict", conflict: check } : { status: "free" });
-    } catch (error) {
-      console.error("Error checking time slot:", error instanceof ConvexError ? error.data : error);
-      // Échec de la vérification (réseau, auth...) : ne pas l'afficher comme un conflit.
-      // La soumission revérifie toutes les dates, donc le bouton reste actif.
-      setTimeSlot({ status: "error" });
-    }
-  }, [checkTimeSlot, seanceInfo.duration]);
-
+  // Vérifie le créneau choisi par l'utilisateur (date, heure, durée) à chaque changement.
   useEffect(() => {
-
-    if (date && defaultTime && seanceInfo.duration) {
-      void checkTimeSlotAvailability(date, defaultTime);
+    const duration = seanceInfo.duration;
+    if (!isOpen || !date || !time || !duration) {
+      setTimeSlot({ status: "free" });
+      return;
     }
 
-  }, [date, defaultTime, seanceInfo.duration, checkTimeSlotAvailability]);
+    // Ignore la réponse d'une vérification devenue obsolète.
+    let stale = false;
+    checkTimeSlot({ date, time, duration })
+      .then((check) => {
+        if (!stale) setTimeSlot(check.result ? { status: "conflict", conflict: check } : { status: "free" });
+      })
+      .catch((error: unknown) => {
+        console.error("Error checking time slot:", error instanceof ConvexError ? error.data : error);
+        // Échec de la vérification (réseau, auth...) : ne pas l'afficher comme un conflit.
+        // La soumission revérifie toutes les dates, donc le bouton reste actif.
+        if (!stale) setTimeSlot({ status: "error" });
+      });
+
+    return () => {
+      stale = true;
+    };
+  }, [isOpen, date, time, seanceInfo.duration, checkTimeSlot]);
 
 
   // Keep only the duration sync effect
@@ -110,18 +102,7 @@ const SeanceModal = ({
 
 
   const handleDateChange = (date: Date | null) => {
-    if (date) {
-      const formattedDate = formatDate(date);
-      setDate(formattedDate);
-      setSeanceInfo("date", formattedDate);
-      if (time) {
-        void checkTimeSlotAvailability(formattedDate, time);
-      }
-    } else {
-      setDate(undefined);
-      setSeanceInfo("date", "");
-      setTimeSlot({ status: "free" });
-    }
+    setDate(date ? formatDate(date) : undefined);
   }
 
   const handleTypeChange = (type: string) => {
@@ -139,17 +120,7 @@ const SeanceModal = ({
   };
 
   const handleTimeChange = (time: string) => {
-    if (time) {
-      setTime(time);
-      setSeanceInfo("time", time);
-      if (date) {
-        void checkTimeSlotAvailability(date, time);
-      }
-    } else {
-      setTime(undefined);
-      setSeanceInfo("time", "");
-      setTimeSlot({ status: "free" });
-    }
+    setTime(time || undefined);
   };
 
   const generateRecurringDates = (startDateStr: string, frequency: RecurrenceFrequency, count: number) => {
@@ -171,11 +142,11 @@ const SeanceModal = ({
     }
   };
 
-  const getSeancePayload = (date: string, patientId: Id<"patients">) => {
+  const getSeancePayload = (date: string, time: string, patientId: Id<"patients">) => {
     return {
       patientId,
       date,
-      time: seanceInfo.time,
+      time,
       duration: seanceInfo.duration,
       type: seanceInfo.type
     };
@@ -185,7 +156,7 @@ const SeanceModal = ({
     e.preventDefault();
 
     if (!date || !selectedPatientId || !seanceInfo.duration) return;
-    if (!seanceInfo.time) {
+    if (!time) {
       toast.warning("Veuillez choisir une heure");
       return;
     }
@@ -201,7 +172,7 @@ const SeanceModal = ({
       // 1. Vérifier TOUTES les dates avant de créer quoi que ce soit : un conflit annule l'ensemble.
       const conflicts: string[] = [];
       for (const day of dates) {
-        const check = await checkTimeSlot({ date: day, time: seanceInfo.time, duration: seanceInfo.duration });
+        const check = await checkTimeSlot({ date: day, time, duration: seanceInfo.duration });
         if (check.result) {
           conflicts.push(`${day} (${check.startTime}-${check.endTime}, ${check.patientName})`);
         }
@@ -215,7 +186,7 @@ const SeanceModal = ({
       const created: string[] = [];
       for (const day of dates) {
         try {
-          await addSeance.mutate(getSeancePayload(day, selectedPatientId));
+          await addSeance.mutate(getSeancePayload(day, time, selectedPatientId));
           created.push(day);
         } catch (error) {
           console.error(error);
