@@ -21,7 +21,7 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 
 1. L'utilisateur choisit patient (sauf si `patientId` est passé en prop), type, durée, date, heure.
 2. `Bilan` et `Bilan d'évolution` forcent la durée à `"150"` (2h30) ; `Suivi` propose `"30"` ou `"45"`.
-3. À chaque changement de date/heure, la modale appelle `api.seance.check_time_slot` (mutation utilisée comme lecture) et affiche le conflit éventuel `[début-fin] - Nom` ; « Enregistrer » est désactivé.
+3. La date et l'heure ont une **source unique** : l'état local de la modale (le store Zustand ne porte que type, durée et récurrence). À chaque ouverture, elles repartent de `defaultDate` / `defaultTime` (créneau cliqué dans l'agenda). Dès que date, heure et durée sont renseignées (et à chaque changement), un seul `useEffect` appelle `api.seance.check_time_slot` (mutation utilisée comme lecture) avec ces valeurs ; les réponses obsolètes sont ignorées. États : `checking` (« Vérification... »), `free`, `conflict` (affiche `[début-fin] - Nom` et désactive « Enregistrer »), `error`.
 4. À la soumission, la modale **vérifie toutes les dates** (récurrence incluse : hebdomadaire +1 semaine, bihebdomadaire +2, 2 à 56 occurrences) avec `check_time_slot`. Au moindre conflit : toast d'erreur listant les dates, **aucune séance créée**. Sinon, création date par date avec `api.seance.create`.
 5. Si une création échoue malgré tout (conflit concurrent, réseau), la boucle s'arrête et le toast indique `X/N séance(s) créée(s)`, la date en échec et le motif. Pas de rollback des séances déjà créées.
 6. Trigger Convex : à l'insertion, le patient passe en `status: "active"` ; à la suppression de sa **dernière** séance il repasse en `"pending"`. `isPayed` est initialisé à `patient.directPayment`.
@@ -35,7 +35,8 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 
 ### Cas limites restants (création)
 
-- Si `check_time_slot` échoue (réseau) dans l'écran de saisie, le créneau est considéré indisponible et le bouton reste bloqué.
+- Si `check_time_slot` échoue (réseau, auth) dans l'écran de saisie, la modale affiche « Impossible de vérifier la disponibilité du créneau, réessayez. » mais **laisse « Enregistrer » actif** : la soumission revérifie toutes les dates et le serveur contrôle de toute façon le chevauchement.
+- Soumission sans date ou sans heure : toast d'avertissement (« Veuillez choisir une date » / « Veuillez choisir une heure »). Sans patient ou sans durée, rien ne se passe (bouton sans effet).
 - Avant le choix de la durée, aucun contrôle n'est fait (créneau considéré libre dans l'UI ; le serveur, lui, contrôle toujours avec la durée envoyée).
 - Pas de gestion des jours fériés, des horaires d'ouverture ni des séances à cheval sur deux jours.
 - ⚠️ `remove` ne gère pas le lien parent/enfant (le jumeau garde un `parentSeanceId`/`childSeanceId` orphelin) et ne supprime pas les notes liées. Supprimer un patient supprime ses séances (trigger) mais **pas ses notes**.
