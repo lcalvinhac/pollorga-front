@@ -48,7 +48,7 @@ tsc --noEmit    # vérification des erreurs de typage à chaque review
 3. **Toute fonction Convex doit vérifier l'identité** (`ctx.auth.getUserIdentity()`) et filtrer par `userId` (`identity.subject`) : un utilisateur ne doit jamais lire ou modifier les données d'un autre. Ne pas faire confiance à un `userId` fourni par le client.
 4. **Les routes `app/api/` doivent vérifier l'authentification** (le middleware les protège, mais valider aussi les entrées) et ne rien logger de sensible. Données de santé : ne pas logger de contenu de patient, de notes ou de PDF (par ex. retirer le `console.log` du payload dans `app/api/send/route.ts`).
 5. **Ne pas modifier `convex/_generated/`**, ni le schéma (`convex/schema.ts`) sans penser à la migration des données existantes (voir `convex/migrateUserId.ts` comme exemple).
-6. **Puppeteer** : `puppeteer-core` et `@sparticuz/chromium` sont déclarés dans `serverExternalPackages` (`next.config.ts`) ; ne pas les importer côté client et conserver la branche `process.env.VERCEL`.
+6. **Puppeteer** : `puppeteer-core` et `@sparticuz/chromium` sont déclarés dans `serverExternalPackages` (`next.config.ts`) ; ne pas les importer côté client et conserver la branche `process.env.VERCEL`. Hors Vercel (`next dev` ou `next start`), la route importe `puppeteer` (devDependency), qui utilise le Chrome qu'il télécharge à l'installation. Ce Chrome n'est pas disponible dans une fonction Vercel : ne pas supprimer la branche `@sparticuz/chromium`. Un hébergement hors Vercel installé sans devDependencies (`npm ci --omit=dev`) casserait cette route.
 
 ## Conventions
 

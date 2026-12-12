@@ -40,6 +40,9 @@ async function launchBrowser(): Promise<puppeteerType.Browser> {
             executablePath: await chromium.executablePath(),
         };
     } else {
+        // Hors Vercel (next dev, next start) : `puppeteer` (devDependency) utilise le Chrome
+        // qu'il télécharge à l'installation, hors node_modules. Ce Chrome n'est pas inclus
+        // dans une fonction Vercel, d'où la branche @sparticuz/chromium ci-dessus.
         puppeteer = await import("puppeteer") as unknown as typeof puppeteerType;
     }
     return puppeteer.launch(launchOptions);
