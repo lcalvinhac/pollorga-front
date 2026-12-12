@@ -41,7 +41,7 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 - Soumission sans date ou sans heure : toast d'avertissement (« Veuillez choisir une date » / « Veuillez choisir une heure »). Sans patient ou sans durée, rien ne se passe (bouton sans effet).
 - Avant le choix de la durée, aucun contrôle n'est fait (créneau considéré libre dans l'UI ; le serveur, lui, contrôle toujours avec la durée envoyée).
 - Pas de gestion des jours fériés, des horaires d'ouverture ni des séances à cheval sur deux jours.
-- `remove` retire le lien de scission de l'autre moitié (elle redevient une séance simple). ⚠️ Il ne supprime pas les notes liées. `split_seance` refuse une séance déjà scindée. Supprimer un patient supprime ses séances (trigger) mais **pas ses notes**.
+- `remove` retire le lien de scission de l'autre moitié (elle redevient une séance simple). ⚠️ Il ne supprime pas les notes liées. `split_seance` refuse une séance déjà scindée ; l'agenda masque alors l'action « Séance écourtée ? ». Supprimer un patient supprime ses séances (trigger) mais **pas ses notes**.
 
 ## 2. Pas d'e-mail de rendez-vous
 
