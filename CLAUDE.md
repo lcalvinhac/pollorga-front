@@ -55,4 +55,4 @@ tsc --noEmit    # vérification des erreurs de typage à chaque review
 - Composants UI réutilisables dans `components/ui/` ; composants de page dans `app/(dashboard)/**/_components/` ; modales dans `components/modals/`.
 - Utiliser `cn()` de `lib/utils.ts` pour fusionner les classes Tailwind.
 - Textes d'interface en français ; garder le vocabulaire existant (séance, patient, facturation, agenda).
-- Les dates sont manipulées en `string` dans le schéma Convex (`date`, `time`) ; utiliser `date-fns` (déjà présent) et les helpers de `lib/time.ts` plutôt qu'une nouvelle lib.
+- Les dates sont manipulées en `string` dans le schéma Convex (`date`, `time`) ; utiliser `date-fns` (déjà présent) et les helpers de `lib/time.ts` plutôt qu'une nouvelle lib. Le frontend importe ces helpers depuis `@/lib/utils` (qui les réexporte), `convex/` depuis `@/lib/time` ; `lib/time.ts` est inclus dans le bundle Convex et doit rester sans import (pas de `date-fns`).
