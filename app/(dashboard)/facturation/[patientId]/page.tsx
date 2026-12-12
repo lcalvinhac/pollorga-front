@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import SeanceTable from "../components/seance-table";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,6 +68,14 @@ const BillingPage = () => {
         setInvoiceHTML(null);
         pdfCache.current = null;
     }, []);
+
+    // Le tarif « nouveau patient » est réactif (création/suppression d'une séance antérieure) :
+    // un aperçu calculé avec l'ancienne liste n'est plus valable. Clé par contenu, pas par référence.
+    const newPatientKey = newPatientSeanceIds?.join(",");
+    useEffect(() => {
+        setInvoiceHTML(null);
+        pdfCache.current = null;
+    }, [newPatientKey]);
 
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
