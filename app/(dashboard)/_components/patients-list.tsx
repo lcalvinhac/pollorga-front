@@ -18,7 +18,6 @@ import PatientStatus from "./patient-status"
 import SeanceStatus from "./seance-status"
 import { PatientActions } from "@/components/patient-actions"
 import LastSeance from "./last-seance"
-import { useMemo } from "react"
 
 const PatientsList = () => {
     const searchParams = useSearchParams();
@@ -26,23 +25,10 @@ const PatientsList = () => {
     const router = useRouter();
     const patients = useQuery(api.patients.get, { search: search || "" })
 
-    const filteredPatients = useMemo(() => {
-        if (!patients) return [];
-        if (!search) return patients;
-        return patients.filter(patient =>
-            patient.firstName.toLowerCase().includes(search.toLowerCase()) ||
-            patient.lastName.toLowerCase().includes(search.toLowerCase())
-        );
-    }, [patients, search])
-
     if (patients == undefined) return
 
-    if (!filteredPatients.length && search) {
-        return <NoPatientsFound />
-    }
-
     if (!patients.length) {
-        return <EmptyPatients />
+        return search ? <NoPatientsFound /> : <EmptyPatients />
     }
 
     return (
@@ -58,7 +44,7 @@ const PatientsList = () => {
                 </TableRow>
             </TableHeader>
             <TableBody className="overflow-y-auto">
-                {filteredPatients.map((patient) => {
+                {patients.map((patient) => {
                     return (
                         <TableRow key={patient._id}>
                             <TableCell className="font-medium">

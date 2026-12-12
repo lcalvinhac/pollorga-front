@@ -9,13 +9,21 @@ export const get = query({
     if (!identity) throw new Error("Unauthorized!");
     const patients = await ctx.db.query("patients").filter((q) => q.eq(q.field("userId"), identity.subject)).collect();
 
-    if (args.search === "") {
+    const search = args.search.trim().toLowerCase();
+    if (search === "") {
       return patients;
     }
 
-    return patients.filter((patient) =>
-      patient.firstName.toLowerCase().includes(args.search.toLowerCase())
-    );
+    return patients.filter((patient) => {
+      const firstName = patient.firstName.toLowerCase();
+      const lastName = patient.lastName.toLowerCase();
+      return (
+        firstName.includes(search) ||
+        lastName.includes(search) ||
+        `${firstName} ${lastName}`.includes(search) ||
+        `${lastName} ${firstName}`.includes(search)
+      );
+    });
   },
 });
 
