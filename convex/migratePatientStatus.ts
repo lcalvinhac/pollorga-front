@@ -1,5 +1,6 @@
-import { internalMutation } from "./_generated/server";
-import { isPatientStatus } from "./lib/patientStatus";
+import { v } from "convex/values";
+import { internalMutation, internalQuery } from "./_generated/server";
+import { isPatientStatus, type PatientStatus } from "./lib/patientStatus";
 
 // Step 5.2 (docs/upgrade-plan.md): migration of patients.status to "pending" | "active" | "completed".
 // Internal: run from the CLI only, e.g. `npx convex run migratePatientStatus:auditPatientStatuses`.
@@ -8,8 +9,8 @@ import { isPatientStatus } from "./lib/patientStatus";
 const label = (status: string | undefined) =>
   status === undefined ? "<missing>" : JSON.stringify(status);
 
-/** Distinct stored values of patients.status with their counts. Performs no writes. */
-export const auditPatientStatuses = internalMutation({
+/** Distinct stored values of patients.status with their counts. Read-only. */
+export const auditPatientStatuses = internalQuery({
   args: {},
   handler: async (ctx) => {
     const counts = new Map<string, number>();
@@ -24,25 +25,40 @@ export const auditPatientStatuses = internalMutation({
 });
 
 /**
- * Rewrites every invalid status: "active" if the patient has a séance, else "pending"
- * (same rule as the séance trigger in convex/seance.ts). Idempotent.
+ * Rewrites every invalid status. A case or whitespace variant of a valid status
+ * (" Completed") becomes that status; any other value becomes "active" if the patient
+ * has a séance, else "pending" (same rule as the séance trigger in convex/seance.ts).
+ * Dry run by default: pass `{"dryRun": false}` to write. Idempotent.
  */
 export const backfillPatientStatus = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const patched = new Map<string, number>();
+  args: { dryRun: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
+    const dryRun = args.dryRun ?? true;
+    const changes = new Map<string, number>();
     // collect() first so patches do not interleave with the query iteration.
     const patients = await ctx.db.query("patients").collect();
     for (const patient of patients) {
-      if (isPatientStatus(patient.status)) continue;
-      const hasSeance = await ctx.db
-        .query("seances")
-        .withIndex("by_patient_by_date", (q) => q.eq("patientId", patient._id))
-        .first();
-      await ctx.db.patch(patient._id, { status: hasSeance ? "active" : "pending" });
-      const key = label(patient.status as string | undefined);
-      patched.set(key, (patched.get(key) ?? 0) + 1);
+      const stored = patient.status as string | undefined;
+      if (isPatientStatus(stored)) continue;
+      const normalized = stored?.trim().toLowerCase();
+      let next: PatientStatus;
+      if (isPatientStatus(normalized)) {
+        next = normalized;
+      } else {
+        const hasSeance = await ctx.db
+          .query("seances")
+          .withIndex("by_patient_by_date", (q) => q.eq("patientId", patient._id))
+          .first();
+        next = hasSeance ? "active" : "pending";
+      }
+      if (!dryRun) await ctx.db.patch(patient._id, { status: next });
+      const key = `${label(stored)} -> ${next}`;
+      changes.set(key, (changes.get(key) ?? 0) + 1);
     }
-    return { patched: [...patched].map(([from, count]) => ({ from, count })) };
+    return {
+      dryRun,
+      total: patients.length,
+      changes: [...changes].map(([change, count]) => ({ change, count })),
+    };
   },
 });
