@@ -3,6 +3,9 @@ import { query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUserId } from "./lib/auth";
 import { isValidDate } from "@/lib/time";
+import { doc } from "convex-helpers/validators";
+import schema from "./schema";
+import { getSeanceNoteSummary, seanceNoteSummaryValidator } from "./lib/seanceNote";
 
 /**
  * Séances de l'agenda entre `from` et `to` (YYYY-MM-DD, inclus), avec le nom du patient
@@ -11,6 +14,13 @@ import { isValidDate } from "@/lib/time";
  */
 export const week = query({
   args: { from: v.string(), to: v.string() },
+  returns: v.array(
+    v.object({
+      ...doc(schema, "seances").fields,
+      patient: v.union(v.object({ firstName: v.string(), lastName: v.string() }), v.null()),
+      note: seanceNoteSummaryValidator,
+    }),
+  ),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     if (!isValidDate(args.from) || !isValidDate(args.to) || args.from > args.to) {
@@ -37,18 +47,11 @@ export const week = query({
     }
 
     return await Promise.all(
-      seances.map(async (seance) => {
-        const note = await ctx.db
-          .query("notes")
-          .withIndex("by_seance", (q) => q.eq("seanceId", seance._id))
-          .filter((q) => q.eq(q.field("userId"), userId))
-          .first();
-        return {
-          ...seance,
-          patient: patients.get(seance.patientId) ?? null,
-          note: note ? { _id: note._id, text: note.text } : null,
-        };
-      }),
+      seances.map(async (seance) => ({
+        ...seance,
+        patient: patients.get(seance.patientId) ?? null,
+        note: await getSeanceNoteSummary(ctx.db, userId, seance._id),
+      })),
     );
   },
 });

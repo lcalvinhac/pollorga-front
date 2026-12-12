@@ -10,6 +10,10 @@ import { assertValidDuration, durationValidator } from "./lib/duration";
 import { splitTwinId } from "./lib/split";
 import { mutationWithTriggers } from "./lib/triggers";
 import { compareSeanceDateTime } from "@/lib/seance";
+import { doc } from "convex-helpers/validators";
+import schema from "./schema";
+
+const seanceDoc = doc(schema, "seances");
 
 /** Séance du même praticien qui chevauche [time, time + minutes[ le jour `date`, hors `excludeId`. */
 async function findOverlap(
@@ -103,20 +107,14 @@ export const create = mutationWithTriggers({
         duration: durationValidator,
         type: seanceTypeValidator
     },
+    returns: v.id("seances"),
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) {
-            throw new Error("Unauthorized!")
-        }
-
-        const patient = await ctx.db.get(args.patientId);
-        if (!patient || patient.userId !== identity.subject) {
-            throw new ConvexError("Patient introuvable");
-        }
+        const userId = await requireUserId(ctx);
+        const patient = await getOwned(ctx, "patients", args.patientId, userId);
         assertValidSlot(args.date, args.time);
         const duration = assertValidDuration(args.duration);
 
-        const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, duration);
+        const overlap = await findOverlap(ctx.db, userId, args.date, args.time, duration);
         if (overlap) {
             throw new ConvexError(`Créneau déjà occupé le ${args.date} (${slotLabel(overlap)})`);
         }
@@ -129,13 +127,14 @@ export const create = mutationWithTriggers({
             type: args.type,
             isBilled: false,
             isPayed: patient.directPayment,
-            userId: identity.subject
+            userId
         });
     }
 });
 
 export const remove = mutationWithTriggers({
     args: {id: v.id("seances")},
+    returns: v.null(),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         const seance = await getOwned(ctx, "seances", args.id, userId);
@@ -158,6 +157,7 @@ export const update_billing_status = mutation({
         year: v.number(),
         isPayed: v.boolean(),
     },
+    returns: v.object({ updatedCount: v.number() }),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         await getOwned(ctx, "patients", args.patientId, userId);
@@ -182,11 +182,7 @@ export const update_billing_status = mutation({
         )
         await Promise.all(updatePromises);
 
-        return {
-            success: true,
-            updatedCount: seances.length,
-            message: `${seances.length} séances on été mise à jour pour le patient ${args.patientId}`
-        }
+        return { updatedCount: seances.length };
     }
 })
 
@@ -195,24 +191,21 @@ export const mark_billed = mutation({
     args: {
         ids: v.array(v.id("seances")),
     },
+    returns: v.object({ updatedCount: v.number() }),
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
+        const userId = await requireUserId(ctx);
 
         // Une séance scindée est facturée en une seule ligne (la séance parente) :
         // on marque aussi l'autre moitié, sinon elle reste « non facturée ».
         const toMark = new Set<Id<"seances">>();
         for (const id of args.ids) {
-            const seance = await ctx.db.get(id);
-            if (!seance || seance.userId !== identity.subject) {
-                throw new ConvexError("Séance introuvable");
-            }
+            const seance = await getOwned(ctx, "seances", id, userId);
             toMark.add(id);
             const twinId = splitTwinId(seance.split);
             if (twinId) {
                 const twin = await ctx.db.get(twinId);
                 // Défensif : `remove` défait le lien, mais une moitié absente ne doit pas bloquer la facturation.
-                if (twin && twin.userId === identity.subject) {
+                if (twin && twin.userId === userId) {
                     toMark.add(twinId);
                 }
             }
@@ -230,19 +223,13 @@ export const update_date = mutation({
         date: v.string(),
         time: v.string(),
     },
+    returns: v.null(),
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) {
-            throw new Error("Unauthorized!")
-        }
-
-        const seance = await ctx.db.get(args.id);
-        if (!seance || seance.userId !== identity.subject) {
-            throw new ConvexError("Séance introuvable");
-        }
+        const userId = await requireUserId(ctx);
+        const seance = await getOwned(ctx, "seances", args.id, userId);
         assertValidSlot(args.date, args.time);
 
-        const overlap = await findOverlap(ctx.db, identity.subject, args.date, args.time, seance.duration, args.id);
+        const overlap = await findOverlap(ctx.db, userId, args.date, args.time, seance.duration, args.id);
         if (overlap) {
             throw new ConvexError(`Créneau déjà occupé le ${args.date} (${slotLabel(overlap)})`);
         }
@@ -260,9 +247,9 @@ export const monthly_seance_by_patient_id = query({
         month: v.optional(v.number()),
         year: v.optional(v.number()),
     },
+    returns: v.array(seanceDoc),
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
+        const userId = await requireUserId(ctx);
         const targetDate = new Date();
         const year = args.year ?? targetDate.getFullYear();
         const month = args.month ?? targetDate.getMonth() + 1;
@@ -270,7 +257,7 @@ export const monthly_seance_by_patient_id = query({
         const seances = await ctx.db
             .query("seances")
             .withIndex("by_user_patient_date", (q) =>
-                q.eq("userId", identity.subject)
+                q.eq("userId", userId)
                     .eq("patientId", args.id)
                     .gte("date", startOfMonth)
                     .lte("date", endOfMonth)
@@ -284,7 +271,7 @@ export const monthly_seance_by_patient_id = query({
             const split = seance.split;
             if (split?.role !== "original" || inMonth.has(split.partId)) return null;
             const part = await ctx.db.get(split.partId);
-            return part && part.userId === identity.subject ? part : null;
+            return part && part.userId === userId ? part : null;
         }));
         return [...seances, ...outOfMonthParts.filter((part) => part !== null)];
     }
@@ -297,17 +284,10 @@ export const split_seance = mutation({
         newDate: v.string(),
         newTime: v.string(),
     },
+    returns: v.object({ original: v.id("seances"), new: v.id("seances") }),
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-
-        if (!identity) {
-            throw new Error("Unauthorized!")
-        }
-
-        const originalSeance = await ctx.db.get(args.id);
-        if (!originalSeance || originalSeance.userId !== identity.subject) {
-            throw new ConvexError("Séance introuvable");
-        }
+        const userId = await requireUserId(ctx);
+        const originalSeance = await getOwned(ctx, "seances", args.id, userId);
         assertValidSlot(args.newDate, args.newTime);
         const splitMinutes = assertValidDuration(args.newDuration);
         const originalMinutes = originalSeance.duration;
@@ -320,7 +300,7 @@ export const split_seance = mutation({
         }
 
         const overlap = await findSplitOverlap(
-            ctx.db, identity.subject, originalSeance, args.newDate, args.newTime, splitMinutes,
+            ctx.db, userId, originalSeance, args.newDate, args.newTime, splitMinutes,
         );
         if (overlap) {
             throw new ConvexError(`Créneau déjà occupé le ${args.newDate} (${slotLabel(overlap)})`);
@@ -336,7 +316,7 @@ export const split_seance = mutation({
             isBilled: false,
             isPayed: false,
             split: { role: "part", originalId: args.id },
-            userId: identity.subject
+            userId
         });
 
         // Update original seance's duration and split status
@@ -359,22 +339,30 @@ export const check_time_slot = mutation({
         /** Séance scindée : le créneau vérifié est celui de la partie reportée. */
         splitFromId: v.optional(v.id("seances")),
     },
+    returns: v.union(
+        v.object({ result: v.literal(false) }),
+        v.object({
+            result: v.literal(true),
+            startTime: v.string(),
+            endTime: v.string(),
+            patientName: v.string(),
+        }),
+    ),
     handler: async (ctx, args) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Unauthorized!");
+        const userId = await requireUserId(ctx);
         assertValidSlot(args.date, args.time);
         const duration = assertValidDuration(args.duration);
 
         const overlap = args.splitFromId
             ? await findSplitOverlap(
                 ctx.db,
-                identity.subject,
-                await getOwned(ctx, "seances", args.splitFromId, identity.subject),
+                userId,
+                await getOwned(ctx, "seances", args.splitFromId, userId),
                 args.date,
                 args.time,
                 duration,
             )
-            : await findOverlap(ctx.db, identity.subject, args.date, args.time, duration, args.excludeId);
+            : await findOverlap(ctx.db, userId, args.date, args.time, duration, args.excludeId);
         if (!overlap) {
             return { result: false as const };
         }
@@ -385,7 +373,7 @@ export const check_time_slot = mutation({
             result: true as const,
             startTime: minutesToTime(start),
             endTime: minutesToTime(start + overlap.duration),
-            patientName: `${patient?.firstName} ${patient?.lastName}`,
+            patientName: patient ? `${patient.firstName} ${patient.lastName}` : "patient inconnu",
         };
     }
 });
@@ -393,6 +381,7 @@ export const check_time_slot = mutation({
 /** Ids des séances du patient facturées au tarif « nouveau patient » (voir lib/pricing.ts). */
 export const get_new_patient_seance_ids = query({
   args: { patientId: v.id("patients") },
+  returns: v.array(v.id("seances")),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     await getOwned(ctx, "patients", args.patientId, userId);
@@ -419,9 +408,20 @@ export const get_monthly_billing = query({
     month: v.optional(v.number()),
     year: v.optional(v.number())
   },
+  returns: v.array(
+    v.object({
+      patientId: v.id("patients"),
+      patientName: v.string(),
+      directPayment: v.boolean(),
+      seances: v.array(seanceDoc),
+      total: v.number(),
+      sessionCount: v.number(),
+      billableCount: v.number(),
+      paidCount: v.number(),
+    }),
+  ),
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized!");
+    const userId = await requireUserId(ctx);
     const today = new Date();
     const year = args.year ?? today.getFullYear();
     const month = args.month ?? today.getMonth() + 1;
@@ -433,7 +433,7 @@ export const get_monthly_billing = query({
       await ctx.db
         .query("seances")
         .withIndex("by_user_date", (q) =>
-          q.eq("userId", identity.subject)
+          q.eq("userId", userId)
             .gte("date", startOfMonth)
             .lte("date", endOfMonth)
         )
@@ -456,9 +456,9 @@ export const get_monthly_billing = query({
         const patient = await ctx.db.get(patientId);
         if (!patient) return null;
 
-        const newIds = await getNewPatientSeanceIds(ctx.db, identity.subject, patientId);
+        const newIds = await getNewPatientSeanceIds(ctx.db, userId, patientId);
         const prices = await Promise.all(sessions.map(async (seance) => {
-          const duration = await billedDuration(ctx.db, identity.subject, seance);
+          const duration = await billedDuration(ctx.db, userId, seance);
           return getSeancePrice(seance.type, duration, newIds.has(seance._id)) ?? 0;
         }));
         const total = prices.reduce((sum, price) => sum + price, 0);
