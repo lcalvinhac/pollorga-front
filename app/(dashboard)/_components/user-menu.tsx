@@ -39,7 +39,6 @@ const UserMenu = () => {
             {menuData.map((item) => (
                 <NavLink key={item.href} {...item} />
             ))}
-            {/* Lien "Paramètres" masqué tant que la page /settings n'existe pas. */}
         </nav>
     )
 }

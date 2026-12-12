@@ -63,8 +63,11 @@ export function durationToMinutes(duration: string): number {
     return parseInt(duration) || 0;
 };
 
-export function calculateAge(dateOfBirth: string): number {
+// Retourne null si la date est vide ou invalide (patients enregistrés sans date de naissance).
+export function calculateAge(dateOfBirth: string): number | null {
+    if (!dateOfBirth) return null;
     const dob = new Date(dateOfBirth);
+    if (Number.isNaN(dob.getTime())) return null;
     const today = new Date();
     let age = today.getFullYear() - dob.getFullYear();
     const monthDifference = today.getMonth() - dob.getMonth();

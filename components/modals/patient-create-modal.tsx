@@ -6,6 +6,7 @@ import { Dialog, DialogFooter, DialogClose, DialogContent, DialogTitle } from ".
 import { Button } from "../ui/button";
 import PatientForm from "../patient-form";
 import { toast } from "sonner";
+import { ConvexError } from "convex/values";
 
 
 
@@ -29,7 +30,12 @@ const PatientCreateModal = () => {
             onClose()
 
         } catch (error) {
-            console.error(error)
+            // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
+            toast.error(
+                error instanceof ConvexError
+                    ? String(error.data)
+                    : "Le patient n'a pas pu être ajouté..."
+            )
         }
     }
 

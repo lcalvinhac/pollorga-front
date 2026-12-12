@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { getDaysInMonth } from "date-fns";
 import {
     Select,
     SelectContent,
@@ -10,6 +11,10 @@ interface DateSelectProps {
     onChange: (date: Date | null) => void;
     disabled?: boolean;
     value?: string;
+    /** First year offered (default 1970). */
+    minYear?: number;
+    /** Last year offered (default: current year + 2, so séances can be booked ahead). */
+    maxYear?: number;
 }
 
 interface DateParts {
@@ -26,11 +31,11 @@ const MONTHS: string[] = (() => {
     return Array.from({ length: 12 }, (_, monthIndex) => formatter.format(new Date(year, monthIndex)));
 })();
 
-const CURRENT_YEAR = new Date().getFullYear();
-const YEARS: string[] = Array.from(
-    { length: CURRENT_YEAR - 1970 + 1 },
-    (_, i) => (1970 + i).toString()
-).reverse();
+const DEFAULT_MIN_YEAR = 1970;
+const DEFAULT_YEARS_AHEAD = 2;
+
+const yearRange = (minYear: number, maxYear: number): string[] =>
+    Array.from({ length: Math.max(maxYear - minYear + 1, 0) }, (_, i) => (maxYear - i).toString());
 
 const partsFromValue = (value: string | undefined): DateParts | null => {
     if (!value) return null;
@@ -41,12 +46,19 @@ const partsFromValue = (value: string | undefined): DateParts | null => {
 
 const placeholderClass = "text-muted-foreground";
 
-// The displayed date comes from `value`. When `value` is empty, nothing is shown
-// and the parts the user picks are kept as a draft until day, month and year are
-// all set: only then is `onChange` called. This avoids showing a date that was
-// never stored.
-const DateSelect = ({ onChange, disabled, value }: DateSelectProps) => {
+// The displayed date comes from `value`. When `value` is empty or cannot be
+// parsed, the parts the user picks are shown from a draft instead, and kept there
+// until day, month and year are all set: only then is `onChange` called. This
+// avoids showing a date that was never stored.
+const DateSelect = ({ onChange, disabled, value, minYear, maxYear }: DateSelectProps) => {
     const [draft, setDraft] = useState<DateParts>({});
+
+    // Computed on render (not at module load) so a tab left open over New Year
+    // still offers the new year.
+    const currentYear = new Date().getFullYear();
+    const firstYear = minYear ?? DEFAULT_MIN_YEAR;
+    const lastYear = maxYear ?? currentYear + DEFAULT_YEARS_AHEAD;
+    const years = useMemo(() => yearRange(firstYear, lastYear), [firstYear, lastYear]);
 
     const parts = partsFromValue(value) ?? draft;
 
@@ -60,8 +72,11 @@ const DateSelect = ({ onChange, disabled, value }: DateSelectProps) => {
             setDraft(next);
             return;
         }
+        // Clamp the day to the month's length so that e.g. 31 + février does not
+        // roll over into mars.
+        const day = Math.min(next.day, getDaysInMonth(new Date(next.year, next.month)));
         setDraft({});
-        onChange(new Date(next.year, next.month, next.day));
+        onChange(new Date(next.year, next.month, day));
     };
 
     const selectedDay = parts.day?.toString() ?? "";
@@ -97,7 +112,7 @@ const DateSelect = ({ onChange, disabled, value }: DateSelectProps) => {
                     {selectedYear || <span className={placeholderClass}>Année</span>}
                 </SelectTrigger>
                 <SelectContent>
-                    {YEARS.map((year) => (
+                    {years.map((year) => (
                         <SelectItem key={year} value={year}>{year}</SelectItem>
                     ))}
                 </SelectContent>
