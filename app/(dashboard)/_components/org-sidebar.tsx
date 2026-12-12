@@ -34,6 +34,7 @@ const OrgSidebar = () => {
           <Calendar
             mode="single"
             selected={date}
+            fixedWeeks
             onSelect={onSelect}
           />
         </div>
