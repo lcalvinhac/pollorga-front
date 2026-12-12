@@ -1,4 +1,4 @@
-﻿import { EmailTemplate } from "../../../components/email-template";
+﻿import { EmailTemplate } from "./email-template";
 import { Resend } from "resend";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -6,6 +6,7 @@ import { auth } from "@clerk/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { BILLING_SENDER } from "@/lib/practitioner";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -87,7 +88,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const { data, error } = await resend.emails.send({
-      from: "Louis Pollart <facturation@pollorga.org>",
+      from: BILLING_SENDER,
       to: [email],
       subject: `Votre facture - ${body.date}`,
       react: EmailTemplate({ date: body.date, message: body.message }),
