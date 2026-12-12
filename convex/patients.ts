@@ -2,28 +2,43 @@ import { v } from "convex/values";
 import { query } from "./_generated/server"
 import { getOwned, requireUserId } from "./lib/auth";
 
+/** Normalise un texte pour la recherche : sans accents, espaces réduits, en minuscules. */
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+
 export const get = query({
   args: { search: v.string() },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized!");
-    const patients = await ctx.db.query("patients").filter((q) => q.eq(q.field("userId"), identity.subject)).collect();
+    const userId = await requireUserId(ctx);
+    const patients = await ctx.db.query("patients").filter((q) => q.eq(q.field("userId"), userId)).collect();
 
-    if (args.search === "") {
+    const search = normalize(args.search);
+    if (search === "") {
       return patients;
     }
 
-    return patients.filter((patient) =>
-      patient.firstName.toLowerCase().includes(args.search.toLowerCase())
-    );
+    return patients.filter((patient) => {
+      const firstName = normalize(patient.firstName);
+      const lastName = normalize(patient.lastName);
+      return (
+        firstName.includes(search) ||
+        lastName.includes(search) ||
+        `${firstName} ${lastName}`.includes(search) ||
+        `${lastName} ${firstName}`.includes(search)
+      );
+    });
   },
 });
 
 export const get_all = query({
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized!");
-    const patients = await ctx.db.query("patients").filter((q) => q.eq(q.field("userId"), identity.subject)).collect();
+    const userId = await requireUserId(ctx);
+    const patients = await ctx.db.query("patients").filter((q) => q.eq(q.field("userId"), userId)).collect();
     return patients;
   },
 });
