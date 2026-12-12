@@ -16,6 +16,7 @@ import SeanceModal from "./modals/seance-create-modal";
 import { useSeanceModal } from "@/store/use-seance-modal";
 import { Button } from "./ui/button";
 import type { Id } from "@/convex/_generated/dataModel";
+import type { PatientStatus } from "@/convex/lib/patientStatus";
 
 interface PatientActionsProps {
   children: React.ReactNode;
@@ -34,7 +35,7 @@ export const PatientActions = ({
   const removePatient = useApiMutation(api.patient.remove)
   const updatePatientStatus = useApiMutation(api.patient.updateStatus)
 
-  const onUpdateStatus = (status: string) => {
+  const onUpdateStatus = (status: PatientStatus) => {
     updatePatientStatus.mutate({ id, status })
       .then(() => toast.success("Statut du patient mis à jour !"))
       .catch(() => toast.error("Impossible de  mettre à jour le statut du patient..."))
