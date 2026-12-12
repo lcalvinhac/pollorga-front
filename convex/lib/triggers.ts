@@ -23,10 +23,18 @@ triggers.register("patients", async (ctx, change) => {
 });
 
 // Statut du patient : "active" dès qu'il a une séance, "pending" quand il n'en a plus.
+// Suppression d'une séance : supprime aussi ses notes (pas de note orpheline).
 triggers.register("seances", async (ctx, change) => {
     if (change.operation === "insert") {
         await ctx.db.patch(change.newDoc.patientId, { status: "active" });
     } else if (change.operation === "delete") {
+        const notes = ctx.db
+            .query("notes")
+            .withIndex("by_seance", (q) => q.eq("seanceId", change.id));
+        for await (const note of notes) {
+            await ctx.db.delete(note._id);
+        }
+
         const { patientId } = change.oldDoc;
         // Suppression en cascade depuis le patient : il n'existe plus, rien à mettre à jour
         // (sans ce test, `patch` échouerait et annulerait la suppression du patient).
