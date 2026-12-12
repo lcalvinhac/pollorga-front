@@ -1,10 +1,10 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
-import { Temporal } from "@js-temporal/polyfill"
+import { useEffect, useMemo, useState } from "react";
+import { addDays, isSameDay, startOfISOWeek } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { capitalize } from "@/lib/utils";
+import { capitalize, formatDate, parseLocalDate } from "@/lib/utils";
 import Day from "./day";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -13,72 +13,66 @@ import type { FunctionReturnType } from "convex/server";
 
 export type AgendaSeance = FunctionReturnType<typeof api.agenda.week>[number];
 
-export interface weekCalendarProps {
-    date: Temporal.PlainDate;
-    isInMonth: boolean;
+export interface AgendaDay {
+    date: Date;
+    /** Même date au format YYYY-MM-DD (heure locale), comme `seance.date`. */
+    iso: string;
 }
+
+/** Lundi de la semaine de `date`, ou de la semaine courante si `date` est absente ou invalide. */
+const mondayOf = (date?: string | null): Date => {
+    const parsed = date ? parseLocalDate(date) : new Date();
+    const day = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+    return startOfISOWeek(day);
+};
 
 const Agenda = () => {
     const searchParams = useSearchParams();
     const dateParam = searchParams.get('date');
 
-    const [startOfWeek, setStartOfWeek] = useState(() => {
-        if (dateParam) {
-            const selectedDate = Temporal.PlainDate.from(dateParam);
-            return selectedDate.subtract({ days: selectedDate.dayOfWeek - 1 });
-        }
-        return Temporal.Now.plainDateISO().subtract({ days: Temporal.Now.plainDateISO().dayOfWeek - 1 });
-    });
+    const [startOfWeek, setStartOfWeek] = useState(() => mondayOf(dateParam));
 
     useEffect(() => {
         if (dateParam) {
-            const selectedDate = Temporal.PlainDate.from(dateParam);
-            setStartOfWeek(selectedDate.subtract({ days: selectedDate.dayOfWeek - 1 }));
+            setStartOfWeek(mondayOf(dateParam));
         }
     }, [dateParam]);
 
-    const [weekCalendar, setWeekCalendar] = useState<weekCalendarProps[]>([]);
-
-
-    useEffect(() => {
-        const calendar = new Array(7)
-            .fill({})
-            .map((_, index) => {
-                const date = startOfWeek.add({ days: index });
-                return {
-                    isInMonth: date.month === startOfWeek.month,
-                    date,
-                };
-            });
-
-        setWeekCalendar(calendar)
-    }, [startOfWeek])
+    const weekCalendar = useMemo<AgendaDay[]>(
+        () => Array.from({ length: 7 }, (_, index) => {
+            const date = addDays(startOfWeek, index);
+            return { date, iso: formatDate(date) };
+        }),
+        [startOfWeek]
+    );
 
     // Une seule query pour toute la semaine affichée (lundi -> dimanche).
     const weekSeances = useQuery(api.agenda.week, {
-        from: startOfWeek.toString(),
-        to: startOfWeek.add({ days: 6 }).toString(),
+        from: formatDate(startOfWeek),
+        to: formatDate(addDays(startOfWeek, 6)),
     });
 
     const next = () => {
-        setStartOfWeek(prev => prev.add({ days: 7 }));
+        setStartOfWeek(prev => addDays(prev, 7));
     };
 
     const previous = () => {
-        setStartOfWeek(prev => prev.subtract({ days: 7 }));
+        setStartOfWeek(prev => addDays(prev, -7));
     };
 
     const goToToday = () => {
-        setStartOfWeek(Temporal.Now.plainDateISO().subtract({ days: Temporal.Now.plainDateISO().dayOfWeek - 1 }));
+        setStartOfWeek(mondayOf());
     };
 
     const formatWeekHeader = () => {
-        const endOfWeek = startOfWeek.add({ days: 6 });
-        if (startOfWeek.month === endOfWeek.month) {
+        const endOfWeek = addDays(startOfWeek, 6);
+        if (startOfWeek.getMonth() === endOfWeek.getMonth()) {
             return startOfWeek.toLocaleString("fr", { month: "long", year: "numeric"});
         }
         return `${startOfWeek.toLocaleString("fr", { month: "long" })} - ${endOfWeek.toLocaleString("fr", { month: "long", year: "numeric"})}`;
     };
+
+    const today = new Date();
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-6">
@@ -105,7 +99,7 @@ const Agenda = () => {
                 <div className="grid grid-cols-[auto_repeat(7,1fr)] border-b">
                     <div className="w-16"></div>
                     {weekCalendar.map((day, index) => {
-                        const isToday = Temporal.PlainDate.compare(day.date, Temporal.Now.plainDateISO()) === 0;
+                        const isToday = isSameDay(day.date, today);
                         return (
                             <div className="flex items-baseline gap-2 border-l px-3 py-3" key={index}>
                                 <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -114,7 +108,7 @@ const Agenda = () => {
                                 <span className={isToday
                                     ? "inline-flex size-7 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular"
                                     : "text-sm font-semibold tabular"}>
-                                    {day.date.day}
+                                    {day.date.getDate()}
                                 </span>
                             </div>
                         );
@@ -135,7 +129,7 @@ const Agenda = () => {
                             <Day
                                 key={index}
                                 day={day}
-                                seances={weekSeances?.filter((seance) => seance.date === day.date.toString())}
+                                seances={weekSeances?.filter((seance) => seance.date === day.iso)}
                             />
                         ))}
                     </div>

@@ -1,29 +1,23 @@
 import { cn } from "@/lib/utils"
-import type { AgendaSeance, weekCalendarProps } from "./agenda"
+import type { AgendaDay, AgendaSeance } from "./agenda"
 import Seance from "./seance";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SeanceModal from "@/components/modals/seance-create-modal";
 import { Button } from "@/components/ui/button";
 import { CalendarPlus } from "lucide-react";
 import { useSeanceModal } from "@/store/use-seance-modal";
-import type { Temporal } from "@js-temporal/polyfill";
 
 interface DayProps {
-    day: weekCalendarProps;
+    day: AgendaDay;
     seances: AgendaSeance[] | undefined;
 }
 
 
-const TimeSlot = ({ hour, minute, day }: { hour: number, minute: number, day: weekCalendarProps }) => {
+const TimeSlot = ({ hour, minute, day }: { hour: number, minute: number, day: AgendaDay }) => {
     const { onOpen } = useSeanceModal();
 
     const formatTime = (hour: number, minute: number): string => {
         return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-    };
-
-    // Format the date as YYYY-MM-DD
-    const formatDefaultDate = (date: Temporal.PlainDate): string => {
-        return `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
     };
 
     return (
@@ -41,7 +35,7 @@ const TimeSlot = ({ hour, minute, day }: { hour: number, minute: number, day: we
                 <SeanceModal
                     header="Ajouter une séance ?"
                     description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
-                    defaultDate={formatDefaultDate(day.date)}
+                    defaultDate={day.iso}
                     defaultTime={formatTime(hour, minute)}
                 >
                     <Button onClick={() => onOpen()} variant={"ghost"} className="text-sm justify-start font-normal w-full p-3 cursor-pointer">
@@ -54,7 +48,7 @@ const TimeSlot = ({ hour, minute, day }: { hour: number, minute: number, day: we
     )
 }
 
-const Hour = ({ hour, day }: { hour: number, day: weekCalendarProps }) => {
+const Hour = ({ hour, day }: { hour: number, day: AgendaDay }) => {
     return (
         <div>
             {[0, 15, 30, 45].map((minute) => (
