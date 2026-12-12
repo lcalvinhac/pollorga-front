@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import MonthNavigator from "./month-navigator";
 import { cn, parseLocalDate, toYearMonth } from "@/lib/utils";
-import { compareSeanceDateTime } from "@/lib/seance";
+import { compareSeanceDateTime, isBilanType } from "@/lib/seance";
 
 type Seance = Doc<"seances">;
 
@@ -38,7 +38,7 @@ const SeanceRow = ({ seance, isSelected, onSelect }: {
         >
             <span className={cn(
                 "size-2 shrink-0 rounded-full",
-                seance.type === "Bilan" ? "bg-brand" : "bg-gold"
+                isBilanType(seance.type) ? "bg-brand" : "bg-gold"
             )} />
             <span className="font-medium">{seance.type}</span>
             {seance.isBilled && (
