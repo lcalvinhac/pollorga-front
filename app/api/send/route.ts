@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
+import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { BILLING_SENDER } from "@/lib/practitioner";
@@ -79,8 +80,14 @@ export async function POST(req: NextRequest) {
     }
     const patient = await fetchQuery(api.patients.get_by_id, { id: body.patientId }, { token });
     email = patient.email.trim();
-  } catch {
-    return NextResponse.json({ error: "Patient introuvable" }, { status: 404 });
+  } catch (error) {
+    // ConvexError : patient absent ou d'un autre compte (getOwned). Toute autre erreur
+    // (réseau, Convex, validateur) n'est pas un 404 : on ne logge que son type.
+    if (error instanceof ConvexError) {
+      return NextResponse.json({ error: "Patient introuvable" }, { status: 404 });
+    }
+    console.error("Lecture du patient échouée", error instanceof Error ? error.name : "unknown");
+    return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
   if (!EMAIL_PATTERN.test(email)) {
     return NextResponse.json({ error: "Adresse email du patient invalide" }, { status: 422 });

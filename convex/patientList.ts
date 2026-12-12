@@ -5,6 +5,7 @@ import { isValidDate } from "@/lib/time";
 import { filterPatientsBySearch } from "./lib/search";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
+import { getSeanceNoteSummary, seanceNoteSummaryValidator } from "./lib/seanceNote";
 
 /**
  * Liste des patients avec, pour chaque ligne, la dernière séance jusqu'à aujourd'hui inclus (et sa note)
@@ -22,7 +23,7 @@ export const list = query({
         v.object({
           _id: v.id("seances"),
           date: v.string(),
-          note: v.union(v.object({ _id: v.id("notes"), text: v.string() }), v.null()),
+          note: seanceNoteSummaryValidator,
         }),
         v.null(),
       ),
@@ -62,15 +63,10 @@ export const list = query({
         const last = seances.find((seance) => seance.date <= args.today) ?? null;
         let lastSeance = null;
         if (last) {
-          const note = await ctx.db
-            .query("notes")
-            .withIndex("by_seance", (q) => q.eq("seanceId", last._id))
-            .filter((q) => q.eq(q.field("userId"), userId))
-            .first();
           lastSeance = {
             _id: last._id,
             date: last.date,
-            note: note ? { _id: note._id, text: note.text } : null,
+            note: await getSeanceNoteSummary(ctx.db, userId, last._id),
           };
         }
 

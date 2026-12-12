@@ -157,11 +157,7 @@ export const update_billing_status = mutation({
         year: v.number(),
         isPayed: v.boolean(),
     },
-    returns: v.object({
-        success: v.boolean(),
-        updatedCount: v.number(),
-        message: v.string(),
-    }),
+    returns: v.object({ updatedCount: v.number() }),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         await getOwned(ctx, "patients", args.patientId, userId);
@@ -186,11 +182,7 @@ export const update_billing_status = mutation({
         )
         await Promise.all(updatePromises);
 
-        return {
-            success: true,
-            updatedCount: seances.length,
-            message: `${seances.length} séances on été mise à jour pour le patient ${args.patientId}`
-        }
+        return { updatedCount: seances.length };
     }
 })
 
@@ -381,7 +373,7 @@ export const check_time_slot = mutation({
             result: true as const,
             startTime: minutesToTime(start),
             endTime: minutesToTime(start + overlap.duration),
-            patientName: `${patient?.firstName} ${patient?.lastName}`,
+            patientName: patient ? `${patient.firstName} ${patient.lastName}` : "patient inconnu",
         };
     }
 });

@@ -80,7 +80,7 @@ Fichier : `app/(dashboard)/facturation/[patientId]/page.tsx`. Chaîne : sélecti
 
 ## Avant de modifier ce flux
 
-- Toute mutation/query Convex doit vérifier `ctx.auth.getUserIdentity()` et filtrer par `userId` (règle du CLAUDE.md). `update_billing_status` ne le fait toujours pas : ne pas copier ce schéma.
+- Toute mutation/query Convex doit vérifier l'identité et filtrer par `userId` (règle du CLAUDE.md) : utiliser `requireUserId` et `getOwned` de `convex/lib/auth.ts`, comme toutes les fonctions de `convex/` (aucun appel direct à `ctx.auth.getUserIdentity()` ailleurs). `getOwned` lève « Patient introuvable », « Séance introuvable » ou « Note introuvable » selon la table, et l'interface affiche ce message tel quel.
 - Les mutations lèvent des `ConvexError` : l'UI doit toujours `catch` et afficher `error.data`.
 - Ne jamais logger de contenu de patient, de PDF ou d'e-mail.
 - Pas de tests automatisés : après modification, `npm run lint` + `npm run build`, puis vérification manuelle dans le navigateur (création simple, récurrence avec conflit, envoi de facture avec et sans e-mail patient).

@@ -1,6 +1,6 @@
 ﻿import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getOwned, requireUserId } from "./lib/auth";
+import { getOwned, NOT_FOUND, requireUserId } from "./lib/auth";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
 
@@ -16,7 +16,7 @@ export const add = mutation({
     await getOwned(ctx, "patients", args.patientId, userId);
     const seance = await getOwned(ctx, "seances", args.seanceId, userId);
     if (seance.patientId !== args.patientId) {
-      throw new ConvexError("Introuvable");
+      throw new ConvexError(NOT_FOUND.seances);
     }
     const noteId = await ctx.db.insert("notes", {
       text: args.text,

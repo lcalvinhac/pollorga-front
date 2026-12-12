@@ -22,10 +22,17 @@ export async function requireUserId(ctx: { auth: Auth }): Promise<string> {
     return identity.subject;
 }
 
+/** Message de `getOwned`, par table : l'interface l'affiche tel quel (voir lib/convex-error.ts). */
+export const NOT_FOUND: Record<OwnedTable, string> = {
+    patients: "Patient introuvable",
+    seances: "Séance introuvable",
+    notes: "Note introuvable",
+};
+
 /**
  * Charge un document de `table` et vérifie qu'il appartient à `userId`.
  * Un id d'une autre table, un document absent et un document d'un autre utilisateur
- * donnent la même erreur, pour ne pas révéler l'existence d'un id.
+ * donnent la même erreur (celle de `table`), pour ne pas révéler l'existence d'un id.
  */
 export async function getOwned<T extends OwnedTable>(
     ctx: { db: DatabaseReader },
@@ -36,7 +43,7 @@ export async function getOwned<T extends OwnedTable>(
     const normalizedId = ctx.db.normalizeId(table, id);
     const doc = normalizedId ? await ctx.db.get(normalizedId) : null;
     if (!doc || doc.userId !== userId) {
-        throw new ConvexError("Introuvable");
+        throw new ConvexError(NOT_FOUND[table]);
     }
     return doc;
 }
