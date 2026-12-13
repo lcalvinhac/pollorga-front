@@ -5,6 +5,10 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
   DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu"
 import { CalendarPlus, Dot, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -61,7 +65,7 @@ export const PatientActions = ({
         className="w-60"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Seance Create Button */}
+        {/* Ajouter une séance */}
         <SeanceModal
           patientId={id}
           header="Ajouter une séance ?"
@@ -73,61 +77,57 @@ export const PatientActions = ({
           </DropdownMenuItem>
         </SeanceModal>
 
-        {/* Status Dropdown Menu */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-              <DropdownMenuItem>
-                <Dot className="h-4 w-4 mr-2" />
-                Statut du suivi
+        {/* Sous-menu Statut : un Sub (et non un DropdownMenu imbriqué) pour que Flèche bas passe à l'élément suivant au lieu de l'ouvrir ; il s'ouvre avec Flèche droite, Entrée ou Espace. */}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="p-3 cursor-pointer">
+            <Dot className="h-4 w-4 mr-2" />
+            Statut du suivi
+          </DropdownMenuSubTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuSubContent>
+              {/* Actif */}
+              <DropdownMenuItem
+                onClick={() => onUpdateStatus("active")}
+                className="p-3 cursor-pointer hover:bg-none"
+              >
+                <div className="flex justify-center flex-1">
+                  <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-brand bg-brand-soft w-full" >
+                    <div className="h-[0.375rem] rounded-full aspect-square bg-brand" />
+                    Actif
+                  </div>
+                </div>
               </DropdownMenuItem>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="left"
-            sideOffset={sideOffset}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Actif */}
-            <DropdownMenuItem
-              onClick={() => onUpdateStatus("active")}
-              className="p-3 cursor-pointer hover:bg-none"
-            >
-              <div className="flex justify-center flex-1">
-                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-brand bg-brand-soft w-full" >
-                  <div className="h-[0.375rem] rounded-full aspect-square bg-brand" />
-                  Actif
-                </div>
-              </div>
-            </DropdownMenuItem>
 
-            {/* Terminé */}
-            <DropdownMenuItem
-              onClick={() => onUpdateStatus("completed")}
-              className="p-3 cursor-pointer hover:bg-accent"
-            >
-              <div className="flex justify-center flex-1">
-                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-success bg-success-soft w-full" >
-                  <div className="h-[0.375rem] rounded-full aspect-square bg-success" />
-                  Terminé
+              {/* Terminé */}
+              <DropdownMenuItem
+                onClick={() => onUpdateStatus("completed")}
+                className="p-3 cursor-pointer hover:bg-accent"
+              >
+                <div className="flex justify-center flex-1">
+                  <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-success bg-success-soft w-full" >
+                    <div className="h-[0.375rem] rounded-full aspect-square bg-success" />
+                    Terminé
+                  </div>
                 </div>
-              </div>
-            </DropdownMenuItem>
+              </DropdownMenuItem>
 
-            {/* En cours */}
-            <DropdownMenuItem
-              onClick={() => onUpdateStatus("pending")}
-              className="p-3 cursor-pointer"
-            >
-              <div className="flex justify-center flex-1">
-                <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[hsl(38_70%_32%)] bg-gold-soft w-full" >
-                  <div className="h-[0.375rem] rounded-full aspect-square bg-gold" />
-                  En attente
+              {/* En attente */}
+              <DropdownMenuItem
+                onClick={() => onUpdateStatus("pending")}
+                className="p-3 cursor-pointer"
+              >
+                <div className="flex justify-center flex-1">
+                  <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[hsl(38_70%_32%)] bg-gold-soft w-full" >
+                    <div className="h-[0.375rem] rounded-full aspect-square bg-gold" />
+                    En attente
+                  </div>
                 </div>
-              </div>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuPortal>
+        </DropdownMenuSub>
 
-        {/* Delete Button */}
+        {/* Supprimer le patient */}
         <ConfirmModal
           header={`Supprimer ${firstName} ${lastName} ?`}
           description="Cette action supprimera définitivement le patient, ses séances, ses notes et son historique de facturation. Pour garder son dossier, passez plutôt son statut à « Terminé »."
