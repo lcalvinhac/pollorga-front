@@ -47,6 +47,7 @@ const PatientPage = () => {
                 ...patientInfo,
             });
             toast.success("Les informations du patient ont été mise à jour !")
+            setDisabled(true);
         } catch (error) {
             // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
             toast.error(
