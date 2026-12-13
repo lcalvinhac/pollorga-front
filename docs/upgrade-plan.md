@@ -2,6 +2,8 @@
 
 Audit date: 2026-12-07. Branch audited: `BR_FEAT_TASTE_SKILL`, working tree with uncommitted changes. No code was modified during the audit.
 
+UX audit date: 2026-12-13. It was a live walkthrough of `main` after phase 9, written up in `.audit/reports/2026-12-13-ux-audit.md`. Its findings are in 2.8, and phases 10 to 13 fix them.
+
 ## 1. How the audit was run
 
 | Check | Result |
@@ -124,6 +126,42 @@ The re-audit found 45 findings fixed, 5 partly fixed (T9, T10, P1, P4, D4) and 1
 | A2 | The "08:00" label of the first grid row is partly hidden (#58). Hour labels are `absolute -top-2`, so the first one sticks out 8px above the scroll content and the scroll container cuts it off. | `app/(dashboard)/_components/agenda.tsx:119-126` | M | S |
 | A3 | The sidebar calendar is 282px, 322px or 362px tall depending on the month (#59). react-day-picker shows 4 to 6 week rows, and one row is 40px (`h-8` plus `mt-2`). The calendar is pinned with `mt-auto`, so it also moves. | `app/(dashboard)/_components/org-sidebar.tsx:34`, `components/ui/calendar.tsx` | M | S |
 
+### 2.8 UX findings (audit of 2026-12-13)
+
+The audit walked the app as a solo practitioner, on a 1280-1440 px laptop and a 375 px phone, and its verdict was Fail. The audit reuses IDs that already mean something else in this plan (S1, P1, D1...). Its findings are therefore numbered U1 to U29 here, and the "Audit" column gives the report's ID. Impact uses this plan's H/M/L scale, and the audit's own severity stays in the report. H3 is left out: those console warnings come from `next dev` only and are absent from the production build.
+
+| # | Audit | Finding | Where | Impact | Effort |
+|---|---|---|---|---|---|
+| U1 | H4 | "Annuler" on the patient page keeps the discarded edit in the form, so a later "Enregistrer" saves it. | `patients/[patientId]/page.tsx:26-35,87` | H | S |
+| U2 | D1 | The trash icon deletes a clinical note in one click, with no confirmation and no toast. | `patients/components/patient-notes.tsx:80-87` | H | S |
+| U3 | H5 | "Envoyer avec ce message" sends at once, and neither send dialog shows the recipient's address. | `facturation/[patientId]/page.tsx:292-332` | H | S |
+| U4 | H6, L4 | After "Payé" the billing cards contradict each other: "40 € encaissés" next to "Séances facturées 0" and "Aucune séance facturée". "Encaissés" counts direct-payment séances that have not happened yet. Labels read "1 séances" and "0.0 %". | `facturation/page.tsx:124,157`, `lib/billing.ts`, `convex/seance.ts` (`get_monthly_billing`) | H | S |
+| U5 | H2 | Every account's invoices and emails are signed by the hard-coded practitioner in `lib/practitioner.ts`. | `lib/practitioner.ts`, `generate-invoice/invoice-template.ts:46-48`, `send/route.ts`, `send/email-template.tsx` | H | L, needs a new table |
+| U6 | L6 | `/sign-up` returns 404 although the middleware lists it as public. There is no `app/sign-in` either: sign-in uses Clerk's hosted pages. | `middleware.ts:3` | L | S |
+| U7 | H1 | Below 1024 px there is no navigation at all. At 375 px the agenda's 7 columns are unreadable, and at 768 px `/patients` scrolls sideways. | `_components/org-sidebar.tsx:24`, `_components/agenda.tsx` | M | M |
+| U8 | M9 | The only logout button (`UserButton`) is on the Patients page. | `patients/page.tsx:13` | M | S |
+| U9 | M2 | The agenda has no visible way to book a séance: the entry point is a 16 px grid row. Its 364 slot triggers are unfocusable `div`s that carry `aria-expanded` with no role, an axe-core critical violation. | `_components/agenda.tsx:86-99`, `_components/day.tsx:174-180` | M | M |
+| U10 | K1 | The time picker cannot be used with a keyboard: its times are `div`s, and focus is trapped on a close button announced in English, "Close". A keyboard user can neither book nor move a séance. | `components/time-picker.tsx:46-55`, `components/ui/dialog.tsx:49` | M | S |
+| U11 | K2 | In the patient row menu, "Ajouter une séance" and "Supprimer" cannot be reached with the arrow keys or Tab. | `components/patient-actions.tsx:64-75,131-141` | M | S |
+| U12 | L5 | Controls without an accessible name (axe-core critical): the 3 date-of-birth selects, the "Règlement direct" checkbox (its `htmlFor` has no matching `id`) and the billing patient select. "Règlement direct" is not explained, and "Bihebdomadaire" reads as twice a week while the code repeats every 2 weeks. | `components/date-select.tsx:90,101,112`, `components/patient-form.tsx:104-109`, `facturation/[patientId]/page.tsx:258`, `modals/seance-create-modal.tsx:268` | M | S |
+| U13 | A4, A5 | The grey billing badges have a 4.38:1 contrast. The billing progress bar and the chart `svg` have no accessible name. | `_components/seance-status.tsx:56`, `facturation/page.tsx` | M | S |
+| U14 | M1, M5 | An invalid email and a blank last name are saved. Form errors only show in a corner toast, never next to the field. | `components/patient-form.tsx:80-89`, `convex/patients.ts:42-66`, `modals/patient-create-modal.tsx:21-24`, `modals/seance-create-modal.tsx:108-127` | M | S |
+| U15 | (code only) | Ticking "Récurrence ?" without picking a frequency creates a single séance, with no warning. | `modals/seance-create-modal.tsx:132-134` | M | S |
+| U16 | D2 | The patient delete dialog does not name the patient, its confirm button is a neutral "Confirmer", and it does not mention the non-destructive "Terminé" status, although the delete takes the billing history with it. | `components/patient-actions.tsx:131-141`, `modals/confirm-modal.tsx` | M | S |
+| U17 | M7 | "Télécharger le PDF" takes about 4 s, with no change on screen. | `facturation/[patientId]/page.tsx:304-307` | M | S |
+| U18 | M6, L12, V1 | Four grey skeleton bars never resolve on the invoice page. An empty month shows bare table headers and "0séances ce mois-ci". With 57 patients the ring chart is centred 1467 px down the page. | `facturation/components/seance-table.tsx:151-155`, `facturation/page.tsx:141-143,206` | M | S |
+| U19 | S1 | A reload loses the agenda week and the billing month. After a sidebar date pick, "Aujourd'hui" leaves a stale `?date=` in the URL. | `_components/agenda.tsx:36,58-68`, `facturation/page.tsx:40` | M | S |
+| U20 | P1 | The séance modal's patient select lists all patients (500 in the test) in creation order, with no search. Typeahead only matches the start of the first name. | `modals/seance-create-modal.tsx:183-198` | M | M |
+| U21 | M8 | A full-screen splash hides the app on every hard load while auth loads: 2.5 s normally, 9 s on a slow network. | `providers/convex-client-provider.tsx:25` | M | M |
+| U22 | L1 | Dates use three formats: ISO in the notes and the invoice table, "08 Déc. 2026" in the patients list. | `patients/components/patient-notes.tsx:67`, `generate-invoice/invoice-template.ts:30`, patients list | L | S |
+| U23 | L2, L3 | "Jour" is clipped to "Jou", and the selected month is lowercase while the list is capitalised. The duration select stays blank. | `components/date-select.tsx:84,90`, `modals/seance-create-modal.tsx:216-242` | L | S |
+| U24 | M4 | Escape discards the new-patient draft. | `store/use-patient-modal.ts:27`, `modals/patient-create-modal.tsx:41` | L | S |
+| U25 | V2, PR1 | 45-minute séance blocks wrap the name on 3 lines and cut the type to "S…". Printing the agenda prints the sidebar and cuts the day at 16:45. | `_components/seance.tsx:46`, `_components/org-sidebar.tsx`, `_components/agenda.tsx` | L | S |
+| U26 | P2, L8 | The patients list cannot be sorted, its search ignores the email column, and it renders nothing while loading. | `convex/patientList.ts`, `_components/patients-list.tsx:34` | L | M |
+| U27 | L9 | The patient page has no back link and no list of the patient's séances. | `patients/[patientId]/page.tsx:64` | L | M |
+| U28 | S2 | A malformed patient or billing id shows the error boundary and logs a console error, and an unknown route shows Next's English 404. | `app/` (no `not-found.tsx`), `app/(dashboard)/error.tsx` | L | S |
+| U29 | L7 | The sidebar logo is a "Logoipsum" placeholder, and the home Facturation card shows an English screenshot. | `public/logo.svg`, `public/facturation.svg` | L | S, needs assets |
+
 ## 3. Phased plan
 
 Each step is meant to be one small pull request that can be merged on its own. Every step ends with `npm run lint`, `npm run build` and `tsc --noEmit`. After phase 2, `npm run lint` also covers `convex/` and the other folders. The repo has no automated tests, so each step lists what to check by hand.
@@ -228,7 +266,99 @@ These steps fix the GitHub issues #57 to #59 (see 2.7). 9.1 and 9.2 touch differ
    - Fixes A1 and A2 (#57, #58). Check by hand: with classic scrollbars, every weekday header lines up with its column at 1920px and 1280px wide; on a screen taller than the grid, the day borders reach the bottom; scrolling keeps the header above séance blocks; "08:00" shows in full and each hour label sits on its line up to 20:00; séances start at the right slot and clicking a slot opens "Ajouter une séance" with the right time; today is still highlighted in the header.
 2. **Give the sidebar calendar a fixed height.** Pass `fixedWeeks` to `<Calendar>` in `org-sidebar.tsx`, so it always renders 6 weeks. Leave `components/ui/calendar.tsx` unchanged. Fixes A3 (#59). Check by hand: the calendar keeps the same height across months, including a 4-week month (February 2027), a 5-week month (January 2027) and a 6-week month (August 2027); the 6th row's next-month days are greyed out like other outside days; clicking a day still opens `/agenda?date=YYYY-MM-DD` for the local day.
 
-After the last step, run the audit again (section 1, then every ID from S1 to D9 and from N1 to N5), update the audit date at the top of this file, and run the full manual smoke test with two Clerk accounts.
+### Phase 10: UX, data safety and trust
+
+These steps fix the UX audit's top 5 and its quick wins (see 2.8). They are independent, except that steps touching the same page must be merged one after the other: 10.3 and 10.7 (`facturation/[patientId]/page.tsx`), and 10.4, 10.5 and 10.7 (`facturation/page.tsx`). None of them changes the schema.
+
+1. **Make "Annuler" restore the stored values.** In `patients/[patientId]/page.tsx`, move the body of the effect that fills the form (`:26-35`) into a `resetForm()` function. Call it from the effect, and from the "Annuler" `onClick` before `setDisabled(true)`. Fixes U1. Check by hand: change the first name, click "Annuler", and the field shows the stored value; "Modifier" then "Enregistrer" changes nothing.
+2. **Make deletions explicit.**
+   - Add `confirmLabel` and `destructive` props to `ConfirmModal`. The defaults keep today's "Confirmer" and button style.
+   - Wrap the note trash button in `patient-notes.tsx` in a `ConfirmModal` ("Supprimer la note", "La note sera définitivement supprimée. Continuer ?"), the way `note-modal.tsx` does, and show `toast.success("Note supprimée")`.
+   - In `patient-actions.tsx`, title the patient dialog `Supprimer ${firstName} ${lastName} ?`, use a destructive "Supprimer" button, and suggest the "Terminé" status in the description.
+   - Fixes U2 and U16. Check by hand: a note and a patient are deleted only after the confirmation, and "Annuler" keeps them.
+3. **Show the recipient before sending, and show PDF progress.**
+   - Wrap "Envoyer avec ce message" in the same `ConfirmModal` as "Envoyer par email".
+   - Change both descriptions to `` `La facture sera envoyée à ${patient.email}. Continuer ?` ``.
+   - Add an `isDownloading` state around `getPdf`: disable the button and label it "Génération du PDF…" meanwhile.
+   - Fixes U3 and U17. Check by hand, sending only to a patient whose email is the tester's own: both send paths ask first and show the address; the download button shows its progress state.
+4. **Make the billing figures agree.**
+   - In `facturation/page.tsx`, hide the paid card only when `stats.paid === 0 && stats.billed === 0`.
+   - In `computeBillingStats`, compute `paymentProgress` over `Math.max(billed, paid)`.
+   - In `get_monthly_billing`, count direct-payment séances in "encaissés" only up to today. The client passes `today` (`YYYY-MM-DD`, from the `lib/utils` helpers) as an argument; the query must not use `new Date()` for this, because Convex runs in UTC.
+   - Fix the plural ("1 séance") and format percentages with `toLocaleString("fr-FR", { maximumFractionDigits: 1 })`.
+   - Fixes U4. Check by hand: the report's reproduction (one unbilled séance, then "Payé") gives consistent cards, and a direct-payment patient's future séances are not counted as received.
+5. **Handle empty and long billing pages.** Delete the skeleton block in `seance-table.tsx`. When a month has no séance, show "Aucune séance ce mois-ci." in the invoice table and in the billing overview table. Add `self-start` to the chart card in `facturation/page.tsx`. Fixes U18. Check by hand: an empty month, a month with one séance, and a month with 50+ patients, where the chart stays at the top.
+6. **Validate forms where the user types.**
+   - Add `type="email"` to the email input.
+   - In `convex/patients.ts` `create` and `update`, throw a `ConvexError` when the email does not match `^[^\s@]+@[^\s@]+\.[^\s@]+$` or the trimmed last name is empty.
+   - In the patient and séance modals, keep an error state and show it under the field (`text-xs text-destructive`), in addition to the toast.
+   - Refuse "Récurrence ?" without a frequency, with an inline error.
+   - Make `onClose` in `store/use-patient-modal.ts` only close; reset on open (as now) and after a successful save.
+   - Fixes U14, U15 and U24. Check by hand: "pas-un-email" and a blank last name are refused with a message under the field; Escape then reopen keeps the draft.
+7. **Give every control a name and enough contrast.**
+   - Add `aria-label` "Jour", "Mois" and "Année" to the `DateSelect` triggers, and "Patient" to the patient trigger in `facturation/[patientId]/page.tsx`.
+   - Add `id="directPayment"` to the checkbox, plus a hint "Le patient règle à chaque séance, pas de facture mensuelle".
+   - Rename the "Bihebdomadaire" label to "Toutes les 2 semaines". The stored value does not change.
+   - Change the gray badge in `seance-status.tsx` to `text-foreground/80 bg-muted`.
+   - Name the billing progress bar (`aria-label`) and the chart (`role="img"` and `aria-label` on its container).
+   - Translate the dialog's `sr-only` "Close" to "Fermer" in `components/ui/dialog.tsx`.
+   - Fixes U12 and U13, and the axe-core critical violations outside `/agenda`. Check by hand: axe-core reports no critical or serious violation on `/`, `/patients`, `/patients/:id`, `/facturation` and `/facturation/:id`.
+8. **Open the keyboard paths.** Render each time in `time-picker.tsx` as a `<button type="button">`, keeping the click handler. In `patient-actions.tsx`, wrap "Ajouter une séance" and "Supprimer" in `DropdownMenuItem onSelect={(e) => e.preventDefault()}`, as `seance-actions.tsx` does. Fixes U10 and U11. Check by hand, keyboard only: move a séance to another time, and open "Ajouter une séance" from the patient list.
+9. **Use one date format and fix small labels.**
+   - Show dates as `parseLocalDate(date).toLocaleDateString("fr-FR")`, or the existing `lib/utils` formatter, in the notes, the invoice table and "Dernier rdv.".
+   - In `DateSelect`, widen the day trigger to `w-20` and capitalise the selected month.
+   - Give the duration select `<SelectValue placeholder="Sélectionner une durée" />`.
+   - Fixes U22 and U23. Check by hand: the three places show the same format, and the invoice PDF too.
+
+### Phase 11: UX, navigation and booking
+
+These steps are structural. 11.1 comes before 11.2, and 11.3 after 11.2, because both edit `agenda.tsx`. Do 11.3 after 10.8: booking from the keyboard needs the accessible time picker. 11.4, 11.5 and 11.6 are independent.
+
+1. **Navigation and logout on every screen.**
+   - Move `<UserButton showName />` into `org-sidebar.tsx` under `<UserMenu />`, and remove it from the Patients header.
+   - Below `lg`, show a fixed bottom bar (`lg:hidden fixed inset-x-0 bottom-0 flex justify-around border-t bg-card`) with the four links, and pad the bottom of the content so the bar hides nothing.
+   - Fixes U8, the navigation half of U7, and the sideways scroll of `/patients` at 768 px. Check by hand at 375, 768 and 1280 px: every route can reach the others and log out, and nothing scrolls sideways.
+2. **Show one day of the agenda on phones.** Below `md`, render only the selected day (`weekCalendar.slice(dayIndex, dayIndex + 1)`), with previous and next moving by one day. Keep the 9.1 column template, with `4rem` plus one column per shown day. Fixes the rest of U7. Check by hand: at 375 px the day and its séances are readable; at 1280 px the 9.1 checks still pass.
+3. **Give booking a visible entry point.**
+   - Add a "Nouvelle séance" button with the `CalendarPlus` icon next to "Aujourd'hui". It opens the séance modal on today's date and the next quarter-hour.
+   - Render each slot trigger in `day.tsx` as a `<button type="button">` with an `aria-label` that gives the day and time, and drop the `aria-expanded` on a role-less element.
+   - Fixes U9. Check by hand: axe-core reports no critical violation on `/agenda`; a séance can be booked with the button, with a click on a slot, and with the keyboard only.
+4. **Make the patient picker searchable.**
+   - Add the shadcn `command` and `popover` components, checking the shadcn docs first. This adds `cmdk` and brings back `@radix-ui/react-popover`, which 6.4 and 7.1 removed while it was unused.
+   - Replace the patient `Select` in `seance-create-modal.tsx` with a combobox: patients sorted by `lastName.localeCompare(…, "fr")`, the `completed` status hidden, search on first and last name.
+   - Fixes U20. Check by hand with 500 patients: typing "Garcia" finds the patient, accents are ignored, and editing an existing séance still shows its patient.
+5. **Keep the view in the URL.** In the agenda's previous, next and today handlers, call `router.replace` with `?date=YYYY-MM-DD` instead of only changing local state. On Facturation, read and write `?month=YYYY-MM`. An invalid value falls back to today. Fixes U19. Check by hand: go back two weeks or two months, reload, and the same view returns; "Aujourd'hui" leaves no stale date.
+6. **Show the app shell while auth loads.** In `convex-client-provider.tsx` and the dashboard layout, render the sidebar outside `<AuthLoading>` and `<Authenticated>`, and replace the splash text with "Chargement…" in the content area. Fixes U21. Check by hand: on a throttled network the sidebar shows first; a signed-out user still goes to Clerk's sign-in.
+
+### Phase 12: Practitioner profile
+
+Decided: each account is its own practitioner, so the identity on invoices and emails comes from a per-user profile, not from `lib/practitioner.ts` (U5). Do the steps in order. Step 12.1 changes the schema, so CLAUDE.md rule 5 applies.
+
+1. **Add the `practitioners` table.**
+   - Fields: `userId`, `name`, `profession`, `contactEmail`, with a `by_user` index.
+   - Add `convex/practitioners.ts` with `get` (the caller's profile, or `null`) and `upsert`. Both use `requireUserId` and declare `returns` validators, as in 8.6.
+   - A new table needs no backfill of existing documents. Add `convex/migratePractitioner.ts`, an `internalMutation` that takes a `userId` and creates that account's profile from the values now in `lib/practitioner.ts`. Run it on dev, then on prod, for the existing account, and record the result in the file header.
+   - Check by hand: a second Clerk account reads `null`, and cannot read or change the first account's profile.
+2. **Add the settings page.** Add `app/(dashboard)/settings/page.tsx` with the profile form, and restore the "Paramètres" link that B10 hid in `user-menu.tsx`. On Facturation, show a banner linking to it while the profile is missing. Check by hand: saving the form updates the profile, and the banner goes away.
+3. **Use the profile on invoices and emails.**
+   - In `generate-invoice` and `send`, read the profile with `fetchQuery(api.practitioners.get, {}, { token })`, as `send/route.ts` already does for the patient. Answer 409 "Profil praticien incomplet" when it is missing, and show that message on the invoice page.
+   - The Resend `from` keeps the verified `facturation@pollorga.org` address, with the practitioner's name as display name. Put `contactEmail` in Resend's reply-to option; check the Resend docs for its exact name.
+   - Use the profile in `invoice-template.ts` and `email-template.tsx`, and reduce `lib/practitioner.ts` to the sender address.
+   - Do this step after 10.3, which changes the same send flow.
+   - Fixes U5. Check by hand with two Clerk accounts: each one's invoice preview, PDF and email show its own practitioner, and a reply goes to its own address.
+4. **Add sign-in and sign-up pages.** Add `app/sign-in/[[...sign-in]]/page.tsx` with `<SignIn />` and `app/sign-up/[[...sign-up]]/page.tsx` with `<SignUp />`, checking the Clerk docs for the current routing props. A new account without a profile sees the settings banner. Document any new `NEXT_PUBLIC_CLERK_*` variable in CLAUDE.md, without its value. Fixes U6. Check by hand: `/sign-in` and `/sign-up` render when signed out, and a new account can sign up, fill its profile and preview an invoice.
+
+### Phase 13: UX polish
+
+These steps are independent and can be done whenever there is time.
+
+1. **Agenda blocks and print.** In `seance.tsx`, use the stacked layout from `heightInRems >= 3`. Add `print:hidden` to the sidebar and the bottom bar, and `print:overflow-visible print:h-auto` to the agenda scroller. Fixes U25. Check by hand: a 45-minute séance shows name, time and type on separate lines; the print preview shows the whole day without the sidebar.
+2. **Patients list.** In `convex/patientList.ts`, sort by last name (or last séance) and also search the email. While the list loads, show 5 `Skeleton` rows. Fixes U26. Check by hand: searching a known email finds its patient.
+3. **Patient page.** Add a back link to `/patients` and a list of the patient's past and next séances, read through the `by_user_patient_date` index. Fixes U27.
+4. **French error pages.** Add `app/not-found.tsx` in French. Validate the route ids before querying, so a malformed id shows "Patient introuvable" instead of the error boundary, with no console error. Fixes U28.
+5. **Real logo and illustrations.** Replace `public/logo.svg` and `public/facturation.svg`. Blocked until the assets exist. Fixes U29.
+
+After the last step, run the audit again (section 1, then every ID from S1 to D9, from N1 to N5 and from U1 to U29), update the audit date at the top of this file, and run the full manual smoke test with two Clerk accounts. Then run the `ux-audit` skill again with the same persona (`.audit/personas/solo-practitioner.md`). Before that, add `.audit/config.yml` with the allowlist listed in the 2026-12-13 report, so the Clerk dev-key warnings do not fail the gate.
 
 ### Optional, but it would make phases 3 to 6 safer
 
@@ -243,3 +373,7 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phases 6 and 7 can be done whenever there is time.
 - Phase 8 comes last. Step 8.1 goes first, 8.2 and 8.3 are merged one after the other, and 8.6 comes after 8.5.
 - Phase 9 fixes the agenda layout issues #57 to #59. Its two steps are independent and can run in parallel.
+- Phase 10 comes next: it fixes the UX audit's top 5, and none of its steps changes the schema. Its steps can run in parallel, but steps that touch the same billing page are merged one after the other (see the phase intro).
+- Phase 11 comes after 10.8. 11.1, 11.2 and 11.3 go in that order, and 11.4 to 11.6 are independent.
+- Phase 12 goes in order, and 12.3 comes after 10.3. It is independent of phase 11.
+- Phase 13 can be done whenever there is time. 13.5 waits for the assets.
