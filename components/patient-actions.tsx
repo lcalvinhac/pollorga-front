@@ -134,7 +134,7 @@ export const PatientActions = ({
         {/* Delete Button */}
         <ConfirmModal
           header={`Supprimer ${firstName} ${lastName} ?`}
-          description="Cette action supprimera définitivement le patient, ses séances et son historique de facturation. Pour garder son dossier, passez plutôt son statut à « Terminé »."
+          description="Cette action supprimera définitivement le patient, ses séances, ses notes et son historique de facturation. Pour garder son dossier, passez plutôt son statut à « Terminé »."
           confirmLabel="Supprimer"
           destructive
           onConfirm={onDelete}
