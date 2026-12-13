@@ -142,7 +142,7 @@ export default function BillingPage() {
         </Card>
 
         {/* Diagramme état de facturation */}
-        <Card className="flex flex-col p-5">
+        <Card className="flex flex-col self-start p-5">
           <CardTitle>État de la facturation</CardTitle>
           <div className="flex flex-1 items-center">
             <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full max-w-[250px]">
@@ -207,6 +207,13 @@ export default function BillingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {monthlySeances?.length === 0 && (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                    Aucune séance ce mois-ci.
+                  </TableCell>
+                </TableRow>
+              )}
               {monthlySeances?.map((billing) => {
                 return (
                   <TableRow key={billing.patientId}>
