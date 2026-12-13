@@ -20,7 +20,8 @@ export interface AgendaDay {
     iso: string;
 }
 
-/** Colonnes partagées par l'en-tête et la grille : gouttière des heures puis un jour (téléphone) ou 7 jours de même largeur. */
+// Colonnes partagées par l'en-tête et la grille : gouttière des heures puis
+// un jour (téléphone) ou 7 jours de même largeur.
 const GRID_COLUMNS_DAY = "grid grid-cols-[4rem_minmax(0,1fr)]";
 const GRID_COLUMNS_WEEK = "grid grid-cols-[4rem_repeat(7,minmax(0,1fr))]";
 
@@ -142,7 +143,7 @@ const Agenda = () => {
                     {/* Marge haute sur chaque colonne (et non sur le conteneur qui défile) :
                         le libellé 08:00 reste visible, l'en-tête collant reste en haut
                         et les bordures des jours vont jusqu'à l'en-tête.
-                        flex-1 : sur un grand écran, les colonnes descendent jusqu'en bas. */}
+                        flex-1 : si l'écran est plus haut que la grille, les colonnes descendent jusqu'en bas. */}
                     <div className={cn(gridColumns, "flex-1 *:pt-2")}>
                         <div className="flex flex-col pr-3 text-right">
                             {Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => (

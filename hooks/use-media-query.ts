@@ -1,8 +1,10 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 /**
- * Vrai quand la media query correspond. Côté serveur (et au premier rendu
- * hydraté), renvoie `false` : le rendu par défaut est celui du grand écran.
+ * Vrai quand la media query correspond. Pendant le rendu serveur et l'hydratation,
+ * renvoie `false` (rendu grand écran), puis la vraie valeur au rendu suivant.
+ * Lors d'une navigation côté client (sans hydratation), la vraie valeur est
+ * renvoyée dès le premier rendu.
  */
 function useMediaQuery(query: string): boolean {
     const subscribe = useCallback((onChange: () => void) => {
