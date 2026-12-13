@@ -13,8 +13,6 @@ import { api } from "@/convex/_generated/api";
 import { ConfirmModal } from "./modals/confirm-modal";
 import type { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
 import SeanceModal from "./modals/seance-create-modal";
-import { useSeanceModal } from "@/store/use-seance-modal";
-import { Button } from "./ui/button";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { PatientStatus } from "@/convex/lib/patientStatus";
 import { convexErrorMessage } from "@/lib/convex-error";
@@ -46,8 +44,6 @@ export const PatientActions = ({
       .catch((error) => toast.error(convexErrorMessage(error, "Impossible de mettre à jour le statut du patient...")))
   }
 
-  const { onOpen } = useSeanceModal();
-
   const onDelete = () => {
     removePatient.mutate({ id: id })
       .then(() => toast.success("Patient supprimé!"))
@@ -71,10 +67,10 @@ export const PatientActions = ({
           header="Ajouter une séance ?"
           description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
         >
-          <Button onClick={() => onOpen()} variant={"ghost"} className="w-full flex justify-start font-normal">
+          <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
             <CalendarPlus className="h-4 w-4 mr-2" />
             Ajouter une séance
-          </Button>
+          </DropdownMenuItem>
         </SeanceModal>
 
         {/* Status Dropdown Menu */}
@@ -140,10 +136,10 @@ export const PatientActions = ({
           onConfirm={onDelete}
           disabled={removePatient.pending}
         >
-          <Button variant={"ghost"} className="w-full flex justify-start font-normal text-destructive">
+          <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer text-destructive">
             <Trash2 className="h-4 w-4 mr-2" />
             Supprimer
-          </Button>
+          </DropdownMenuItem>
         </ConfirmModal>
       </DropdownMenuContent>
     </DropdownMenu>

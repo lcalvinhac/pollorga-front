@@ -44,16 +44,17 @@ const TimePicker = ({
 
                         <div className="overflow-y-auto h-80 w-full flex flex-col items-center no-scrollbar snap-y snap-mandatory">
                             {times.map((time, index) => (
-                                <div
+                                <button
+                                    type="button"
                                     key={index}
-                                    className="text-4xl py-3 transition-all duration-200 snap-center cursor-pointer"
+                                    className="text-4xl py-3 px-4 rounded-md transition-all duration-200 snap-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     onClick={() => {
                                         onChange(time);
                                         setIsOpen(false);
                                     }}
                                 >
                                     {time}
-                                </div>
+                                </button>
                             ))}
                         </div>
                     </div>
