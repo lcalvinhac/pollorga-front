@@ -1,0 +1,42 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { UserButton } from "@clerk/nextjs";
+import { cn } from "@/lib/utils";
+import { isNavActive, menuData } from "./user-menu";
+
+/** Bottom navigation below lg, where the sidebar is hidden. */
+const MobileNav = () => {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      aria-label="Navigation principale"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-border bg-card"
+    >
+      {menuData.map(({ href, label, icon: Icon }) => {
+        const isActive = isNavActive(href, pathname);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              "flex min-w-16 flex-col items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+              isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+            )}
+          >
+            <Icon className="size-5 shrink-0" />
+            {label}
+          </Link>
+        );
+      })}
+      <div className="flex min-w-16 justify-center">
+        <UserButton />
+      </div>
+    </nav>
+  );
+};
+
+export default MobileNav;
