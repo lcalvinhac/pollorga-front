@@ -131,7 +131,7 @@ export default function BillingPage() {
             <>
               <CardContent>{stats.paid}</CardContent>
               <CardDescription className="flex flex-col gap-2">
-                <span className="tabular">{formatPercent(paymentProgress)} % des séances facturées</span>
+                <span className="tabular">{formatPercent(paymentProgress)} % des séances facturées ou payées</span>
                 <Progress
                   value={paymentProgress}
                   className="[&>div]:bg-brand"

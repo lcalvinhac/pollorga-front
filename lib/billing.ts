@@ -7,7 +7,7 @@
 export interface PatientMonthBilling {
     directPayment: boolean;
     total: number;
-    /** Montant des séances passées ou du jour : seul encaissé en paiement direct. */
+    /** Montant des séances passées ou du jour : compté comme encaissé pour les patients en paiement direct. */
     elapsedTotal: number;
     sessionCount: number;
     /** Séances pas encore facturées. */
@@ -31,7 +31,7 @@ export interface BillingStats {
     billingProgress: number;
     /**
      * Part des séances payées, en %, rapportée au plus grand des nombres de séances
-     * facturées et payées : une séance payée sans être facturée ne dépasse pas 100 %.
+     * facturées et payées, pour rester <= 100 % quand des séances sont payées sans être facturées.
      */
     paymentProgress: number;
 }

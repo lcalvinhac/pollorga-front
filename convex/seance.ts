@@ -430,9 +430,10 @@ export const get_monthly_billing = query({
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     if (!isValidDate(args.today)) throw new ConvexError("Date invalide");
-    const today = new Date();
-    const year = args.year ?? today.getFullYear();
-    const month = args.month ?? today.getMonth() + 1;
+    // Mois par défaut tiré du jour local du client, pas de l'horloge UTC du serveur.
+    const [todayYear, todayMonth] = args.today.split("-").map(Number);
+    const year = args.year ?? todayYear!;
+    const month = args.month ?? todayMonth!;
 
     const { start: startOfMonth, end: endOfMonth } = monthRange(year, month);
 
