@@ -1,4 +1,4 @@
-import { capitalize, parseLocalDate } from "@/lib/utils";
+import { capitalize, formatDateToFrLocale, parseLocalDate } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
 import { escapeHtml } from "@/lib/escape-html";
 import { PRACTITIONER } from "@/lib/practitioner";
@@ -27,7 +27,7 @@ function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
       const rate = seanceRate(seance);
       return `
                 <tr>
-                  <td>${escapeHtml(seance.date)}</td>
+                  <td>${escapeHtml(formatDateToFrLocale(seance.date))}</td>
                   <td>${escapeHtml(seance.type)}</td>
                   <td>${escapeHtml(seance.duration)} min</td>
                   <td>${rate === null ? "À définir" : `${escapeHtml(rate)} €`}</td>

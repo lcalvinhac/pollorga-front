@@ -79,11 +79,12 @@ export function recurringDates(start: string, intervalWeeks: number, count: numb
     );
 };
 
+/**
+ * "2026-12-08" -> "08/12/2026". Format d'affichage unique des dates de séance
+ * (notes, liste des patients, tableau de la facture). Jour lu en heure locale.
+ */
 export function formatDateToFrLocale(dateStr: string): string {
-    const date = parseLocalDate(dateStr);
-    const formattedDate = Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
-
-    return formattedDate.replace(/^\d{2} (\w)/, (match, p1: string) => match.replace(p1, p1.toUpperCase()));
+    return parseLocalDate(dateStr).toLocaleDateString("fr-FR");
 };
 
 /** "HH:MM" sur 24 h, le format produit par le TimePicker. */
