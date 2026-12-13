@@ -265,7 +265,7 @@ const SeanceModal = ({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="weekly">Hebdomadaire</SelectItem>
-                    <SelectItem value="biweekly">Bihebdomadaire</SelectItem>
+                    <SelectItem value="biweekly">Toutes les 2 semaines</SelectItem>
                   </SelectContent>
                 </Select>
                 <div className="flex items-center gap-2">

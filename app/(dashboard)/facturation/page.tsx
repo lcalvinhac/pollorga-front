@@ -72,7 +72,8 @@ export default function BillingPage() {
 
   const stats = computeBillingStats(monthlySeances);
   const { monthTotal, billingProgress, paymentProgress } = stats;
-  const chartData = [{ unbilledSeances: stats.total - (stats.billed + stats.paid), billedSeances: stats.billed, payedSeances: stats.paid }]
+  const unbilledSeances = stats.total - (stats.billed + stats.paid);
+  const chartData = [{ unbilledSeances, billedSeances: stats.billed, payedSeances: stats.paid }]
 
   const setBillingState = async (patientId: Id<"patients">, currentPaymentStatus: boolean, patientName: string) => {
     try {
@@ -118,6 +119,7 @@ export default function BillingPage() {
             <span className="tabular">{formatPercent(billingProgress)} % des séances</span>
             <Progress
               value={billingProgress}
+              aria-label="Progression de la facturation"
               className="[&>div]:bg-gold"
               />
           </CardDescription>
@@ -134,6 +136,7 @@ export default function BillingPage() {
                 <span className="tabular">{formatPercent(paymentProgress)} % des séances facturées ou payées</span>
                 <Progress
                   value={paymentProgress}
+                  aria-label="Progression des paiements"
                   className="[&>div]:bg-brand"
                   />
               </CardDescription>
@@ -145,7 +148,12 @@ export default function BillingPage() {
         <Card className="flex flex-col self-start p-5">
           <CardTitle>État de la facturation</CardTitle>
           <div className="flex items-center">
-            <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full max-w-[250px]">
+            <ChartContainer
+              config={chartConfig}
+              role="img"
+              aria-label={`État de la facturation : ${stats.paid} payées, ${stats.billed} facturées, ${unbilledSeances} non facturées, sur ${stats.total} séances`}
+              className="mx-auto aspect-square w-full max-w-[250px]"
+            >
               <RadialBarChart data={chartData} startAngle={90} endAngle={-270} innerRadius={100} outerRadius={150}>
                 <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
                 <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>

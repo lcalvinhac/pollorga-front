@@ -264,7 +264,7 @@ const BillingPage = () => {
                                     }}
                                     value={selectedPatientId}
                                 >
-                                    <SelectTrigger >
+                                    <SelectTrigger aria-label="Patient">
                                         <SelectValue placeholder="Sélectionner un patient..." />
                                     </SelectTrigger>
                                     <SelectContent className="">

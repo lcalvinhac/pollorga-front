@@ -102,12 +102,15 @@ const PatientForm = ({
             {/* Direct Payment Select */}
             <div className="col-span-2 flex items-center gap-2">
                 <Checkbox
+                    id="directPayment"
                     disabled={disabled}
                     checked={patientInfo.directPayment}
                     onCheckedChange={(checked: boolean) => handleDirectPaymentChange(checked === true)}
                 />
-                <Label htmlFor="directPayment" className="text-xs font-normal">Règlement direct</Label>
-
+                <div className="flex flex-col">
+                    <Label htmlFor="directPayment" className="text-xs font-normal">Règlement direct</Label>
+                    <span className="text-xs text-muted-foreground">Le patient règle à chaque séance, pas de facture mensuelle</span>
+                </div>
             </div>
         </div>
     )
