@@ -16,6 +16,8 @@ interface DateSelectProps {
     minYear?: number;
     /** Last year offered (default: current year + 2, so séances can be booked ahead). */
     maxYear?: number;
+    /** Id of the visible label naming the whole date (e.g. "Date de naissance"). */
+    labelledBy?: string;
 }
 
 interface DateParts {
@@ -51,7 +53,7 @@ const placeholderClass = "text-muted-foreground";
 // parsed, the parts the user picks are shown from a draft instead, and kept there
 // until day, month and year are all set: only then is `onChange` called. This
 // avoids showing a date that was never stored.
-const DateSelect = ({ onChange, disabled, value, minYear, maxYear }: DateSelectProps) => {
+const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }: DateSelectProps) => {
     const [draft, setDraft] = useState<DateParts>({});
 
     // Computed on render (not at module load) so a tab left open over New Year
@@ -85,9 +87,9 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear }: DateSelectP
     const selectedYear = parts.year?.toString() ?? "";
 
     return (
-        <div className="flex gap-2">
+        <div className="flex gap-2" role="group" aria-labelledby={labelledBy}>
             <Select value={selectedDay} disabled={disabled} onValueChange={(v) => handleDateChange(v, "day")}>
-                <SelectTrigger className="w-16">
+                <SelectTrigger className="w-16" aria-label="Jour">
                     {selectedDay || <span className={placeholderClass}>Jour</span>}
                 </SelectTrigger>
                 <SelectContent>
@@ -98,7 +100,7 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear }: DateSelectP
             </Select>
 
             <Select value={selectedMonth} disabled={disabled} onValueChange={(v) => handleDateChange(v, "month")}>
-                <SelectTrigger className="w-32">
+                <SelectTrigger className="w-32" aria-label="Mois">
                     {selectedMonth || <span className={placeholderClass}>Mois</span>}
                 </SelectTrigger>
                 <SelectContent>
@@ -109,7 +111,7 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear }: DateSelectP
             </Select>
 
             <Select value={selectedYear} disabled={disabled} onValueChange={(v) => handleDateChange(v, "year")}>
-                <SelectTrigger className="w-32">
+                <SelectTrigger className="w-32" aria-label="Année">
                     {selectedYear || <span className={placeholderClass}>Année</span>}
                 </SelectTrigger>
                 <SelectContent>
