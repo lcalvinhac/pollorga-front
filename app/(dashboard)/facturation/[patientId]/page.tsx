@@ -83,7 +83,8 @@ const BillingPage = () => {
 
     if (!patient) return null;
 
-    // Les deux chemins d'envoi passent par la même confirmation, qui affiche le destinataire.
+    // Les deux chemins d'envoi passent par la même confirmation, qui affiche le destinataire
+    // (désactivée tant qu'il n'y a ni aperçu ni adresse email).
     const sendHeader = alreadyBilled ? "Envoyer un mail de relance ?" : "Envoyer la facture par email";
     const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées. " : ""}La facture sera envoyée à ${patient.email}. Continuer ?`;
 
@@ -301,7 +302,7 @@ const BillingPage = () => {
                                 header={sendHeader}
                                 description={sendDescription}
                                 onConfirm={handleSendEmail}
-                                disabled={!invoiceHTML}
+                                disabled={!invoiceHTML || !patient.email}
                             >
                                 <Button className="w-full">
                                     <Send />
@@ -338,7 +339,7 @@ const BillingPage = () => {
                                     header={sendHeader}
                                     description={sendDescription}
                                     onConfirm={handleSendEmail}
-                                    disabled={!invoiceHTML}
+                                    disabled={!invoiceHTML || !patient.email}
                                 >
                                     <Button type="button" className="self-start">
                                         <Send />
