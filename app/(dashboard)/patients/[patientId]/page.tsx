@@ -9,7 +9,7 @@ import { usePatientModal } from "@/store/use-patient-modal";
 import { useQuery } from "convex/react";
 import { ClipboardPlus, Save, X } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import PatientNotes from "../components/patient-notes";
 import { calculateAge } from "@/lib/utils";
 import PatientStatus from "../../_components/patient-status";
@@ -23,7 +23,8 @@ const PatientPage = () => {
     const { setPatientInfo, patientInfo } = usePatientModal();
     const [disabled, setDisabled] = useState<boolean>(true);
 
-    useEffect(() => {
+    // Remplit le formulaire avec les valeurs enregistrées (chargement et "Annuler").
+    const resetForm = useCallback(() => {
         if (patient) {
             const { firstName, lastName, email, DoB, directPayment } = patient;
             setPatientInfo("firstName", firstName);
@@ -34,6 +35,10 @@ const PatientPage = () => {
         }
     }, [patient, setPatientInfo]);
 
+    useEffect(() => {
+        resetForm();
+    }, [resetForm]);
+
     const onUpdatePatient = async () => {
         if (!patient) return;
         try {
@@ -42,6 +47,7 @@ const PatientPage = () => {
                 ...patientInfo,
             });
             toast.success("Les informations du patient ont été mise à jour !")
+            setDisabled(true);
         } catch (error) {
             // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
             toast.error(
@@ -84,7 +90,15 @@ const PatientPage = () => {
                         </Button>
                     ) : (
                         <div className="flex gap-4">
-                            <Button variant={"outline"} onClick={() => setDisabled(!disabled)}><X />Annuler</Button>
+                            <Button
+                                variant={"outline"}
+                                onClick={() => {
+                                    resetForm();
+                                    setDisabled(true);
+                                }}
+                            >
+                                <X />Annuler
+                            </Button>
 
                             <Button onClick={onUpdatePatient}><Save />Enregistrer</Button>
                         </div>
