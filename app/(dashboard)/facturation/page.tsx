@@ -15,8 +15,8 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/components/layout/page-header";
-import { cn, toYearMonth } from "@/lib/utils";
-import { computeBillingStats, formatEuros } from "@/lib/billing";
+import { cn, formatDate, toYearMonth } from "@/lib/utils";
+import { computeBillingStats, formatEuros, formatPercent } from "@/lib/billing";
 
 const chartConfig = {
   billedSeances: {
@@ -39,20 +39,24 @@ export default function BillingPage() {
 
   const [date, setDate] = useState(() => toYearMonth());
 
+  // Jour local : les séances en paiement direct ne comptent comme encaissées qu'une fois passées.
+  const today = formatDate(new Date());
+
   const monthlySeances = useQuery(api.seance.get_monthly_billing, {
     month: date.month,
-    year: date.year
+    year: date.year,
+    today,
   });
 
   // Mise à jour optimiste : le switch est contrôlé par la query, il bascule donc
   // immédiatement au lieu d'attendre le retour du serveur (annulée en cas d'erreur).
   const updateBillingStatus = useMutation(api.seance.update_billing_status).withOptimisticUpdate(
     (localStore, { patientId, month, year, isPayed }) => {
-      const current = localStore.getQuery(api.seance.get_monthly_billing, { month, year });
+      const current = localStore.getQuery(api.seance.get_monthly_billing, { month, year, today });
       if (current === undefined) return;
       localStore.setQuery(
         api.seance.get_monthly_billing,
-        { month, year },
+        { month, year, today },
         current.map((billing) =>
           billing.patientId === patientId
             ? {
@@ -111,9 +115,9 @@ export default function BillingPage() {
           <CardTitle>Séances facturées</CardTitle>
           <CardContent>{stats.billed}</CardContent>
           <CardDescription className="flex flex-col gap-2">
-            <span className="tabular">{billingProgress} % des séances</span>
+            <span className="tabular">{formatPercent(billingProgress)} % des séances</span>
             <Progress
-              value={parseFloat(billingProgress)}
+              value={billingProgress}
               className="[&>div]:bg-gold"
               />
           </CardDescription>
@@ -121,15 +125,15 @@ export default function BillingPage() {
 
         <Card className="flex flex-col gap-3 p-5">
           <CardTitle>Séances payées</CardTitle>
-          {billingProgress === "0.0" ? (
+          {stats.paid === 0 && stats.billed === 0 ? (
             <CardContent className="text-base font-normal text-muted-foreground">Aucune séance facturée pour l&apos;instant</CardContent>
           ) : (
             <>
               <CardContent>{stats.paid}</CardContent>
               <CardDescription className="flex flex-col gap-2">
-                <span className="tabular">{paymentProgress} % des séances facturées</span>
+                <span className="tabular">{formatPercent(paymentProgress)} % des séances facturées</span>
                 <Progress
-                  value={parseFloat(paymentProgress)}
+                  value={paymentProgress}
                   className="[&>div]:bg-brand"
                   />
               </CardDescription>
@@ -154,7 +158,7 @@ export default function BillingPage() {
                               {stats.total}
                             </tspan>
                             <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 12} className="fill-muted-foreground text-sm">
-                              séances ce mois-ci
+                              {stats.total > 1 ? "séances" : "séance"} ce mois-ci
                             </tspan>
                             <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 40} className="fill-foreground text-lg font-medium">
                               {formatEuros(monthTotal)}
