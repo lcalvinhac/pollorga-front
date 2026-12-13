@@ -5,6 +5,8 @@ import React, { useCallback, useId } from "react";
 import DateSelect from "./date-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDate } from "@/lib/utils";
+import { validatePatientFields, type PatientFieldErrors } from "@/convex/lib/patientValidation";
+import { FieldError } from "./field-error";
 
 const TEXT_FIELDS = ["firstName", "lastName", "email"] as const satisfies readonly (keyof PatientInfo)[];
 type TextField = (typeof TEXT_FIELDS)[number];
@@ -12,14 +14,31 @@ type TextField = (typeof TEXT_FIELDS)[number];
 const isTextField = (name: string): name is TextField =>
     (TEXT_FIELDS as readonly string[]).includes(name);
 
+/**
+ * Erreurs du formulaire, champ par champ ; un objet vide s'il est valide. La validation native
+ * du navigateur est désactivée (`noValidate`) pour afficher les messages sous les champs.
+ */
+export function validatePatientForm(info: PatientInfo): PatientFieldErrors {
+    const errors = validatePatientFields(info);
+    if (!info.firstName.trim()) errors.firstName = "Veuillez renseigner le prénom.";
+    if (!info.DoB) errors.DoB = "Veuillez renseigner la date de naissance.";
+    return errors;
+}
+
 // Plage d'années pour la date de naissance : de 120 ans à l'année en cours.
 const DOB_MAX_AGE = 120;
 
 interface PatientFormProps {
     disabled: boolean;
+    /** Messages affichés sous les champs concernés. */
+    errors?: PatientFieldErrors;
+    /** Appelé quand un champ validé est modifié (pour effacer son message). */
+    onFieldChange?: (field: keyof PatientFieldErrors) => void;
 }
 const PatientForm = ({
-    disabled
+    disabled,
+    errors = {},
+    onFieldChange,
 }: PatientFormProps) => {
 
     const { patientInfo, setPatientInfo } = usePatientModal();
@@ -33,14 +52,16 @@ const PatientForm = ({
         const { name, value } = e.target;
         if (isTextField(name)) {
             setPatientInfo(name, value);
+            onFieldChange?.(name);
         }
-    }, [setPatientInfo]);
+    }, [setPatientInfo, onFieldChange]);
 
     const handleDateOfBirthChange = useCallback((date: Date | null) => {
         if (date) {
             setPatientInfo('DoB', formatDate(date));
+            onFieldChange?.('DoB');
         }
-    }, [setPatientInfo]);
+    }, [setPatientInfo, onFieldChange]);
 
     const handleDirectPaymentChange = useCallback((checked: boolean) => {
         setPatientInfo('directPayment', checked);
@@ -57,10 +78,13 @@ const PatientForm = ({
                     disabled={disabled}
                     required
                     maxLength={60}
+                    aria-invalid={!!errors.firstName}
+                    aria-describedby={errors.firstName ? "firstName-error" : undefined}
                     value={patientInfo.firstName}
                     placeholder="John"
                     onChange={handleChange}
                 />
+                <FieldError id="firstName-error" message={errors.firstName} />
             </div>
             {/* Last Name Select */}
             <div>
@@ -71,10 +95,13 @@ const PatientForm = ({
                     disabled={disabled}
                     required
                     maxLength={60}
+                    aria-invalid={!!errors.lastName}
+                    aria-describedby={errors.lastName ? "lastName-error" : undefined}
                     value={patientInfo.lastName}
                     placeholder="Doe"
                     onChange={handleChange}
                 />
+                <FieldError id="lastName-error" message={errors.lastName} />
             </div>
             {/* Email Select */}
             <div className="col-span-2">
@@ -82,13 +109,17 @@ const PatientForm = ({
                 <Input
                     id="email"
                     name="email"
+                    type="email"
                     disabled={disabled}
                     required
                     maxLength={60}
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "email-error" : undefined}
                     value={patientInfo.email}
                     placeholder="john.doe@example.com"
                     onChange={handleChange}
                 />
+                <FieldError id="email-error" message={errors.email} />
             </div>
             {/* Date of Birth Select */}
             <div className="col-span-2">
@@ -101,6 +132,7 @@ const PatientForm = ({
                     onChange={handleDateOfBirthChange}
                     value={patientInfo.DoB}
                 />
+                <FieldError message={errors.DoB} />
             </div>
             {/* Direct Payment Select */}
             <div className="col-span-2 flex items-center gap-2">
