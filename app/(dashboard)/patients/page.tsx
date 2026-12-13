@@ -1,4 +1,3 @@
-import { UserButton } from "@clerk/nextjs";
 import AddPatientButton from "../_components/add-patient-btn";
 import PatientsList from "../_components/patients-list";
 import SearchInput from "../_components/search-input";
@@ -10,7 +9,6 @@ export default function PatientsPage() {
       <PageHeader
         title="Patients"
         description="Suivi, dernier rendez-vous et état de facturation de chaque patient."
-        actions={<UserButton />}
       />
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput />

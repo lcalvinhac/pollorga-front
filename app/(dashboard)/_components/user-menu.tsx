@@ -5,16 +5,19 @@ import { usePathname } from "next/navigation";
 import { CalendarIcon, HomeIcon, ReceiptIcon, StethoscopeIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const menuData = [
+export const menuData = [
     { label: "Accueil", href: "/", icon: HomeIcon },
     { label: "Agenda", href: "/agenda", icon: CalendarIcon },
     { label: "Patients", href: "/patients", icon: StethoscopeIcon },
     { label: "Facturation", href: "/facturation", icon: ReceiptIcon },
 ];
 
+export const isNavActive = (href: string, pathname: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
+
 const NavLink = ({ href, label, icon: Icon }: (typeof menuData)[number]) => {
     const pathname = usePathname();
-    const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
+    const isActive = isNavActive(href, pathname);
 
     return (
         <Link

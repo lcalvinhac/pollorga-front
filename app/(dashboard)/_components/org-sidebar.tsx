@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { UserButton } from "@clerk/nextjs";
 import UserMenu from "./user-menu";
 import { Calendar } from "@/components/ui/calendar";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,6 +29,9 @@ const OrgSidebar = () => {
           <span className="text-xl font-semibold tracking-tight">Pollorga</span>
         </Link>
         <UserMenu />
+        <div className="px-3">
+          <UserButton showName />
+        </div>
       </div>
       {pathname === "/agenda" && (
         <div className="mt-auto border-t border-border px-2 py-4">
