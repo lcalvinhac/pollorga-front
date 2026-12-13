@@ -1,25 +1,39 @@
 import { api } from "@/convex/_generated/api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { usePatientModal } from "@/store/use-patient-modal"
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogFooter, DialogClose, DialogContent, DialogTitle } from "../ui/dialog";
 import { Button } from "../ui/button";
-import PatientForm from "../patient-form";
+import PatientForm, { validatePatientForm } from "../patient-form";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
+import type { PatientFieldErrors } from "@/convex/lib/patientValidation";
 
 
 
 const PatientCreateModal = () => {
-    const { isOpen, patientInfo, onClose } = usePatientModal();
+    const { isOpen, patientInfo, onClose, reset } = usePatientModal();
+    const [errors, setErrors] = useState<PatientFieldErrors>({});
 
     const createPatient = useApiMutation(api.patients.create)
+
+    // Un champ modifié efface son message d'erreur.
+    const clearError = useCallback((field: keyof PatientFieldErrors) =>
+        setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current)), []);
+
+    // Les messages d'erreur ne survivent pas à la fermeture ; le brouillon, si.
+    useEffect(() => {
+        if (isOpen) setErrors({});
+    }, [isOpen]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
 
-        if (!patientInfo.DoB) {
-            toast.error("Veuillez renseigner la date de naissance.")
+        const fieldErrors = validatePatientForm(patientInfo);
+        setErrors(fieldErrors);
+        const firstError = Object.values(fieldErrors)[0];
+        if (firstError) {
+            toast.error(firstError)
             return
         }
 
@@ -28,6 +42,7 @@ const PatientCreateModal = () => {
             await createPatient.mutate({ ...patientInfo })
             toast.success("Patient ajouté !")
             onClose()
+            reset()
 
         } catch (error) {
             // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
@@ -40,11 +55,11 @@ const PatientCreateModal = () => {
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent>
-                <form onSubmit={handleSubmit} className="flex flex-col">
+                <form onSubmit={handleSubmit} noValidate className="flex flex-col">
                     <DialogTitle>
                         Informations personnelles
                     </DialogTitle>
-                    <PatientForm disabled={!isOpen} />
+                    <PatientForm disabled={!isOpen} errors={errors} onFieldChange={clearError} />
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button variant={"secondary"}>Annuler</Button>
