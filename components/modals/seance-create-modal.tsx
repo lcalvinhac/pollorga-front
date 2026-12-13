@@ -18,11 +18,15 @@ import { useTimeSlotCheck } from "@/hooks/use-time-slot-check";
 import { SeanceSlotFields } from "../seance-slot-fields";
 import { TimeSlotStatus } from "../time-slot-status";
 import { isSeanceType, type SeanceType } from "@/convex/lib/seanceType";
+import { FieldError } from "../field-error";
 
 const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
   value === "weekly" || value === "biweekly";
 
 const RECURRENCE_INTERVAL_WEEKS: Record<RecurrenceFrequency, number> = { weekly: 1, biweekly: 2 };
+
+type SeanceField = "patient" | "type" | "duration" | "date" | "time" | "recurrenceFrequency";
+type SeanceFieldErrors = Partial<Record<SeanceField, string>>;
 
 interface SeanceModalProps {
   children: React.ReactNode;
@@ -50,14 +54,20 @@ const SeanceModal = ({
   const [time, setTime] = useState<string | undefined>(defaultTime);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceCount, setRecurrenceCount] = useState(10);
+  const [errors, setErrors] = useState<SeanceFieldErrors>({});
 
   // À chaque ouverture, repartir du créneau cliqué (le composant peut rester monté entre deux ouvertures).
   useEffect(() => {
     if (isOpen) {
       setDate(defaultDate);
       setTime(defaultTime);
+      setErrors({});
     }
   }, [isOpen, defaultDate, defaultTime]);
+
+  // Un champ modifié efface son message d'erreur.
+  const clearError = (field: SeanceField) =>
+    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
 
   // Vérification de toutes les dates (récurrence incluse) à la soumission.
   const { mutate: checkTimeSlot } = useApiMutation(api.seance.check_time_slot);
@@ -73,6 +83,8 @@ const SeanceModal = ({
 
   const handleTypeChange = (type: string) => {
     setSeanceInfo("type", isSeanceType(type) ? type : "");
+    clearError("type");
+    clearError("duration");
 
     if (isBilanType(type)) {
       setSeanceInfo("duration", BILAN_DURATION);
@@ -83,11 +95,13 @@ const SeanceModal = ({
 
   const handleDurationChange = (duration: string) => {
     setSeanceInfo("duration", Number(duration));
+    clearError("duration");
   };
 
   const handleRecurrenceFrequencyChange = (frequency: string) => {
     if (isRecurrenceFrequency(frequency)) {
       setSeanceInfo("recurrenceFrequency", frequency);
+      clearError("recurrenceFrequency");
     }
   };
 
@@ -104,33 +118,29 @@ const SeanceModal = ({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const { type, duration } = seanceInfo;
-    if (!selectedPatientId) {
-      toast.warning("Veuillez choisir un patient");
+    const { type, duration, recurrenceFrequency } = seanceInfo;
+    const fieldErrors: SeanceFieldErrors = {};
+    if (!selectedPatientId) fieldErrors.patient = "Veuillez choisir un patient";
+    if (!type) fieldErrors.type = "Veuillez choisir un type de séance";
+    if (!duration) fieldErrors.duration = "Veuillez choisir une durée";
+    if (!date) fieldErrors.date = "Veuillez choisir une date";
+    if (!time) fieldErrors.time = "Veuillez choisir une heure";
+    if (isRecurring && !recurrenceFrequency) fieldErrors.recurrenceFrequency = "Veuillez choisir une fréquence";
+    setErrors(fieldErrors);
+
+    const firstError = Object.values(fieldErrors)[0];
+    if (firstError) {
+      toast.warning(firstError);
       return;
     }
-    if (!type) {
-      toast.warning("Veuillez choisir un type de séance");
-      return;
-    }
-    if (!duration) {
-      toast.warning("Veuillez choisir une durée");
-      return;
-    }
-    if (!date) {
-      toast.warning("Veuillez choisir une date");
-      return;
-    }
-    if (!time) {
-      toast.warning("Veuillez choisir une heure");
-      return;
-    }
+    // Déjà vérifiés ci-dessus ; répété pour le typage.
+    if (!selectedPatientId || !type || !duration || !date || !time) return;
 
     const errorMessage = (error: unknown) => convexErrorMessage(error, "erreur inattendue");
 
     try {
-      const dates = isRecurring && seanceInfo.recurrenceFrequency
-        ? recurringDates(date, RECURRENCE_INTERVAL_WEEKS[seanceInfo.recurrenceFrequency], recurrenceCount)
+      const dates = isRecurring && recurrenceFrequency
+        ? recurringDates(date, RECURRENCE_INTERVAL_WEEKS[recurrenceFrequency], recurrenceCount)
         : [date];
 
       // 1. Vérifier TOUTES les dates avant de créer quoi que ce soit : un conflit annule l'ensemble.
@@ -184,8 +194,14 @@ const SeanceModal = ({
           {!patientId && (
             <div className="space-y-2">
               <Label htmlFor="patient" className="text-xs font-normal">Patient</Label>
-              <Select onValueChange={(value) => setSelectedPatientId(patients?.find((p) => p._id === value)?._id ?? "")} value={selectedPatientId}>
-                <SelectTrigger>
+              <Select
+                onValueChange={(value) => {
+                  setSelectedPatientId(patients?.find((p) => p._id === value)?._id ?? "");
+                  clearError("patient");
+                }}
+                value={selectedPatientId}
+              >
+                <SelectTrigger aria-invalid={!!errors.patient}>
                   <SelectValue placeholder="Sélectionner un patient..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -196,6 +212,7 @@ const SeanceModal = ({
                   ))}
                 </SelectContent>
               </Select>
+              <FieldError message={errors.patient} />
             </div>
           )}
 
@@ -203,7 +220,7 @@ const SeanceModal = ({
           <div className="space-y-2">
             <Label htmlFor="type" className="text-xs font-normal">Type de séance</Label>
             <Select onValueChange={handleTypeChange} value={seanceInfo.type}>
-              <SelectTrigger>
+              <SelectTrigger aria-invalid={!!errors.type}>
                 <SelectValue placeholder="Sélectionner un type..."/>
               </SelectTrigger>
               <SelectContent>
@@ -212,6 +229,7 @@ const SeanceModal = ({
                 <SelectItem value="Bilan d'évolution">Bilan d&apos;évolution</SelectItem>
               </SelectContent>
             </Select>
+            <FieldError message={errors.type} />
           </div>
 
           {/* Seance Duration Select */}
@@ -222,7 +240,7 @@ const SeanceModal = ({
               value={seanceInfo.duration?.toString() ?? ""}
               disabled={!seanceInfo.type || isBilanType(seanceInfo.type)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-invalid={!!errors.duration}>
                 <SelectValue>
                   {isBilanType(seanceInfo.type)
                       ? "2h30"
@@ -240,10 +258,24 @@ const SeanceModal = ({
                 )}
               </SelectContent>
             </Select>
+            <FieldError message={errors.duration} />
           </div>
 
           {/* Seance Date & Time Select */}
-          <SeanceSlotFields date={date} time={time} onDateChange={setDate} onTimeChange={setTime} />
+          <SeanceSlotFields
+            date={date}
+            time={time}
+            onDateChange={(value) => {
+              setDate(value);
+              clearError("date");
+            }}
+            onTimeChange={(value) => {
+              setTime(value);
+              clearError("time");
+            }}
+            dateError={errors.date}
+            timeError={errors.time}
+          />
 
           {/* Seance Recurrence Select */}
           <div className="flex flex-col w-full gap-4 min-h-36 py-2">
@@ -253,14 +285,15 @@ const SeanceModal = ({
                 onCheckedChange={(checked: boolean) => {
                   setIsRecurring(!!checked);
                   setSeanceInfo("isRecurring", !!checked);
+                  clearError("recurrenceFrequency");
                 }}
               />
               <Label>Récurrence ?</Label>
             </div>
             {isRecurring && (
               <div className="space-y-4">
-                <Select onValueChange={handleRecurrenceFrequencyChange}>
-                  <SelectTrigger>
+                <Select onValueChange={handleRecurrenceFrequencyChange} value={seanceInfo.recurrenceFrequency ?? ""}>
+                  <SelectTrigger aria-invalid={!!errors.recurrenceFrequency}>
                     <SelectValue placeholder="Sélectionner la fréquence..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -268,6 +301,7 @@ const SeanceModal = ({
                     <SelectItem value="biweekly">Bihebdomadaire</SelectItem>
                   </SelectContent>
                 </Select>
+                <FieldError message={errors.recurrenceFrequency} />
                 <div className="flex items-center gap-2">
                   <Label>Nombre de séances:</Label>
                   <Input

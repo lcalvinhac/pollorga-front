@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./lib/auth";
 import { filterPatientsBySearch } from "./lib/search";
 import { patientStatusValidator } from "./lib/patientStatus";
+import { validatePatientFields } from "./lib/patientValidation";
 import { mutationWithTriggers } from "./lib/triggers";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
@@ -39,6 +40,15 @@ function assertValidDoB(DoB: string) {
     }
 }
 
+// Nom non vide et email bien formé : refuser avec le message affiché sous le champ.
+function assertValidNameAndEmail(fields: { lastName: string; email: string }) {
+    const errors = validatePatientFields(fields);
+    const message = errors.lastName ?? errors.email;
+    if (message) {
+        throw new ConvexError(message);
+    }
+}
+
 export const create = mutation({
     args: {
         firstName: v.string(),
@@ -51,6 +61,7 @@ export const create = mutation({
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         assertValidDoB(args.DoB);
+        assertValidNameAndEmail(args);
 
         await ctx.db.insert("patients", {
             firstName: args.firstName,
@@ -89,6 +100,7 @@ export const update = mutation({
         const userId = await requireUserId(ctx);
         await getOwned(ctx, "patients", args.id, userId);
         assertValidDoB(args.DoB);
+        assertValidNameAndEmail(args);
         await ctx.db.patch(args.id, {
             firstName: args.firstName,
             lastName: args.lastName,

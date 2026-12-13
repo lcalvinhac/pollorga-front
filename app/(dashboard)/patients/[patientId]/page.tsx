@@ -1,6 +1,6 @@
 "use client";
 
-import PatientForm from "@/components/patient-form";
+import PatientForm, { validatePatientForm } from "@/components/patient-form";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -15,13 +15,15 @@ import { calculateAge } from "@/lib/utils";
 import PatientStatus from "../../_components/patient-status";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
+import type { PatientFieldErrors } from "@/convex/lib/patientValidation";
 
 const PatientPage = () => {
     const { patientId } = useParams<{ patientId: Id<"patients"> }>();
     const patient = useQuery(api.patients.get_by_id, { id: patientId });
     const updatePatient = useApiMutation(api.patients.update);
-    const { setPatientInfo, patientInfo } = usePatientModal();
+    const { setPatientInfo, patientInfo, reset } = usePatientModal();
     const [disabled, setDisabled] = useState<boolean>(true);
+    const [errors, setErrors] = useState<PatientFieldErrors>({});
 
     // Remplit le formulaire avec les valeurs enregistrées (chargement et "Annuler").
     const resetForm = useCallback(() => {
@@ -33,14 +35,25 @@ const PatientPage = () => {
             setPatientInfo("DoB", DoB);
             setPatientInfo("directPayment", directPayment);
         }
+        setErrors({});
     }, [patient, setPatientInfo]);
 
     useEffect(() => {
         resetForm();
     }, [resetForm]);
 
+    // Le store est partagé avec la modale "Ajouter un patient" : le vider en quittant la page.
+    useEffect(() => reset, [reset]);
+
     const onUpdatePatient = async () => {
         if (!patient) return;
+        const fieldErrors = validatePatientForm(patientInfo);
+        setErrors(fieldErrors);
+        const firstError = Object.values(fieldErrors)[0];
+        if (firstError) {
+            toast.error(firstError);
+            return;
+        }
         try {
             await updatePatient.mutate({
                 id: patient._id,
@@ -81,7 +94,7 @@ const PatientPage = () => {
                     </h1>
                     <PatientStatus status={patient.status} />
                 </div>
-                <PatientForm disabled={disabled}/>
+                <PatientForm disabled={disabled} errors={errors} />
                 <div>
                     {disabled ? (
                         <Button onClick={() => setDisabled(!disabled)}>
