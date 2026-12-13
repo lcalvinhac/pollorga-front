@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogAction
 } from "@/components/ui/alert-dialog"
+import { buttonVariants } from "@/components/ui/button"
 
 interface ConfirmModalProps {
   children: React.ReactNode;
@@ -18,6 +19,8 @@ interface ConfirmModalProps {
   disabled?: boolean;
   header: string;
   description?: string;
+  confirmLabel?: string;
+  destructive?: boolean;
 }
 
 export const ConfirmModal = ({
@@ -25,7 +28,9 @@ export const ConfirmModal = ({
   onConfirm,
   disabled,
   header,
-  description
+  description,
+  confirmLabel = "Confirmer",
+  destructive = false,
 }: ConfirmModalProps) => {
 
   const handleConfirm = () => {
@@ -44,7 +49,13 @@ export const ConfirmModal = ({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Annuler</AlertDialogCancel>
-          <AlertDialogAction disabled={disabled} onClick={handleConfirm}>Confirmer</AlertDialogAction>
+          <AlertDialogAction
+            disabled={disabled}
+            onClick={handleConfirm}
+            className={destructive ? buttonVariants({ variant: "destructive" }) : undefined}
+          >
+            {confirmLabel}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

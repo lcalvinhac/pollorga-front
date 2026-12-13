@@ -7,6 +7,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { ConfirmModal } from "@/components/modals/confirm-modal";
 
 interface PatientNotesProps {
     patientId: Id<"patients">;
@@ -30,6 +31,7 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
 
     const handleDeleteNote = (id: Id<"notes">) => {
         deleteNote.mutate({ id })
+            .then(() => toast.success("Note supprimée"))
             .catch(() => toast.error("La note n'a pas pu être supprimée..."));
     };
 
@@ -77,14 +79,22 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
                                         >
                                             <Pencil size={16} />
                                         </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label="Supprimer la note"
-                                            onClick={() => handleDeleteNote(note._id)}
+                                        <ConfirmModal
+                                            header="Supprimer la note"
+                                            description="La note sera définitivement supprimée. Continuer ?"
+                                            onConfirm={() => handleDeleteNote(note._id)}
+                                            disabled={deleteNote.pending}
+                                            confirmLabel="Supprimer"
+                                            destructive
+                                        >
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label="Supprimer la note"
                                             >
-                                            <Trash2 size={16} />
-                                        </Button>
+                                                <Trash2 size={16} />
+                                            </Button>
+                                        </ConfirmModal>
                                     </div>
                                 </div>
                                 <p className="text-sm leading-relaxed text-foreground/90">{note.text}</p>

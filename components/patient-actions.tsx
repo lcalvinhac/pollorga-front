@@ -24,6 +24,8 @@ interface PatientActionsProps {
   side?: DropdownMenuContentProps["side"];
   sideOffset?: DropdownMenuContentProps["sideOffset"]
   id: Id<"patients">;
+  firstName: string;
+  lastName: string;
 }
 
 export const PatientActions = ({
@@ -31,6 +33,8 @@ export const PatientActions = ({
   side,
   sideOffset,
   id,
+  firstName,
+  lastName,
 }: PatientActionsProps) => {
 
   const removePatient = useApiMutation(api.patients.remove)
@@ -129,8 +133,10 @@ export const PatientActions = ({
 
         {/* Delete Button */}
         <ConfirmModal
-          header="Supprimer le patient ?"
-          description="Cette action supprimera le patient et les séances associées définitivement. Êtes-vous sûr de continuer ?"
+          header={`Supprimer ${firstName} ${lastName} ?`}
+          description="Cette action supprimera définitivement le patient, ses séances, ses notes et son historique de facturation. Pour garder son dossier, passez plutôt son statut à « Terminé »."
+          confirmLabel="Supprimer"
+          destructive
           onConfirm={onDelete}
           disabled={removePatient.pending}
         >
