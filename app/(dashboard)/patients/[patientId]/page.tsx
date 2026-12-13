@@ -21,7 +21,7 @@ const PatientPage = () => {
     const { patientId } = useParams<{ patientId: Id<"patients"> }>();
     const patient = useQuery(api.patients.get_by_id, { id: patientId });
     const updatePatient = useApiMutation(api.patients.update);
-    const { setPatientInfo, patientInfo, reset } = usePatientModal();
+    const { setPatientInfo, patientInfo } = usePatientModal();
     const [disabled, setDisabled] = useState<boolean>(true);
     const [errors, setErrors] = useState<PatientFieldErrors>({});
 
@@ -42,8 +42,9 @@ const PatientPage = () => {
         resetForm();
     }, [resetForm]);
 
-    // Le store est partagé avec la modale "Ajouter un patient" : le vider en quittant la page.
-    useEffect(() => reset, [reset]);
+    // Un champ modifié efface son message d'erreur.
+    const clearError = useCallback((field: keyof PatientFieldErrors) =>
+        setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current)), []);
 
     const onUpdatePatient = async () => {
         if (!patient) return;
@@ -94,7 +95,7 @@ const PatientPage = () => {
                     </h1>
                     <PatientStatus status={patient.status} />
                 </div>
-                <PatientForm disabled={disabled} errors={errors} />
+                <PatientForm disabled={disabled} errors={errors} onFieldChange={clearError} />
                 <div>
                     {disabled ? (
                         <Button onClick={() => setDisabled(!disabled)}>

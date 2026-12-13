@@ -8,7 +8,8 @@ export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const LAST_NAME_REQUIRED = "Veuillez renseigner le nom.";
 export const EMAIL_INVALID = "Adresse email invalide.";
 
-// `firstName` et `DoB` ne sont remplis que par les formulaires (le serveur a ses propres contrôles).
+// `firstName` et `DoB` ne sont remplis que par les formulaires : le serveur vérifie `DoB` à part
+// (`assertValidDoB`) et ne vérifie pas `firstName`.
 export type PatientFieldErrors = Partial<Record<"firstName" | "lastName" | "email" | "DoB", string>>;
 
 /** Erreurs du nom et de l'email ; un objet vide si les deux sont valides. */

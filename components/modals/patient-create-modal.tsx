@@ -1,7 +1,7 @@
 import { api } from "@/convex/_generated/api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { usePatientModal } from "@/store/use-patient-modal"
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogFooter, DialogClose, DialogContent, DialogTitle } from "../ui/dialog";
 import { Button } from "../ui/button";
 import PatientForm, { validatePatientForm } from "../patient-form";
@@ -16,6 +16,10 @@ const PatientCreateModal = () => {
     const [errors, setErrors] = useState<PatientFieldErrors>({});
 
     const createPatient = useApiMutation(api.patients.create)
+
+    // Un champ modifié efface son message d'erreur.
+    const clearError = useCallback((field: keyof PatientFieldErrors) =>
+        setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current)), []);
 
     // Les messages d'erreur ne survivent pas à la fermeture ; le brouillon, si.
     useEffect(() => {
@@ -37,8 +41,8 @@ const PatientCreateModal = () => {
 
             await createPatient.mutate({ ...patientInfo })
             toast.success("Patient ajouté !")
-            reset()
             onClose()
+            reset()
 
         } catch (error) {
             // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
@@ -55,7 +59,7 @@ const PatientCreateModal = () => {
                     <DialogTitle>
                         Informations personnelles
                     </DialogTitle>
-                    <PatientForm disabled={!isOpen} errors={errors} />
+                    <PatientForm disabled={!isOpen} errors={errors} onFieldChange={clearError} />
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button variant={"secondary"}>Annuler</Button>

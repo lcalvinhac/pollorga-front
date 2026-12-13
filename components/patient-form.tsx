@@ -32,10 +32,13 @@ interface PatientFormProps {
     disabled: boolean;
     /** Messages affichés sous les champs concernés. */
     errors?: PatientFieldErrors;
+    /** Appelé quand un champ validé est modifié (pour effacer son message). */
+    onFieldChange?: (field: keyof PatientFieldErrors) => void;
 }
 const PatientForm = ({
     disabled,
     errors = {},
+    onFieldChange,
 }: PatientFormProps) => {
 
     const { patientInfo, setPatientInfo } = usePatientModal();
@@ -47,14 +50,16 @@ const PatientForm = ({
         const { name, value } = e.target;
         if (isTextField(name)) {
             setPatientInfo(name, value);
+            onFieldChange?.(name);
         }
-    }, [setPatientInfo]);
+    }, [setPatientInfo, onFieldChange]);
 
     const handleDateOfBirthChange = useCallback((date: Date | null) => {
         if (date) {
             setPatientInfo('DoB', formatDate(date));
+            onFieldChange?.('DoB');
         }
-    }, [setPatientInfo]);
+    }, [setPatientInfo, onFieldChange]);
 
     const handleDirectPaymentChange = useCallback((checked: boolean) => {
         setPatientInfo('directPayment', checked);

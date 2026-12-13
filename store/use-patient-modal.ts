@@ -6,8 +6,9 @@ export type PatientInfo = Pick<Doc<"patients">, "firstName" | "lastName" | "emai
 interface IPatientModal {
     isOpen: boolean;
     patientInfo: PatientInfo;
-    // Vrai tant qu'un brouillon de création n'est ni enregistré ni remis à zéro.
-    hasDraft: boolean;
+    // Brouillon de création mis de côté à la fermeture (Échap ou "Annuler"), rouvert par `onOpen`.
+    // Séparé de `patientInfo`, que la page d'un patient remplit aussi.
+    draft: PatientInfo | null;
     onOpen: () => void;
     onClose: () => void;
     reset: () => void;
@@ -26,14 +27,13 @@ const defaultPatientInfos: PatientInfo = {
 export const usePatientModal = create<IPatientModal>((set) => ({
     isOpen: false,
     patientInfo: defaultPatientInfos,
-    hasDraft: false,
-    // Repart d'un formulaire vide, sauf s'il reste un brouillon (fermé par Échap ou "Annuler").
-    onOpen: () => set((state) => state.hasDraft
-        ? { isOpen: true }
-        : { isOpen: true, hasDraft: true, patientInfo: defaultPatientInfos }),
-    // Ferme seulement : le brouillon est conservé jusqu'au prochain enregistrement.
-    onClose: () => set({ isOpen: false }),
-    reset: () => set({ hasDraft: false, patientInfo: defaultPatientInfos }),
+    draft: null,
+    // Rouvre le brouillon s'il y en a un, sinon un formulaire vide.
+    onOpen: () => set((state) => ({ isOpen: true, patientInfo: state.draft ?? defaultPatientInfos })),
+    // Ferme en mettant le formulaire de côté comme brouillon.
+    onClose: () => set((state) => ({ isOpen: false, draft: state.patientInfo })),
+    // Après un enregistrement réussi : plus de brouillon, formulaire vide.
+    reset: () => set({ draft: null, patientInfo: defaultPatientInfos }),
     setPatientInfo: (name, value) => set((state) => ({
         patientInfo: {
             ...state.patientInfo,
