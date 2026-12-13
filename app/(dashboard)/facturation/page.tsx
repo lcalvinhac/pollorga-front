@@ -144,7 +144,7 @@ export default function BillingPage() {
         {/* Diagramme état de facturation */}
         <Card className="flex flex-col self-start p-5">
           <CardTitle>État de la facturation</CardTitle>
-          <div className="flex flex-1 items-center">
+          <div className="flex items-center">
             <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full max-w-[250px]">
               <RadialBarChart data={chartData} startAngle={90} endAngle={-270} innerRadius={100} outerRadius={150}>
                 <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
