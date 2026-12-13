@@ -57,6 +57,7 @@ const BillingPage = () => {
     const [invoiceHTML, setInvoiceHTML] = useState<string | null>(null);
     const [isSendEnabled, setIsSendEnabled] = useState<boolean>(false)
     const [isSending, setIsSending] = useState<boolean>(false);
+    const [isDownloading, setIsDownloading] = useState<boolean>(false);
     // PDF (base64) rendu pour le HTML courant : téléchargement et envoi le réutilisent
     // au lieu de relancer Chromium. La clé `html` invalide le cache dès que l'aperçu change.
     const pdfCache = useRef<{ html: string; pdf: Promise<RenderedPdf> } | null>(null);
@@ -81,6 +82,10 @@ const BillingPage = () => {
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
     if (!patient) return null;
+
+    // Les deux chemins d'envoi passent par la même confirmation, qui affiche le destinataire.
+    const sendHeader = alreadyBilled ? "Envoyer un mail de relance ?" : "Envoyer la facture par email";
+    const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées. " : ""}La facture sera envoyée à ${patient.email}. Continuer ?`;
 
     const handlePreview = async () => {
         if (selectedSeances.length === 0) {
@@ -159,6 +164,7 @@ const BillingPage = () => {
             return;
         }
 
+        setIsDownloading(true);
         try {
             const { bytes } = await getPdf(invoiceHTML);
             const pdfBlob = new Blob([bytes], { type: "application/pdf" });
@@ -174,6 +180,8 @@ const BillingPage = () => {
         } catch (error) {
             console.error("Le téléchargement a échoué", error);
             toast.error(error instanceof PdfGenerationError ? `Le téléchargement a échoué : ${error.message}` : "Le téléchargement a échoué");
+        } finally {
+            setIsDownloading(false);
         }
     };
 
@@ -290,8 +298,8 @@ const BillingPage = () => {
                     <div className="flex items-center gap-4">
                         {!isSendEnabled && (
                             <ConfirmModal
-                                header={alreadyBilled ? "Envoyer un mail de relance ?" : "Envoyer la facture par email"}
-                                description={alreadyBilled ? "Ces séances ont déjà été facturées. Voulez-vous envoyer une relance ?" : "Êtes-vous prêt à envoyer la facture par email ?"}
+                                header={sendHeader}
+                                description={sendDescription}
                                 onConfirm={handleSendEmail}
                                 disabled={!invoiceHTML}
                             >
@@ -301,9 +309,9 @@ const BillingPage = () => {
                                 </Button>
                             </ConfirmModal>
                         )}
-                        <Button variant="outline" className="w-full" onClick={handleDownload}>
+                        <Button variant="outline" className="w-full" onClick={handleDownload} disabled={isDownloading}>
                             <Download />
-                            Télécharger le PDF
+                            {isDownloading ? "Génération du PDF…" : "Télécharger le PDF"}
                         </Button>
                     </div>
                 </div>
@@ -326,10 +334,17 @@ const BillingPage = () => {
                         isSendEnabled && (
                             <>
                                 <Textarea className="min-h-32 bg-card" placeholder="Rédigez un message…" aria-label="Message personnalisé" />
-                                <Button onClick={handleSendEmail} type="submit" className="self-start">
-                                    <Send />
-                                    Envoyer avec ce message
-                                </Button>
+                                <ConfirmModal
+                                    header={sendHeader}
+                                    description={sendDescription}
+                                    onConfirm={handleSendEmail}
+                                    disabled={!invoiceHTML}
+                                >
+                                    <Button type="button" className="self-start">
+                                        <Send />
+                                        Envoyer avec ce message
+                                    </Button>
+                                </ConfirmModal>
                             </>
 
                         )
