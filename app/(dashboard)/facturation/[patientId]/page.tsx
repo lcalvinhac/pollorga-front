@@ -84,7 +84,7 @@ const BillingPage = () => {
     if (!patient) return null;
 
     // Les deux chemins d'envoi passent par la même confirmation, qui affiche le destinataire
-    // (désactivée tant qu'il n'y a ni aperçu ni adresse email).
+    // (désactivée tant qu'il manque l'aperçu ou l'adresse email du patient).
     const sendHeader = alreadyBilled ? "Envoyer un mail de relance ?" : "Envoyer la facture par email";
     const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées. " : ""}La facture sera envoyée à ${patient.email}. Continuer ?`;
 
@@ -187,6 +187,8 @@ const BillingPage = () => {
     };
 
     const handleSendEmail = async () => {
+        // Garde contre un second envoi (ex. clavier : Entrée sur le bouton pendant l'envoi).
+        if (isSending) return;
         setIsSending(true);
 
         const firstSeance = selectedSeances[0];
@@ -302,7 +304,7 @@ const BillingPage = () => {
                                 header={sendHeader}
                                 description={sendDescription}
                                 onConfirm={handleSendEmail}
-                                disabled={!invoiceHTML || !patient.email}
+                                disabled={!invoiceHTML || !patient.email || isSending}
                             >
                                 <Button className="w-full">
                                     <Send />
@@ -315,6 +317,11 @@ const BillingPage = () => {
                             {isDownloading ? "Génération du PDF…" : "Télécharger le PDF"}
                         </Button>
                     </div>
+                    {!patient.email && (
+                        <p className="text-sm text-muted-foreground">
+                            Ce patient n&apos;a pas d&apos;adresse email : ajoutez-la dans sa fiche pour envoyer la facture.
+                        </p>
+                    )}
                 </div>
 
 
@@ -339,7 +346,7 @@ const BillingPage = () => {
                                     header={sendHeader}
                                     description={sendDescription}
                                     onConfirm={handleSendEmail}
-                                    disabled={!invoiceHTML || !patient.email}
+                                    disabled={!invoiceHTML || !patient.email || isSending}
                                 >
                                     <Button type="button" className="self-start">
                                         <Send />
