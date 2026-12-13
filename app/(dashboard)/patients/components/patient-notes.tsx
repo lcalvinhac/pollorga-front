@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
+import { convexErrorMessage } from "@/lib/convex-error";
 
 interface PatientNotesProps {
     patientId: Id<"patients">;
@@ -32,7 +33,7 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
     const handleDeleteNote = (id: Id<"notes">) => {
         deleteNote.mutate({ id })
             .then(() => toast.success("Note supprimée"))
-            .catch(() => toast.error("La note n'a pas pu être supprimée..."));
+            .catch((error) => toast.error(convexErrorMessage(error, "La note n'a pas pu être supprimée...")));
     };
 
     if (!notes) return null;
