@@ -1,7 +1,7 @@
 import { usePatientModal, type PatientInfo } from "@/store/use-patient-modal";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import React, { useCallback } from "react";
+import React, { useCallback, useId } from "react";
 import DateSelect from "./date-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDate } from "@/lib/utils";
@@ -25,6 +25,8 @@ const PatientForm = ({
     const { patientInfo, setPatientInfo } = usePatientModal();
     const currentYear = new Date().getFullYear();
     const dobMinYear = currentYear - DOB_MAX_AGE;
+    const dobLabelId = useId();
+    const directPaymentHintId = useId();
 
 
     const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,9 +92,10 @@ const PatientForm = ({
             </div>
             {/* Date of Birth Select */}
             <div className="col-span-2">
-                <Label htmlFor="DoB" className="text-xs font-normal">Date de naissance</Label>
+                <Label id={dobLabelId} className="text-xs font-normal">Date de naissance</Label>
                 <DateSelect
                     disabled={disabled}
+                    labelledBy={dobLabelId}
                     minYear={dobMinYear}
                     maxYear={currentYear}
                     onChange={handleDateOfBirthChange}
@@ -103,13 +106,14 @@ const PatientForm = ({
             <div className="col-span-2 flex items-center gap-2">
                 <Checkbox
                     id="directPayment"
+                    aria-describedby={directPaymentHintId}
                     disabled={disabled}
                     checked={patientInfo.directPayment}
                     onCheckedChange={(checked: boolean) => handleDirectPaymentChange(checked === true)}
                 />
                 <div className="flex flex-col">
                     <Label htmlFor="directPayment" className="text-xs font-normal">Règlement direct</Label>
-                    <span className="text-xs text-muted-foreground">Le patient règle à chaque séance, pas de facture mensuelle</span>
+                    <span id={directPaymentHintId} className="text-xs text-muted-foreground">Le patient règle à chaque séance, pas de facture mensuelle</span>
                 </div>
             </div>
         </div>

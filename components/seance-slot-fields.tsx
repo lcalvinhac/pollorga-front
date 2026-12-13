@@ -1,6 +1,7 @@
 import DateSelect from "@/components/date-select";
 import TimePicker from "@/components/time-picker";
 import { Label } from "@/components/ui/label";
+import { useId } from "react";
 import { cn, formatDate } from "@/lib/utils";
 
 interface SeanceSlotFieldsProps {
@@ -23,18 +24,22 @@ export const SeanceSlotFields = ({
   dateLabel = "Date",
   timeLabel = "Heure",
   className,
-}: SeanceSlotFieldsProps) => (
-  <div className={cn("grid grid-cols-2 gap-8", className)}>
-    <div className="space-y-2">
-      <Label className="text-xs font-normal">{dateLabel}</Label>
-      <DateSelect
-        value={date}
-        onChange={(selected) => onDateChange(selected ? formatDate(selected) : undefined)}
-      />
+}: SeanceSlotFieldsProps) => {
+  const dateLabelId = useId();
+  return (
+    <div className={cn("grid grid-cols-2 gap-8", className)}>
+      <div className="space-y-2">
+        <Label id={dateLabelId} className="text-xs font-normal">{dateLabel}</Label>
+        <DateSelect
+          labelledBy={dateLabelId}
+          value={date}
+          onChange={(selected) => onDateChange(selected ? formatDate(selected) : undefined)}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label className="text-xs font-normal">{timeLabel}</Label>
+        <TimePicker value={time} onChange={(selected) => onTimeChange(selected || undefined)} />
+      </div>
     </div>
-    <div className="space-y-2">
-      <Label className="text-xs font-normal">{timeLabel}</Label>
-      <TimePicker value={time} onChange={(selected) => onTimeChange(selected || undefined)} />
-    </div>
-  </div>
-);
+  );
+};

@@ -72,8 +72,10 @@ export default function BillingPage() {
 
   const stats = computeBillingStats(monthlySeances);
   const { monthTotal, billingProgress, paymentProgress } = stats;
-  const unbilledSeances = stats.total - (stats.billed + stats.paid);
-  const chartData = [{ unbilledSeances, billedSeances: stats.billed, payedSeances: stats.paid }]
+  const chartData = [{ unbilledSeances: stats.total - (stats.billed + stats.paid), billedSeances: stats.billed, payedSeances: stats.paid }]
+  // Une séance payée est le plus souvent aussi facturée : les deux nombres se recoupent,
+  // les non facturées se déduisent donc des seules facturées.
+  const chartLabel = `État de la facturation. Séances du mois : ${stats.total} ; facturées : ${stats.billed} ; payées : ${stats.paid} ; non facturées : ${stats.total - stats.billed}`;
 
   const setBillingState = async (patientId: Id<"patients">, currentPaymentStatus: boolean, patientName: string) => {
     try {
@@ -151,7 +153,7 @@ export default function BillingPage() {
             <ChartContainer
               config={chartConfig}
               role="img"
-              aria-label={`État de la facturation : ${stats.paid} payées, ${stats.billed} facturées, ${unbilledSeances} non facturées, sur ${stats.total} séances`}
+              aria-label={chartLabel}
               className="mx-auto aspect-square w-full max-w-[250px]"
             >
               <RadialBarChart data={chartData} startAngle={90} endAngle={-270} innerRadius={100} outerRadius={150}>
