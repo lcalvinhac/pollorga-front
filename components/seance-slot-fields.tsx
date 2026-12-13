@@ -33,7 +33,7 @@ export const SeanceSlotFields = ({
 }: SeanceSlotFieldsProps) => {
   const dateLabelId = useId();
   return (
-    <div className={cn("grid grid-cols-2 gap-8", className)}>
+    <div className={cn("flex flex-col gap-4", className)}>
       <div className="space-y-2">
         <Label id={dateLabelId} className="text-xs font-normal">{dateLabel}</Label>
         <DateSelect

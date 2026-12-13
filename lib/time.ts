@@ -80,8 +80,9 @@ export function recurringDates(start: string, intervalWeeks: number, count: numb
 };
 
 /**
- * "2026-12-08" -> "08/12/2026". Format d'affichage unique des dates de séance
- * (notes, liste des patients, tableau de la facture). Jour lu en heure locale.
+ * "2026-12-08" -> "08/12/2026". Format d'affichage des dates de séance dans l'UI
+ * et la facture PDF : passer par ce helper plutôt que par toLocaleDateString.
+ * Jour lu en heure locale (parseLocalDate), sans décalage UTC.
  */
 export function formatDateToFrLocale(dateStr: string): string {
     return parseLocalDate(dateStr).toLocaleDateString("fr-FR");

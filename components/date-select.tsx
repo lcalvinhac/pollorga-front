@@ -87,9 +87,9 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
     const selectedYear = parts.year?.toString() ?? "";
 
     return (
-        <div className="flex gap-2" role="group" aria-labelledby={labelledBy}>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby={labelledBy}>
             <Select value={selectedDay} disabled={disabled} onValueChange={(v) => handleDateChange(v, "day")}>
-                <SelectTrigger className="w-20" aria-label="Jour">
+                <SelectTrigger className="w-20 shrink-0" aria-label="Jour">
                     {selectedDay || <span className={placeholderClass}>Jour</span>}
                 </SelectTrigger>
                 <SelectContent>
@@ -100,7 +100,7 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
             </Select>
 
             <Select value={selectedMonth} disabled={disabled} onValueChange={(v) => handleDateChange(v, "month")}>
-                <SelectTrigger className="w-32" aria-label="Mois">
+                <SelectTrigger className="w-32 shrink-0" aria-label="Mois">
                     {selectedMonth ? capitalize(selectedMonth) : <span className={placeholderClass}>Mois</span>}
                 </SelectTrigger>
                 <SelectContent>
@@ -111,7 +111,7 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
             </Select>
 
             <Select value={selectedYear} disabled={disabled} onValueChange={(v) => handleDateChange(v, "year")}>
-                <SelectTrigger className="w-32" aria-label="Année">
+                <SelectTrigger className="w-32 shrink-0" aria-label="Année">
                     {selectedYear || <span className={placeholderClass}>Année</span>}
                 </SelectTrigger>
                 <SelectContent>
