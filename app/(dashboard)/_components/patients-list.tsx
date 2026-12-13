@@ -69,7 +69,7 @@ const PatientsList = () => {
                                 <SeanceStatus patientId={patient._id} billing={patient.billing} />
                             </TableCell>
                             <TableCell className="w-12 text-right">
-                                <PatientActions id={patient._id}>
+                                <PatientActions id={patient._id} firstName={patient.firstName} lastName={patient.lastName}>
                                     <button type="button" aria-label={`Actions pour ${patient.firstName} ${patient.lastName}`} className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
                                         <MoreHorizontal className="size-4" />
                                     </button>
