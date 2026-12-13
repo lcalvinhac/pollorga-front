@@ -138,22 +138,17 @@ const SeanceTable = ({
                     Array.from({ length: 5 }, (_, i) => (
                         <Skeleton key={i} className="h-11 w-full" />
                     ))
+                ) : aggregatedSeances.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-muted-foreground">Aucune séance ce mois-ci.</p>
                 ) : (
-                    <>
-                        {aggregatedSeances.map((seance) => (
-                            <SeanceRow
-                                key={seance._id}
-                                seance={seance}
-                                isSelected={selectedIds.has(seance._id)}
-                                onSelect={() => toggleSeanceSelect(seance)}
-                            />
-                        ))}
-                        {aggregatedSeances.length < 5 && (
-                            Array.from({ length: 5 - aggregatedSeances.length }, (_, i) => (
-                                <Skeleton key={i} className="h-11 w-full" />
-                            ))
-                        )}
-                    </>
+                    aggregatedSeances.map((seance) => (
+                        <SeanceRow
+                            key={seance._id}
+                            seance={seance}
+                            isSelected={selectedIds.has(seance._id)}
+                            onSelect={() => toggleSeanceSelect(seance)}
+                        />
+                    ))
                 )}
             </div>
         </div>
