@@ -7,6 +7,8 @@
 export interface PatientMonthBilling {
     directPayment: boolean;
     total: number;
+    /** Montant des séances passées ou du jour : compté comme encaissé pour les patients en paiement direct. */
+    elapsedTotal: number;
     sessionCount: number;
     /** Séances pas encore facturées. */
     billableCount: number;
@@ -20,12 +22,18 @@ export interface BillingStats {
     billed: number;
     /** Séances payées. */
     paid: number;
-    /** Montant encaissé en euros : tout le total en paiement direct, sinon au prorata des séances payées. */
+    /**
+     * Montant encaissé en euros : en paiement direct, les séances passées ou du jour ;
+     * sinon au prorata des séances payées.
+     */
     monthTotal: number;
-    /** Part des séances facturées, en %, une décimale ("0.0" sans séance). */
-    billingProgress: string;
-    /** Part des séances facturées qui sont payées, en %, une décimale ("0.0" sans séance facturée). */
-    paymentProgress: string;
+    /** Part des séances facturées, en % (0 sans séance). */
+    billingProgress: number;
+    /**
+     * Part des séances payées, en %, rapportée au plus grand des nombres de séances
+     * facturées et payées, pour rester <= 100 % quand des séances sont payées sans être facturées.
+     */
+    paymentProgress: number;
 }
 
 export function computeBillingStats(rows: readonly PatientMonthBilling[] | undefined): BillingStats {
@@ -38,20 +46,26 @@ export function computeBillingStats(rows: readonly PatientMonthBilling[] | undef
         billed += row.sessionCount - row.billableCount;
         paid += row.paidCount;
         if (row.directPayment) {
-            monthTotal += row.total;
+            monthTotal += row.elapsedTotal;
         } else {
             const paidRatio = row.sessionCount > 0 ? row.paidCount / row.sessionCount : 0;
             monthTotal += row.total * paidRatio;
         }
     }
+    const paymentBase = Math.max(billed, paid);
     return {
         total,
         billed,
         paid,
         monthTotal,
-        billingProgress: total > 0 ? ((billed / total) * 100).toFixed(1) : "0.0",
-        paymentProgress: billed > 0 ? ((paid / billed) * 100).toFixed(1) : "0.0",
+        billingProgress: total > 0 ? (billed / total) * 100 : 0,
+        paymentProgress: paymentBase > 0 ? (paid / paymentBase) * 100 : 0,
     };
+}
+
+/** Pourcentage au format français, une décimale au plus ("12,5", "0"). */
+export function formatPercent(value: number): string {
+    return value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 }
 
 /** Montant en euros arrondi à l'euro, format français ("1 234 €"). */

@@ -406,7 +406,12 @@ async function billedDuration(db: DatabaseReader, userId: string, seance: Doc<"s
 export const get_monthly_billing = query({
   args: {
     month: v.optional(v.number()),
-    year: v.optional(v.number())
+    year: v.optional(v.number()),
+    /**
+     * Jour local du client ("YYYY-MM-DD") : borne des séances en paiement direct comptées
+     * comme encaissées. Fourni par le client car Convex tourne en UTC.
+     */
+    today: v.string(),
   },
   returns: v.array(
     v.object({
@@ -415,6 +420,8 @@ export const get_monthly_billing = query({
       directPayment: v.boolean(),
       seances: v.array(seanceDoc),
       total: v.number(),
+      /** Montant des séances passées ou du jour (date <= today). */
+      elapsedTotal: v.number(),
       sessionCount: v.number(),
       billableCount: v.number(),
       paidCount: v.number(),
@@ -422,9 +429,11 @@ export const get_monthly_billing = query({
   ),
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-    const today = new Date();
-    const year = args.year ?? today.getFullYear();
-    const month = args.month ?? today.getMonth() + 1;
+    if (!isValidDate(args.today)) throw new ConvexError("Date invalide");
+    // Mois par défaut tiré du jour local du client, pas de l'horloge UTC du serveur.
+    const [todayYear, todayMonth] = args.today.split("-").map(Number);
+    const year = args.year ?? todayYear!;
+    const month = args.month ?? todayMonth!;
 
     const { start: startOfMonth, end: endOfMonth } = monthRange(year, month);
 
@@ -462,6 +471,10 @@ export const get_monthly_billing = query({
           return getSeancePrice(seance.type, duration, newIds.has(seance._id)) ?? 0;
         }));
         const total = prices.reduce((sum, price) => sum + price, 0);
+        const elapsedTotal = prices.reduce(
+          (sum, price, i) => (sessions[i]!.date <= args.today ? sum + price : sum),
+          0,
+        );
 
         return {
           patientId,
@@ -469,6 +482,7 @@ export const get_monthly_billing = query({
           directPayment: patient.directPayment,
           seances: sessions,
           total,
+          elapsedTotal,
           sessionCount: sessions.length,
           billableCount: sessions.filter(s => !s.isBilled).length,
           paidCount: sessions.filter(s => s.isPayed).length,
