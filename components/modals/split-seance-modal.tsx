@@ -82,7 +82,6 @@ export const SplitSeanceModal = ({
             onTimeChange={setTime}
             dateLabel="Nouvelle date"
             timeLabel="Nouvelle heure"
-            className="grid-cols-1 gap-4"
           />
           <div className="space-y-2">
             <Label className="text-xs font-normal">Durée à reporter</Label>

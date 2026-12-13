@@ -75,7 +75,6 @@ export const UpdateModal = ({
             onTimeChange={setTime}
             dateLabel="Nouvelle date"
             timeLabel="Nouvelle heure"
-            className="grid-cols-1 gap-4"
           />
           <TimeSlotStatus timeSlot={timeSlot} />
         </div>

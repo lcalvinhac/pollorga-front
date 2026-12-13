@@ -241,12 +241,7 @@ const SeanceModal = ({
               disabled={!seanceInfo.type || isBilanType(seanceInfo.type)}
             >
               <SelectTrigger aria-invalid={!!errors.duration}>
-                <SelectValue>
-                  {isBilanType(seanceInfo.type)
-                      ? "2h30"
-                      : seanceInfo.duration || "Sélectionner une durée"
-                    }
-                </SelectValue>
+                <SelectValue placeholder="Sélectionner une durée" />
               </SelectTrigger>
               <SelectContent>
                 {seanceInfo.type === "Suivi" ? (

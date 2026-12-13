@@ -5,7 +5,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import MonthNavigator from "./month-navigator";
-import { cn, parseLocalDate, toYearMonth } from "@/lib/utils";
+import { cn, formatDateToFrLocale, parseLocalDate, toYearMonth } from "@/lib/utils";
 import { compareSeanceDateTime, isBilanType } from "@/lib/seance";
 
 type Seance = Doc<"seances">;
@@ -22,7 +22,6 @@ const SeanceRow = ({ seance, isSelected, onSelect }: {
     isSelected: boolean,
     onSelect: () => void
 }) => {
-    const seanceDate = parseLocalDate(seance.date);
 
     return (
         <button
@@ -45,7 +44,7 @@ const SeanceRow = ({ seance, isSelected, onSelect }: {
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Facturée</span>
             )}
             <span className="ml-auto flex gap-2 font-mono text-xs tabular">
-                <span>{seanceDate.toLocaleDateString("fr-FR")}</span>
+                <span>{formatDateToFrLocale(seance.date)}</span>
                 <span className="text-muted-foreground">{seance.time}</span>
             </span>
         </button>
