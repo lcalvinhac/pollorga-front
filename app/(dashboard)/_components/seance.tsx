@@ -8,6 +8,7 @@ type SeanceProps = Pick<AgendaSeance, "_id" | "patientId" | "date" | "time" | "d
 
 const Seance = ({ seance }: { seance: SeanceProps }) => {
     const { patient } = seance;
+    const patientName = patient ? `${patient.firstName} ${patient.lastName}` : null;
     const startMinutes = timeToMinutes(seance.time) - timeToMinutes("08:00");
     const durationMinutes = seance.duration;
     const heightInRems = (durationMinutes / 15) * 1;
@@ -22,6 +23,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
             time={seance.time}
             duration={durationMinutes}
             patientId={seance.patientId}
+            patientName={patientName}
             existingNote={seance.note}
             isSplit={seance.split !== undefined}
         >
@@ -53,7 +55,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
                                 : "h-full items-center justify-between",
                     )}>
                         <div className="min-w-0 truncate">
-                            {patient ? `${patient.firstName} ${patient.lastName}` : "Patient introuvable"}
+                            {patientName ?? "Patient introuvable"}
                         </div>
                         <div className="font-mono text-[11px] opacity-90">
                             {seance.time}–{endTime}
