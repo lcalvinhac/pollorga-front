@@ -37,12 +37,12 @@ function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
     .join("");
 }
 
-/** Libellé d'un numéro ADELI (9 chiffres) ou RPPS (11 chiffres), validé à l'enregistrement du profil. */
+/** Libellé d'un numéro ADELI (9 chiffres) ou RPPS (11 chiffres) ; format vérifié à l'enregistrement et à la lecture du profil (validatePractitionerFields). */
 function adeliOrRppsLabel(value: string): string {
   return value.replace(/\s+/g, "").length === 9 ? "N° ADELI" : "N° RPPS";
 }
 
-/** Identifiants facultatifs du praticien (étape 16.1) : une ligne par valeur renseignée, échappée. */
+/** Adresse et identifiants facultatifs du praticien (SIRET, ADELI/RPPS) : une ligne par valeur renseignée, échappée. */
 function renderPractitionerIdentifiers(practitioner: PractitionerProfile): string {
   const lines: string[] = [];
   if (practitioner.address) lines.push(escapeHtml(practitioner.address));

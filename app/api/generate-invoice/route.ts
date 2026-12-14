@@ -5,6 +5,7 @@ import { fetchMutation } from "convex/nextjs";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { NOT_FOUND } from "@/convex/lib/auth";
 import { isSeanceType } from "@/convex/lib/seanceType";
 import { readPractitionerProfile } from "../_lib/practitioner-profile";
 import { generateInvoiceHtml, seanceRate, type InvoiceData, type InvoiceSeance } from "./invoice-template";
@@ -114,11 +115,15 @@ export async function POST(request: NextRequest) {
                     { token },
                 );
             } catch (error) {
-                // ConvexError : patient absent ou d'un autre compte (getOwned). L'année et le mois sont déjà validés.
-                if (error instanceof ConvexError) {
-                    return NextResponse.json({ error: "Patient introuvable" }, { status: 404 });
+                // Patient absent ou d'un autre compte (getOwned) : 404.
+                if (error instanceof ConvexError && error.data === NOT_FOUND.patients) {
+                    return NextResponse.json({ error: NOT_FOUND.patients }, { status: 404 });
                 }
-                console.error("generate-invoice: attribution du numéro échouée", error instanceof Error ? error.name : "unknown");
+                // Autre ConvexError (année, mois, identité) : son message est un texte fixe du code Convex.
+                console.error(
+                    "generate-invoice: attribution du numéro échouée",
+                    error instanceof ConvexError && typeof error.data === "string" ? error.data : error instanceof Error ? error.name : "unknown",
+                );
                 return NextResponse.json({ error: "Impossible de générer la facture" }, { status: 500 });
             }
         }

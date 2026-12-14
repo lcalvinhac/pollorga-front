@@ -20,7 +20,7 @@ import { LoadingSpinner } from "@/components/auth/loading";
 import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
 import { NotFoundState } from "@/components/not-found-state";
 
-// Erreur dont le message vient du code (textes fixes de /api/generate-pdf) : affichable tel quel.
+// Erreur dont le message vient du code (textes fixes de /api/generate-invoice ou /api/generate-pdf) : affichable tel quel.
 class PdfGenerationError extends Error {
     constructor(message: string) {
         super(message);
@@ -83,8 +83,9 @@ const BillingPage = () => {
     const [isSendEnabled, setIsSendEnabled] = useState<boolean>(false)
     const [isSending, setIsSending] = useState<boolean>(false);
     const [isDownloading, setIsDownloading] = useState<boolean>(false);
-    // PDF (base64) rendu pour le HTML courant : téléchargement et envoi le réutilisent
-    // au lieu de relancer Chromium. La clé `html` invalide le cache dès que l'aperçu change.
+    // PDF (base64) de la facture numérotée correspondant à l'aperçu courant : téléchargement et
+    // envoi le réutilisent au lieu de relancer Chromium. La clé `html` (l'aperçu) invalide le
+    // cache dès que l'aperçu change.
     const pdfCache = useRef<{ html: string; pdf: Promise<RenderedPdf> } | null>(null);
 
     // Toute modification de la sélection (ou du changement de mois dans SeanceTable) rend
@@ -199,8 +200,9 @@ const BillingPage = () => {
         }
     }
 
-    // `html` : l'aperçu courant, qui sert de clé au cache. Le PDF est rendu à partir de la
-    // facture numérotée (issue: true) : téléchargement et envoi impriment le même numéro.
+    // `html` : l'aperçu courant (sans numéro), clé du cache. Le PDF est rendu à partir de la
+    // facture numérotée (issue: true) ; invoices.issue renvoie le numéro déjà attribué pour ce
+    // patient et ce mois, donc téléchargement et envoi impriment le même numéro.
     const getPdf = (html: string): Promise<RenderedPdf> => {
         if (pdfCache.current?.html === html) {
             return pdfCache.current.pdf;
@@ -211,7 +213,11 @@ const BillingPage = () => {
                 throw new ProfileIncompleteError();
             }
             if (!invoiceResponse.ok) {
-                throw new Error("Impossible de générer la facture");
+                // La route ne renvoie que des messages fixes (patient introuvable, séance sans tarif...).
+                const body = (await invoiceResponse.json().catch(() => ({}))) as { error?: unknown };
+                throw new PdfGenerationError(
+                    typeof body.error === "string" ? body.error : `Impossible de générer la facture (${invoiceResponse.status})`,
+                );
             }
             const { html: issuedHtml } = (await invoiceResponse.json()) as { html: string };
 
