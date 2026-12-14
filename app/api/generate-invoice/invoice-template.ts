@@ -109,7 +109,7 @@ export function generateInvoiceHtml(data: InvoiceData, practitioner: Practitione
         <!-- Total Section -->
         <div class="total-section">
           <div class="total-row">
-            <span>Nombre de séances:</span>
+            <span>Nombre de séances :</span>
             <span>${seances.length}</span>
           </div>
           <div class="total-row">

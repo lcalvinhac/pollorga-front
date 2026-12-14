@@ -245,7 +245,7 @@ const Agenda = () => {
                 </h1>
                 <div className="flex flex-wrap items-center gap-2 print:hidden">
                     <SeanceModal
-                        header="Ajouter une séance ?"
+                        header="Ajouter une séance"
                         description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
                         defaultDate={slot.date}
                         defaultTime={slot.time}

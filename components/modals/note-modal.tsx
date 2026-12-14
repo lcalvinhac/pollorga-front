@@ -71,7 +71,7 @@ export const NoteModal = ({
             Annuler
           </Button>
           <Button variant={"secondary"} onClick={handleSubmit} disabled={disabled || !text}>
-            Sauvegarder
+            Enregistrer
           </Button>
         </div>
       </DialogContent>

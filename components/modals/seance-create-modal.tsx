@@ -204,7 +204,7 @@ const SeanceModal = ({
         }
       }
 
-      toast.success(dates.length > 1 ? `${dates.length} séances ajoutées!` : "Séance ajoutée!");
+      toast.success(dates.length > 1 ? `${dates.length} séances ajoutées !` : "Séance ajoutée !");
       onClose();
       onCreated?.({ date, time, duration });
     } catch (error) {
@@ -372,7 +372,7 @@ const SeanceModal = ({
                 </Select>
                 <FieldError message={errors.recurrenceFrequency} />
                 <div className="flex items-center gap-2">
-                  <Label>Nombre de séances:</Label>
+                  <Label>Nombre de séances :</Label>
                   <Input
                     type="number"
                     min={2}
