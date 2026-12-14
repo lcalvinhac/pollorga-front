@@ -55,7 +55,7 @@ export const PatientActions = ({
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         {children}
       </DropdownMenuTrigger>

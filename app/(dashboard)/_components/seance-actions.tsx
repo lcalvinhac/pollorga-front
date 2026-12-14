@@ -115,7 +115,7 @@ export const SeanceActions = ({
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         {children}
       </DropdownMenuTrigger>
