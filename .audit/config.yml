@@ -1,0 +1,17 @@
+# ux-audit allowlist. Source: .audit/reports/2026-12-13-ux-audit.md, "Allowlist applied".
+# Every entry must keep a reason. Re-check them when Clerk moves to production keys.
+
+console_allow:
+  # Expected while the app runs on Clerk development keys; gone with production keys.
+  - "Clerk: Clerk has been loaded with development keys"
+  # Clerk's sign-in UI and its Cloudflare Turnstile widget; not app code.
+  - "Clerk: Structural CSS detected"
+  - "/^%c%[do]/"
+
+network_allow:
+  # Navigation aborts: the browser cancels these when the page changes.
+  - "/_rsc=.*net::ERR_ABORTED|net::ERR_ABORTED.*_rsc=/"
+  - "/clerk-telemetry\\.com/"
+  # Clerk's session-token and client requests cancelled by a page change (seen 2026-12-14).
+  - "/clerk\\.accounts\\.dev\\/v1\\/.*net::ERR_ABORTED|net::ERR_ABORTED.*clerk\\.accounts\\.dev\\/v1\\//"
+  - "/sentry\\.io/"
