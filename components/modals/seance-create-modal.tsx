@@ -292,9 +292,9 @@ const SeanceModal = ({
 
           {/* Seance Type Select */}
           <div className="space-y-2">
-            <Label htmlFor="type" className="text-xs font-normal">Type de séance</Label>
+            <Label htmlFor="seance-type" className="text-xs font-normal">Type de séance</Label>
             <Select onValueChange={handleTypeChange} value={seanceInfo.type}>
-              <SelectTrigger aria-invalid={!!errors.type}>
+              <SelectTrigger id="seance-type" aria-invalid={!!errors.type}>
                 <SelectValue placeholder="Sélectionner un type..."/>
               </SelectTrigger>
               <SelectContent>
@@ -308,13 +308,13 @@ const SeanceModal = ({
 
           {/* Seance Duration Select */}
           <div className="space-y-2">
-            <Label htmlFor="type" className="text-xs font-normal">Durée de la séance</Label>
+            <Label htmlFor="seance-duration" className="text-xs font-normal">Durée de la séance</Label>
             <Select
               onValueChange={handleDurationChange}
               value={seanceInfo.duration?.toString() ?? ""}
               disabled={!seanceInfo.type || isBilanType(seanceInfo.type)}
             >
-              <SelectTrigger aria-invalid={!!errors.duration}>
+              <SelectTrigger id="seance-duration" aria-invalid={!!errors.duration}>
                 <SelectValue placeholder="Sélectionner une durée" />
               </SelectTrigger>
               <SelectContent>
@@ -350,6 +350,7 @@ const SeanceModal = ({
           <div className="flex flex-col w-full gap-4 min-h-36 py-2">
             <div className="flex gap-2">
               <Checkbox
+                id="recurring"
                 checked={isRecurring}
                 onCheckedChange={(checked: boolean) => {
                   setIsRecurring(!!checked);
@@ -357,23 +358,27 @@ const SeanceModal = ({
                   clearError("recurrenceFrequency");
                 }}
               />
-              <Label>Récurrence ?</Label>
+              <Label htmlFor="recurring">Récurrence ?</Label>
             </div>
             {isRecurring && (
               <div className="space-y-4">
-                <Select onValueChange={handleRecurrenceFrequencyChange} value={seanceInfo.recurrenceFrequency ?? ""}>
-                  <SelectTrigger aria-invalid={!!errors.recurrenceFrequency}>
-                    <SelectValue placeholder="Sélectionner la fréquence..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="weekly">Hebdomadaire</SelectItem>
-                    <SelectItem value="biweekly">Toutes les 2 semaines</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FieldError message={errors.recurrenceFrequency} />
+                <div className="space-y-2">
+                  <Label htmlFor="recurrence-frequency" className="text-xs font-normal">Fréquence</Label>
+                  <Select onValueChange={handleRecurrenceFrequencyChange} value={seanceInfo.recurrenceFrequency ?? ""}>
+                    <SelectTrigger id="recurrence-frequency" aria-invalid={!!errors.recurrenceFrequency}>
+                      <SelectValue placeholder="Sélectionner la fréquence..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="weekly">Hebdomadaire</SelectItem>
+                      <SelectItem value="biweekly">Toutes les 2 semaines</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FieldError message={errors.recurrenceFrequency} />
+                </div>
                 <div className="flex items-center gap-2">
-                  <Label>Nombre de séances :</Label>
+                  <Label htmlFor="recurrence-count">Nombre de séances :</Label>
                   <Input
+                    id="recurrence-count"
                     type="number"
                     min={2}
                     max={56}
