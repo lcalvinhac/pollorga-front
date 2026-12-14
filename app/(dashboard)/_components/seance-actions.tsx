@@ -20,6 +20,7 @@ import { convexErrorMessage } from "@/lib/convex-error";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 import type { AgendaSeance } from "./agenda";
+import { formatDateToFrLocale } from "@/lib/utils";
 
 interface SeanceActionsProps {
   children: React.ReactNode;
@@ -31,6 +32,8 @@ interface SeanceActionsProps {
   /** Durée de la séance en minutes. */
   duration: number;
   patientId: Id<"patients">;
+  /** Prénom et nom du patient, `null` si le patient est introuvable. */
+  patientName: string | null;
   /** Note de la séance, fournie par la query de l'agenda (`null` si aucune). */
   existingNote: AgendaSeance["note"];
   /** Séance déjà scindée (d'origine ou partie reportée) : `split_seance` la refuse, l'action est masquée. */
@@ -46,6 +49,7 @@ export const SeanceActions = ({
   time,
   duration,
   patientId,
+  patientName,
   existingNote,
   isSplit,
 }: SeanceActionsProps) => {
@@ -170,7 +174,16 @@ export const SeanceActions = ({
         )}
 
         {/* Supprimer la séance */}
-        <ConfirmModal header="Supprimer la séance" description="La séance sera définitivement supprimée. Continuer ?" onConfirm={onDelete} disabled={removeSeance.pending}>
+        <ConfirmModal
+          header={patientName
+            ? `Supprimer la séance de ${patientName} du ${formatDateToFrLocale(date)} à ${time} ?`
+            : `Supprimer la séance du ${formatDateToFrLocale(date)} à ${time} ?`}
+          description="La séance sera définitivement supprimée."
+          confirmLabel="Supprimer"
+          destructive
+          onConfirm={onDelete}
+          disabled={removeSeance.pending}
+        >
           <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
             <CalendarX2 className="h-4 w-4 mr-2"/>
             Supprimer

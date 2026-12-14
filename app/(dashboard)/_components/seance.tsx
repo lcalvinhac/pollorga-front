@@ -22,6 +22,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
             time={seance.time}
             duration={durationMinutes}
             patientId={seance.patientId}
+            patientName={patient ? `${patient.firstName} ${patient.lastName}` : null}
             existingNote={seance.note}
             isSplit={seance.split !== undefined}
         >
