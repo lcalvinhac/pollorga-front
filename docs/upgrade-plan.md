@@ -1,8 +1,10 @@
 # pollorga-front: audit and upgrade plan
 
-Audit date: 2026-12-14 (evening). Re-audit of `main` at `7d31183`, after phases 14 to 17 (17.4 is a manual step, and 13.5 is still waiting for its assets). Its results are in 1.2 and 2.10. No code was modified during the re-audit.
+Audit date: 2026-12-14 (night). `ux-audit` of `main` at `eeaaa40`, after phase 18. Its results are in 1.3 and 2.11. No code was modified during the audit.
 
-Previous re-audit: 2026-12-14, of `main` at `9974d06` after step 13.4. Its results are in 1.1 and 2.9.
+Previous re-audit: 2026-12-14 (evening), of `main` at `7d31183` after phases 14 to 17. Its results are in 1.2 and 2.10.
+
+Earlier re-audit: 2026-12-14, of `main` at `9974d06` after step 13.4. Its results are in 1.1 and 2.9.
 
 First audit: 2026-12-07, on branch `BR_FEAT_TASTE_SKILL`, a working tree with uncommitted changes.
 
@@ -56,6 +58,16 @@ Each ID from S1 to D9, N1 to N5 and U1 to U29 was checked against the code, and 
 | `ux-audit` skill, persona `solo-practitioner` | Fail: 1 Critical and 2 High, all from axe-core run with a dialog or a menu open, which the earlier runs did not do. Phase 14's own gates are cleared: no layout collapse (U30), and axe reports 0 critical and 0 serious on the 8 routes at 1440 and 375 px (U31, U32). Report: `.audit/reports/2026-12-14-phase17-ux-audit.md`. Its findings are U44 to U50 in 2.10 |
 
 Each ID from S1 to D9, N1 to N9 and U1 to U43 was checked against the code. The UI ones from phases 14 to 16 were walked in the browser, together with a regression sample of the earlier ones (U1, U3, U16, U19, U24).
+
+### 1.3 `ux-audit` after phase 18 (2026-12-14, `main` at `eeaaa40`)
+
+| Check | Result |
+|---|---|
+| `npm run build` | exit 0, 13 routes |
+| `npx convex dev --once` | functions pushed to the dev deployment with no error |
+| `ux-audit` skill, persona `solo-practitioner` | Fail: 3 High, all axe "serious", from lists and pickers opened inside the dialogs, which no earlier run opened. Phase 18's gates are cleared: across 93 axe runs (30 on routes, 63 with a menu, dialog, list or picker open) there is no `button-name`, `label` or `color-contrast` violation, and no `aria-hidden-focus` with a menu open (U44 to U46). Report: `.audit/reports/2026-12-14-phase18-ux-audit.md`. Its findings are U51 to U55 in 2.11 |
+
+U44 to U50 were checked in the browser. `tsc --noEmit` and `npm run lint` were not rerun: phase 18's PRs ran them.
 
 Impact: **H** means security, data loss or wrong money. **M** means a visible bug, performance cost or a class of bugs. **L** means hygiene.
 Effort: **S** is under half a day. **M** is one to two days. **L** is more than two days or needs a data migration.
@@ -311,6 +323,20 @@ New UX findings (`ux-audit` of 2026-12-14, after phase 17; the audit's own sever
 | U50 | A week that spans two years is headed "Décembre - janvier 2027". | `_components/agenda.tsx` (`formatWeekHeader`) | L | S |
 
 The earlier runs ran axe only on the routes. This run also ran it with each dialog and menu open, which found U44 to U46.
+
+### 2.11 `ux-audit` after phase 18 (main at `eeaaa40`)
+
+U44 to U50 are fixed (see the report's "Phase 18 checks"). New UX findings (the audit's own severity is in the report):
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| U51 | The day, month and year lists of the date picker fail axe "serious" `scrollable-region-focusable` wherever they open (new, move and split séance dialogs, new patient dialog, patient page in edit mode). On the patient page they also raise `aria-hidden-focus`: Radix Select hides `<main>`, and it has no `modal` prop. | `components/date-select.tsx:113-149` | L | M |
+| U52 | The time picker dialog has no accessible name (axe serious `aria-dialog-name`): `<DialogTitle hidden/>` is removed from the accessibility tree. | `components/time-picker.tsx:41` | L | S |
+| U53 | The patient picker popover in "Nouvelle séance" (`role="dialog"`) has no accessible name (axe serious `aria-dialog-name`). | `components/modals/seance-create-modal.tsx:254` | L | S |
+| U54 | Closing the note dialog opened from the séance menu leaves the menu open and puts focus on `<body>`. The note dialog is rendered inside the menu content and has no trigger, and since 18.3 the menu no longer traps focus. | `_components/seance-actions.tsx:141-147,193-201` | L | S |
+| U55 | "Nouvelle séance" reserves an empty 144 px band under an unticked "Récurrence ?" (`min-h-36`). | `components/modals/seance-create-modal.tsx:350` | L | S |
+
+This run also opened every list and picker inside the dialogs, which found U51 to U53. None of them comes from phase 18: the files were last changed in 11.4 and 15.8.
 
 ## 3. Phased plan
 
@@ -622,6 +648,20 @@ These steps fix the findings of the re-audit after phase 17 (see 2.10). 18.1 to 
 
 After phase 18, run the `ux-audit` again. This time, run axe with each dialog and menu open as well as on each route. Phase 18 must clear the gates of U44 to U46.
 
+Done on 2026-12-14, on `main` at `eeaaa40`. Phase 18 cleared the gates of U44 to U46, and U47 to U50 are fixed. The `ux-audit` still fails, on three axe "serious" violations in the lists and pickers that the dialogs open (U51 to U53). The results are in 1.3 and 2.11.
+
+### Phase 19: Names and lists inside the dialogs
+
+These steps fix the findings of the `ux-audit` after phase 18 (see 2.11). 19.1 to 19.3 clear its hard gates. All of them are independent, and none of them changes the schema.
+
+1. **Name the time picker.** In `components/time-picker.tsx:41`, replace `<DialogTitle hidden/>` with `<DialogTitle className="sr-only">Choisir une heure</DialogTitle>`. Fixes U52. Check by hand: axe with the time picker open (from "Nouvelle séance", "Déplacer la séance" and "Séance écourtée ?") reports no `aria-dialog-name`.
+2. **Name the patient picker.** In `components/modals/seance-create-modal.tsx:254`, add `aria-label="Rechercher un patient"` to `<PopoverContent>`. Fixes U53. Check by hand: axe with the picker open reports no `aria-dialog-name`.
+3. **Native date lists.** In `components/date-select.tsx`, replace the three Radix `<Select>` with native `<select>` elements. Keep the `aria-label` values "Jour", "Mois" and "Année", the same `value`, `disabled` and `handleDateChange(v, "day" | "month" | "year")` contract, and the input classes through `cn()`, so the five callers do not change. Fixes U51. Check by hand: axe with each list focused, in the four dialogs and on the patient page in edit mode, reports no `scrollable-region-focusable` and no `aria-hidden-focus`. 31 February still cannot be chosen (U39), and the day hint still shows.
+4. **Give focus back after the note dialog.** In `app/(dashboard)/_components/seance-actions.tsx`, move `<NoteModal … />` out of `<DropdownMenuContent>` to a sibling after `</DropdownMenu>` (wrap both in a fragment), and drop `e.preventDefault()` from the note item's `onSelect`. Fixes U54. Check by hand: open "Ajouter une note" from the menu with the keyboard, press Escape: the menu is closed and focus is on the séance block. Saving a note still works.
+5. **No empty band.** Remove `min-h-36` from the recurrence `div` in `components/modals/seance-create-modal.tsx:350`. Fixes U55. Check by hand: at 1366x657 and 375x667, ticking "Récurrence ?" grows the dialog and "Enregistrer" can still be scrolled into view (U30).
+
+After phase 19, run the `ux-audit` again in the same way: axe on each route, and with each menu, dialog, list and picker open.
+
 ### Optional, but it would make phases 3 to 6 safer
 
 Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap detection. It needs no browser and no Convex. This is a proposal only. No test runner exists today, and adding one is a project decision.
@@ -644,3 +684,4 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phase 16 goes in order. 16.3 comes after 15.9, because both edit `invoice-template.ts`.
 - Phase 17 can be done whenever there is time. 17.4 is a manual step.
 - Phase 18 comes next: 18.1 to 18.3 clear the hard gates of the re-audit after phase 17. Its five steps are independent.
+- Phase 19 comes next: 19.1 to 19.3 clear the hard gates of the `ux-audit` after phase 18. Its five steps are independent. 19.2 and 19.5 both edit `seance-create-modal.tsx`, so merge them one after the other.
