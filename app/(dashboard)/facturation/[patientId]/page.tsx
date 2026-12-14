@@ -176,7 +176,7 @@ const BillingPage = () => {
 
     const handlePreview = async () => {
         if (selectedSeances.length === 0) {
-            toast.warning("Aucune séance sélectionnée!")
+            toast.warning("Aucune séance sélectionnée !")
             return;
         }
 
@@ -250,7 +250,7 @@ const BillingPage = () => {
 
     const handleDownload = async () => {
         if (!invoiceHTML) {
-            toast.warning("Veuillez générer la facture pour pouvoir la télécharger!");
+            toast.warning("Veuillez générer la facture pour pouvoir la télécharger !");
             return;
         }
 
@@ -284,7 +284,7 @@ const BillingPage = () => {
 
         const firstSeance = selectedSeances[0];
         if (!firstSeance) {
-            toast.warning("Aucune séance sélectionnée!");
+            toast.warning("Aucune séance sélectionnée !");
             setIsSending(false);
             return;
         }
@@ -319,7 +319,7 @@ const BillingPage = () => {
                 throw new Error(error.error || emailResponse.statusText);
             }
 
-            toast.success("Email envoyé avec succès!");
+            toast.success("Email envoyé avec succès !");
             setIsSendEnabled(false);
 
             // Une seule mutation (transaction) : toutes les séances sont marquées ou aucune.
