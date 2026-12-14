@@ -20,6 +20,7 @@ import { PatientActions } from "@/components/patient-actions"
 import LastSeance from "./last-seance"
 import { formatDate } from "@/lib/utils"
 import type { FunctionReturnType } from "convex/server"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export type PatientRow = FunctionReturnType<typeof api.patientList.list>[number];
 
@@ -31,7 +32,15 @@ const PatientsList = () => {
     const today = formatDate(new Date());
     const patients = useQuery(api.patientList.list, { search: search || "", today })
 
-    if (patients == undefined) return
+    if (patients === undefined) {
+        return (
+            <div className="space-y-2" role="status" aria-label="Chargement des patients">
+                {Array.from({ length: 5 }, (_, i) => (
+                    <Skeleton key={i} className="h-12 w-full" />
+                ))}
+            </div>
+        )
+    }
 
     if (!patients.length) {
         return search ? <NoPatientsFound /> : <EmptyPatients />

@@ -41,7 +41,7 @@ const SearchInput = () => {
       <Input
         className="pl-9"
         aria-label="Rechercher un patient"
-        placeholder="Rechercher un patient..."
+        placeholder="Rechercher un patient (nom ou email)..."
         onChange={handleChange}
         value={value}
       />
