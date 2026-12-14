@@ -1,6 +1,8 @@
 # pollorga-front: audit and upgrade plan
 
-Audit date: 2026-12-14. Re-audit of `main` at `9974d06`, after step 13.4 (13.5 is still waiting for its assets). Its results are in 1.1 and 2.9. No code was modified during the re-audit.
+Audit date: 2026-12-14 (evening). Re-audit of `main` at `7d31183`, after phases 14 to 17 (17.4 is a manual step, and 13.5 is still waiting for its assets). Its results are in 1.2 and 2.10. No code was modified during the re-audit.
+
+Previous re-audit: 2026-12-14, of `main` at `9974d06` after step 13.4. Its results are in 1.1 and 2.9.
 
 First audit: 2026-12-07, on branch `BR_FEAT_TASTE_SKILL`, a working tree with uncommitted changes.
 
@@ -40,6 +42,20 @@ Six read-only reviews ran in parallel. Four covered one module each: `convex/`, 
 | `ux-audit` skill, persona `solo-practitioner` | Fail: 3 High, from 2 axe "serious" violations and 1 layout collapse. Report: `.audit/reports/2026-12-14-ux-audit.md`. Its findings are U30 to U43 in 2.9 |
 
 Each ID from S1 to D9, N1 to N5 and U1 to U29 was checked against the code, and the UI ones were also checked in the browser.
+
+### 1.2 Re-audit after phases 14 to 17 (2026-12-14, `main` at `7d31183`)
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | 0 errors |
+| `npm run lint` (`eslint .`) | exit 0, no messages |
+| `npm run build` | exit 0, 13 routes |
+| `npm ls` | exit 0 |
+| `npx convex dev --once` | functions pushed to the dev deployment with no error (17.2 dropped `seances.by_date`) |
+| Manual smoke test with two Clerk accounts | Pass, including the invoice numbering, on the production build (`next start`) and the Convex dev deployment. See 2.10 |
+| `ux-audit` skill, persona `solo-practitioner` | Fail: 1 Critical and 2 High, all from axe-core run with a dialog or a menu open, which the earlier runs did not do. Phase 14's own gates are cleared: no layout collapse (U30), and axe reports 0 critical and 0 serious on the 8 routes at 1440 and 375 px (U31, U32). Report: `.audit/reports/2026-12-14-phase17-ux-audit.md`. Its findings are U44 to U50 in 2.10 |
+
+Each ID from S1 to D9, N1 to N9 and U1 to U43 was checked against the code. The UI ones from phases 14 to 16 were walked in the browser, together with a regression sample of the earlier ones (U1, U3, U16, U19, U24).
 
 Impact: **H** means security, data loss or wrong money. **M** means a visible bug, performance cost or a class of bugs. **L** means hygiene.
 Effort: **S** is under half a day. **M** is one to two days. **L** is more than two days or needs a data migration.
@@ -247,6 +263,54 @@ New UX findings (`ux-audit` of 2026-12-14; the audit's own severity is in the re
 Phases 14 to 17 fix these findings and N6 to N9.
 
 Tooling notes: the Playwright MCP server looks for Google Chrome at `/opt/google/chrome/chrome`, which is not installed. Both runs drove Puppeteer's Chrome 139 over the DevTools protocol instead. The seeded data (500 patients and the test séances) stays in the "Audit A" account of the dev instance.
+
+### 2.10 Re-audit after phases 14 to 17 (main at `7d31183`)
+
+Status of every earlier finding:
+
+| IDs | Status | Evidence |
+|---|---|---|
+| S1 to S13 | Fixed, no regression | Every public query and mutation in `convex/` calls `requireUserId`, including the new `invoices.issue` and `patientList.list`. Every migration is internal. The three `app/api/` routes call `auth()` and log only error names. |
+| B1 to B10 | Fixed, no regression | No `toISOString()` call remains in the app code. Billing totals were checked in the browser (237 € for 3 séances). |
+| T1 to T11 | Fixed, no regression | Every public function has a `returns` validator. The strict `tsconfig` options are still on. React and its types are 19. |
+| P1 to P8 | Fixed, no regression | The new `invoices` table has `userId`-prefixed indexes. Removing `seances.by_date` left every query on a `userId` index. |
+| D1 to D9 | Fixed, no regression | There is still one `Triggers` instance, and no dead file came back. |
+| N1 to N5 | Fixed | Lint and `tsc` are clean, with `.claude/**` ignored. `npm ls` exits 0. |
+| N6 | Fixed | `CLAUDE.md:17` says React 19 (17.1). |
+| N7 | Fixed | `seances` has no `by_date` index (17.2), and the push succeeded. |
+| N8 | Fixed | `monthly_seance_by_patient_id` requires `month` and `year`, and has no `new Date()` fallback (17.3). The invoice page lists the month's séances. |
+| N9 | Open | `.env.local` still defines `BLOB_READ_WRITE_TOKEN` (step 17.4 is manual). Vercel's environment variables were not checked. |
+| U1 to U28 | Fixed | Checked in the code. U1, U3, U16, U19 and U24 were walked again in the browser. |
+| U29 | Open | Still waiting for 13.5. |
+| U30 to U35, U37 to U43 | Fixed | Each one was walked in the browser. The proof is in the report's "Status of the 2026-12-14 findings" table. U41 has five leftover strings, tracked as U48. |
+| U36 | Fixed | See the smoke test below. |
+
+Manual smoke test with two Clerk accounts: Pass. The sessions of "Audit A" and "Audit B" from the earlier run were still valid.
+
+- Account A:
+  - Profile: a 13-digit SIRET and an 8-digit ADELI are refused under their fields, and nothing is stored. Valid identifiers save. They print on the invoice when set (with the address escaped), and they disappear once cleared.
+  - Invoice: the preview prints "Aperçu : numéro attribué au téléchargement ou à l'envoi". The first download prints "Facture n° 2026-0001". A second download, after a reload, prints the same number, and the next patient's invoice prints 2026-0002.
+  - Booking, notes and billing: booking from a slot and with the keyboard, a note round trip, and the "payé" switch round trip all work.
+  - Patients: creating and deleting a patient works, and so do apostrophe search and the "Dernier rdv." timing.
+- Account B:
+  - Numbering: B's first invoice is "Facture n° 2026-0001", and it carries only B's identity.
+  - Cross-account: 25 direct Convex calls on A's ids are all refused or return nothing, including `invoices.issue` and `patientList.list`. So are 3 API calls: `/api/generate-invoice` with `issue: true` and `/api/send` answer 404, and a non-boolean `issue` answers 400.
+  - Pages: A's patient and billing pages and a malformed id show "Patient introuvable", and an unknown URL shows the French 404.
+- Not run: a real email send.
+
+New UX findings (`ux-audit` of 2026-12-14, after phase 17; the audit's own severity is in the report):
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| U44 | Several controls in the séance dialog have no accessible name (axe critical): the type, duration and frequency selects, the "Récurrence ?" checkbox and the "Nombre de séances" input. Their labels are not tied to them: `htmlFor="type"` matches no id and is reused, and two labels have no `htmlFor`. Clicking "Récurrence ?" does not tick the box. The split dialog's "Durée à reporter" select has the same problem. | `components/modals/seance-create-modal.tsx:295-376`, `components/modals/split-seance-modal.tsx:87-89` | M | S |
+| U45 | `text-success` on `bg-success-soft` is 4.29:1 (axe serious): the "Terminé" option of the status submenu, the "Terminé" patient badge and the green billing badge. `--success` at 30% lightness gives 5.24:1. | `app/globals.css:46` | L | S |
+| U46 | While a row menu or a séance menu is open, Radix sets `aria-hidden` on `<main>` and on the sidebar, which still hold focusable buttons (axe serious, `aria-hidden-focus`). | `_components/seance-actions.tsx:118`, `components/patient-actions.tsx:58` | L | S |
+| U47 | On another week, "Nouvelle séance" proposes today's date. After saving, the agenda stays on the week shown, so the new séance is not on screen. A Bilan meant for next week was booked today, at a time already past. | `_components/agenda.tsx:43-50,216-218,258` | M | S |
+| U48 | Five toasts still lack the French space before "!": "Patient supprimé!", "Aucune séance sélectionnée!" (×2), "Veuillez générer la facture pour pouvoir la télécharger!" and "Email envoyé avec succès!". | `components/patient-actions.tsx:53`, `facturation/[patientId]/page.tsx:179,253,287,322` | L | S |
+| U49 | `NoPatientsFound` raises a warning toast on top of its own empty state. Right after deleting the only search result, two toasts show at once. | `_components/no-patients-found.tsx:8-10` | L | S |
+| U50 | A week that spans two years is headed "Décembre - janvier 2027". | `_components/agenda.tsx` (`formatWeekHeader`) | L | S |
+
+The earlier runs ran axe only on the routes. This run also ran it with each dialog and menu open, which found U44 to U46.
 
 ## 3. Phased plan
 
@@ -535,6 +599,8 @@ After phases 14 to 17, run the audit again:
 - Update the audit date at the top of this file.
 - Run the manual smoke test with two Clerk accounts, including the invoice numbering.
 - Run the `ux-audit` skill with `.audit/config.yml` and the same persona (`.audit/personas/solo-practitioner.md`). Phase 14 must clear its hard gates.
+
+Done on 2026-12-14, after 17.3, with 17.4 (N9) and 13.5 (U29) still open. Phase 14 cleared its gates. The `ux-audit` still fails, on new gates found in open dialogs and menus (U44 to U46). The results are in 1.2 and 2.10.
 
 ### Optional, but it would make phases 3 to 6 safer
 
