@@ -1,12 +1,16 @@
 /**
- * Identité du praticien affichée sur les factures et dans les e-mails.
- * Utilisée uniquement côté serveur (`app/api/`), mais ne contient aucun secret.
+ * Adresse d'expédition des e-mails de facturation (domaine vérifié chez Resend).
+ * L'identité du praticien (nom, profession, adresse de contact) vient de son profil
+ * (`api.practitioners.get`), pas de ce fichier. Utilisé uniquement côté serveur (`app/api/`).
  */
-export const PRACTITIONER = {
-  name: "Louis Pollart",
-  profession: "Psychomotricien",
-  billingEmail: "facturation@pollorga.org",
-} as const;
+export const BILLING_EMAIL = "facturation@pollorga.org";
 
-/** Expéditeur des e-mails de facturation (format « Nom <adresse> » attendu par Resend). */
-export const BILLING_SENDER = `${PRACTITIONER.name} <${PRACTITIONER.billingEmail}>`;
+/**
+ * Expéditeur au format « "Nom" <adresse> » attendu par Resend : le nom du praticien est le nom
+ * affiché, l'adresse reste celle du domaine vérifié. Les caractères qui casseraient l'en-tête
+ * (retours à la ligne, chevrons, guillemets, barres obliques inverses) sont retirés.
+ */
+export function billingSender(practitionerName: string): string {
+  const displayName = practitionerName.replace(/[\r\n<>"\\]/g, " ").replace(/\s+/g, " ").trim();
+  return displayName ? `"${displayName}" <${BILLING_EMAIL}>` : BILLING_EMAIL;
+}

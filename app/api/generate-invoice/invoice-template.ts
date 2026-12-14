@@ -1,9 +1,9 @@
 import { capitalize, formatDateToFrLocale, parseLocalDate } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
 import { escapeHtml } from "@/lib/escape-html";
-import { PRACTITIONER } from "@/lib/practitioner";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { INVOICE_CSS } from "./invoice-styles";
+import type { PractitionerProfile } from "../_lib/practitioner-profile";
 
 // Forme reçue du client : la durée est un nombre entier de minutes, comme dans le schéma ;
 // `isNew` vient de api.seance.get_new_patient_seance_ids (tarif « nouveau patient »).
@@ -37,15 +37,16 @@ function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
     .join("");
 }
 
-export function generateInvoiceHtml(data: InvoiceData): string {
+/** `practitioner` : profil du compte connecté, lu côté serveur (jamais envoyé par le client). */
+export function generateInvoiceHtml(data: InvoiceData, practitioner: PractitionerProfile): string {
   const { seances } = data;
   const hasNewPatientRate = seances.some((seance) => seance.isNew);
   // Toute valeur venant du client est échappée avant d'entrer dans le HTML.
   const firstName = escapeHtml(data.firstName);
   const lastName = escapeHtml(data.lastName);
-  const practitionerName = escapeHtml(PRACTITIONER.name);
-  const profession = escapeHtml(PRACTITIONER.profession);
-  const billingEmail = escapeHtml(PRACTITIONER.billingEmail);
+  const practitionerName = escapeHtml(practitioner.name);
+  const profession = escapeHtml(practitioner.profession);
+  const contactEmail = escapeHtml(practitioner.contactEmail);
 
   const totalAmount = seances.reduce((sum, seance) => sum + (seanceRate(seance) ?? 0), 0);
 
@@ -72,7 +73,7 @@ export function generateInvoiceHtml(data: InvoiceData): string {
           <div class="practitioner-info">
             <h1>${practitionerName}</h1>
             <p>${profession}</p>
-            <p>📧 ${billingEmail}</p>
+            <p>📧 ${contactEmail}</p>
           </div>
           <div class="invoice-details">
             <h2>FACTURE</h2>

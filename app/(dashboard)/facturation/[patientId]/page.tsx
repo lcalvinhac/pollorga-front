@@ -26,6 +26,9 @@ class PdfGenerationError extends Error {
     }
 }
 
+// Réponse 409 de /api/generate-invoice et /api/send : le profil praticien manque ou est incomplet.
+const PROFILE_INCOMPLETE = "Profil praticien incomplet";
+
 type RenderedPdf = { base64: string; bytes: Uint8Array<ArrayBuffer> };
 
 // Décode le base64 et vérifie l'en-tête "%PDF-" : un contenu invalide rejette au lieu d'être mis en cache.
@@ -79,6 +82,14 @@ const BillingPage = () => {
         pdfCache.current = null;
     }, [newPatientKey]);
 
+    // Sans profil, ni l'aperçu ni l'envoi ne sont possibles : on renvoie vers les paramètres.
+    const showProfileIncomplete = useCallback(() => {
+        toast.error(PROFILE_INCOMPLETE, {
+            description: "Renseignez votre profil pour générer et envoyer vos factures.",
+            action: { label: "Compléter", onClick: () => router.push("/settings") },
+        });
+    }, [router]);
+
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
     if (!patient) return null;
@@ -116,6 +127,10 @@ const BillingPage = () => {
                 body: JSON.stringify(invoiceData)
             });
 
+            if (response.status === 409) {
+                showProfileIncomplete();
+                return;
+            }
             if (!response.ok) {
                 throw new Error("Impossible de générer la facture");
             }
@@ -217,6 +232,10 @@ const BillingPage = () => {
                 }),
             });
 
+            if (emailResponse.status === 409) {
+                showProfileIncomplete();
+                return;
+            }
             if (!emailResponse.ok) {
                 const error = (await emailResponse.json()) as { error?: string };
                 throw new Error(error.error || emailResponse.statusText);
