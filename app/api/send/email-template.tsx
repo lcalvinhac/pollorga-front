@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react';
-import { PRACTITIONER } from '@/lib/practitioner';
 
 interface EmailTemplateProps {
   date: string;
   message?: string;
+  /** Nom du praticien connecté (profil), pour la signature. */
+  practitionerName: string;
 }
 
 // Les clients mail ignorent les feuilles de style : tout le style est en ligne.
@@ -41,7 +42,7 @@ function cardText(fontSize: string): CSSProperties {
   return { color: TEXT_COLOR, fontSize, margin: '0', lineHeight: '1.6' };
 }
 
-export function EmailTemplate({ date, message }: EmailTemplateProps) {
+export function EmailTemplate({ date, message, practitionerName }: EmailTemplateProps) {
   return (
     <html>
       {/* Email HTML rendered by @react-email/render, not a Next.js page: a plain <head>, not next/head. */}
@@ -187,7 +188,7 @@ export function EmailTemplate({ date, message }: EmailTemplateProps) {
               fontWeight: '600',
               margin: '0'
             }}>
-              {PRACTITIONER.name}
+              {practitionerName}
             </p>
             <p style={{
               color: '#9ca3af',

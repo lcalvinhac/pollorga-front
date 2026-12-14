@@ -7,7 +7,8 @@ import { fetchQuery } from "convex/nextjs";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { BILLING_SENDER } from "@/lib/practitioner";
+import { billingSender } from "@/lib/practitioner";
+import { readPractitionerProfile, type PractitionerProfile } from "../_lib/practitioner-profile";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -70,14 +71,35 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
   }
 
+  // Jeton Convex de l'utilisateur connecté : sert à lire son profil puis le patient.
+  let token: string | null;
+  try {
+    token = await getToken({ template: "convex" });
+  } catch (error) {
+    console.error("Lecture du jeton Convex échouée", error instanceof Error ? error.name : "unknown");
+    return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
+  }
+  if (!token) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  }
+
+  // L'expéditeur, la signature et l'adresse de réponse viennent du profil du praticien connecté.
+  let practitioner: PractitionerProfile;
+  try {
+    const result = await readPractitionerProfile(token);
+    if ("response" in result) {
+      return result.response;
+    }
+    practitioner = result.profile;
+  } catch (error) {
+    console.error("Lecture du profil praticien échouée", error instanceof Error ? error.name : "unknown");
+    return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
+  }
+
   // Le destinataire est lu côté serveur, avec l'identité de l'utilisateur :
   // patients.get_by_id lève une erreur si le patient n'existe pas ou appartient à un autre compte.
   let email: string;
   try {
-    const token = await getToken({ template: "convex" });
-    if (!token) {
-      return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-    }
     const patient = await fetchQuery(api.patients.get_by_id, { id: body.patientId }, { token });
     email = patient.email.trim();
   } catch (error) {
@@ -95,10 +117,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const { data, error } = await resend.emails.send({
-      from: BILLING_SENDER,
+      from: billingSender(practitioner.name),
+      replyTo: practitioner.contactEmail,
       to: [email],
       subject: `Votre facture - ${body.date}`,
-      react: EmailTemplate({ date: body.date, message: body.message }),
+      react: EmailTemplate({ date: body.date, message: body.message, practitionerName: practitioner.name }),
       attachments: [
         {
           filename: `facture_${body.date}.pdf`,

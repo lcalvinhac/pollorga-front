@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { isSeanceType } from "@/convex/lib/seanceType";
+import { readPractitionerProfile } from "../_lib/practitioner-profile";
 import { generateInvoiceHtml, seanceRate, type InvoiceData, type InvoiceSeance } from "./invoice-template";
 
 const MAX_SEANCES = 100;
@@ -33,7 +34,7 @@ function parseInvoiceData(body: unknown): InvoiceData | null {
 }
 
 export async function POST(request: NextRequest) {
-    const { userId } = await auth();
+    const { userId, getToken } = await auth();
     if (!userId) {
         return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
@@ -59,9 +60,25 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const html = generateInvoiceHtml(data);
+        // L'identité du praticien vient de son profil, lu avec le jeton de l'utilisateur connecté.
+        const token = await getToken({ template: "convex" });
+        if (!token) {
+            return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+        }
+        let practitioner: Awaited<ReturnType<typeof readPractitionerProfile>>;
+        try {
+            practitioner = await readPractitionerProfile(token);
+        } catch (error) {
+            console.error("generate-invoice: lecture du profil praticien échouée", error instanceof Error ? error.name : "unknown");
+            return NextResponse.json({ error: "Impossible de générer la facture" }, { status: 500 });
+        }
+        if ("response" in practitioner) {
+            return practitioner.response;
+        }
 
-        return NextResponse.json({ html})
+        const html = generateInvoiceHtml(data, practitioner.profile);
+
+        return NextResponse.json({ html });
     } catch (error) {
         // Ne pas logger le contenu de la facture : seulement le type d'erreur.
         console.error("generate-invoice: échec", error instanceof Error ? error.name : "unknown");

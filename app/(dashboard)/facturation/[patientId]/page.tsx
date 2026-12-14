@@ -17,6 +17,7 @@ import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { formatMonth } from "@/lib/utils";
 import { compareSeanceDateTime } from "@/lib/seance";
 import { LoadingSpinner } from "@/components/auth/loading";
+import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
 
 // Erreur dont le message vient du code (textes fixes de /api/generate-pdf) : affichable tel quel.
 class PdfGenerationError extends Error {
@@ -24,6 +25,14 @@ class PdfGenerationError extends Error {
         super(message);
         this.name = "PdfGenerationError";
     }
+}
+
+// 409 de /api/generate-invoice ou /api/send dont le corps est PROFILE_INCOMPLETE : le profil praticien
+// manque ou est incomplet. Le corps est lu sur une copie : l'appelant peut encore lire la réponse.
+async function isProfileIncomplete(response: Response): Promise<boolean> {
+    if (response.status !== 409) return false;
+    const body = (await response.clone().json().catch(() => ({}))) as { error?: unknown };
+    return body.error === PROFILE_INCOMPLETE;
 }
 
 type RenderedPdf = { base64: string; bytes: Uint8Array<ArrayBuffer> };
@@ -51,6 +60,8 @@ const BillingPage = () => {
     const markBilled = useApiMutation(api.seance.mark_billed);
     // Séances au tarif « nouveau patient » : règle unique côté Convex (voir lib/pricing.ts).
     const newPatientSeanceIds = useQuery(api.seance.get_new_patient_seance_ids, { patientId });
+    // Le profil est imprimé dans la facture : un aperçu fait avec un ancien profil n'est plus valable.
+    const practitioner = useQuery(api.practitioners.get);
 
     const [selectedSeances, setSelectedSeances] = useState<Doc<"seances">[]>([]);
     const [selectedPatientId, setSelectedPatientId] = useState<string>(patientId);
@@ -73,11 +84,23 @@ const BillingPage = () => {
 
     // Le tarif « nouveau patient » est réactif (création/suppression d'une séance antérieure) :
     // un aperçu calculé avec l'ancienne liste n'est plus valable. Clé par contenu, pas par référence.
+    // Même chose quand le profil praticien change (par ex. modifié dans un autre onglet).
     const newPatientKey = newPatientSeanceIds?.join(",");
+    const practitionerKey = practitioner
+        ? [practitioner.name, practitioner.profession, practitioner.contactEmail].join("\n")
+        : practitioner;
     useEffect(() => {
         setInvoiceHTML(null);
         pdfCache.current = null;
-    }, [newPatientKey]);
+    }, [newPatientKey, practitionerKey]);
+
+    // Sans profil, ni l'aperçu ni l'envoi ne sont possibles : on renvoie vers les paramètres.
+    const showProfileIncomplete = useCallback(() => {
+        toast.error(PROFILE_INCOMPLETE, {
+            description: "Renseignez votre profil pour générer et envoyer vos factures.",
+            action: { label: "Compléter", onClick: () => router.push("/settings") },
+        });
+    }, [router]);
 
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
@@ -116,6 +139,12 @@ const BillingPage = () => {
                 body: JSON.stringify(invoiceData)
             });
 
+            if (await isProfileIncomplete(response)) {
+                setInvoiceHTML(null);
+                pdfCache.current = null;
+                showProfileIncomplete();
+                return;
+            }
             if (!response.ok) {
                 throw new Error("Impossible de générer la facture");
             }
@@ -217,6 +246,10 @@ const BillingPage = () => {
                 }),
             });
 
+            if (await isProfileIncomplete(emailResponse)) {
+                showProfileIncomplete();
+                return;
+            }
             if (!emailResponse.ok) {
                 const error = (await emailResponse.json()) as { error?: string };
                 throw new Error(error.error || emailResponse.statusText);

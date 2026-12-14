@@ -1,7 +1,8 @@
 import { EMAIL_INVALID, EMAIL_PATTERN } from "./patientValidation";
 
 /**
- * Validation du profil praticien, utilisée par convex/practitioners.ts (refus côté serveur).
+ * Validation du profil praticien, partagée par convex/practitioners.ts (refus à l'écriture),
+ * app/api/_lib/practitioner-profile.ts (409 si incomplet) et la page des paramètres.
  * Ce module n'exporte aucune query/mutation : il n'est pas appelable depuis le client.
  */
 export const PRACTITIONER_NAME_REQUIRED = "Veuillez renseigner votre nom.";
