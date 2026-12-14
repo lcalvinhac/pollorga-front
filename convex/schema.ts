@@ -57,5 +57,19 @@ export default defineSchema({
       address: v.optional(v.string()),
     })
     .index("by_user", ["userId"]),
+    // Factures émises (étape 16.2) : une par patient et par mois, numérotées `YYYY-NNNN` par
+    // compte et par année (voir convex/invoices.ts). Nouvelle table : aucune migration.
+    // Un patient supprimé garde ses factures, pour qu'un numéro émis ne soit jamais réutilisé.
+    invoices: defineTable({
+      userId: v.string(),
+      patientId: v.id("patients"),
+      year: v.number(),
+      month: v.number(),
+      sequence: v.number(),
+      number: v.string(),
+      issuedAt: v.number(),
+    })
+    .index("by_user_patient_month", ["userId", "patientId", "year", "month"])
+    .index("by_user_year_sequence", ["userId", "year", "sequence"]),
 });
 

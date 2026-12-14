@@ -28,6 +28,7 @@ export const NOT_FOUND: Record<OwnedTable, string> = {
     seances: "Séance introuvable",
     notes: "Note introuvable",
     practitioners: "Profil praticien introuvable",
+    invoices: "Facture introuvable",
 };
 
 /**
