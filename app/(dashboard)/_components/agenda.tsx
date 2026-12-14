@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, isSameDay, startOfISOWeek } from "date-fns";
 import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
 import { capitalize, cn, formatDate, minutesToTime, parseLocalDate } from "@/lib/utils";
@@ -32,7 +32,7 @@ const PHONE_QUERY = "(max-width: 767.98px)";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
-/** Plage du TimePicker et de la grille : de 08:00 à 20:00. */
+/** Plage du TimePicker : de 08:00 à 20:00 inclus (la grille, elle, va jusqu'à 21:00). */
 const FIRST_SLOT_MINUTES = 8 * 60;
 const LAST_SLOT_MINUTES = 20 * 60;
 
@@ -67,10 +67,23 @@ const Agenda = () => {
     // (store global), un modal par créneau s'ouvrirait en même temps que celui-ci.
     const { onOpen } = useSeanceModal();
     const [slot, setSlot] = useState<{ date?: string; time?: string }>({});
+    // Créneau qui a ouvert le modal : le focus y revient à la fermeture
+    // (par défaut, Radix le rend au déclencheur du Dialog, le bouton "Nouvelle séance").
+    const slotTriggerRef = useRef<HTMLElement | null>(null);
 
-    const openSlot: SlotSelectHandler = (date, time) => {
+    const openSlot: SlotSelectHandler = (date, time, trigger) => {
+        slotTriggerRef.current = trigger;
         setSlot({ date, time });
         onOpen();
+    };
+
+    const returnFocusToSlot = (event: Event) => {
+        const trigger = slotTriggerRef.current;
+        slotTriggerRef.current = null;
+        if (trigger?.isConnected) {
+            event.preventDefault();
+            trigger.focus();
+        }
     };
 
     // Jour sélectionné : sa semaine est affichée sur grand écran, lui seul sur téléphone.
@@ -141,8 +154,14 @@ const Agenda = () => {
                         description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
                         defaultDate={slot.date}
                         defaultTime={slot.time}
+                        onCloseAutoFocus={returnFocusToSlot}
                     >
-                        <Button onClick={() => setSlot(nextQuarterHourSlot())}>
+                        <Button
+                            onClick={() => {
+                                slotTriggerRef.current = null;
+                                setSlot(nextQuarterHourSlot());
+                            }}
+                        >
                             <CalendarPlus />
                             Nouvelle séance
                         </Button>

@@ -2,8 +2,11 @@ import { cn } from "@/lib/utils"
 import type { AgendaDay, AgendaSeance } from "./agenda"
 import Seance from "./seance";
 
-/** Ouvre le modal de création de séance sur ce créneau (date "YYYY-MM-DD", heure "HH:MM"). */
-export type SlotSelectHandler = (date: string, time: string) => void;
+/**
+ * Ouvre le modal de création de séance sur ce créneau (date "YYYY-MM-DD", heure "HH:MM").
+ * `trigger` est le bouton du créneau, qui reprend le focus à la fermeture du modal.
+ */
+export type SlotSelectHandler = (date: string, time: string, trigger: HTMLElement) => void;
 
 interface DayProps {
     day: AgendaDay;
@@ -18,12 +21,12 @@ const TimeSlot = ({ time, minute, dayLabel, onSelect }: {
     time: string;
     minute: number;
     dayLabel: string;
-    onSelect: () => void;
+    onSelect: (trigger: HTMLElement) => void;
 }) => (
     <button
         type="button"
         aria-label={`Ajouter une séance le ${dayLabel} à ${time}`}
-        onClick={onSelect}
+        onClick={(event) => onSelect(event.currentTarget)}
         className={cn(
             "block h-4 w-full cursor-pointer transition-colors hover:bg-brand-soft focus-visible:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             minute === 0 && "border-t border-t-border",
@@ -48,7 +51,7 @@ const Hour = ({ hour, day, dayLabel, onSlotSelect }: {
                         time={time}
                         minute={minute}
                         dayLabel={dayLabel}
-                        onSelect={() => onSlotSelect(day.iso, time)}
+                        onSelect={(trigger) => onSlotSelect(day.iso, time, trigger)}
                     />
                 );
             })}
