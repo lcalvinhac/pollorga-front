@@ -54,15 +54,20 @@ const selectClass = "flex h-10 shrink-0 rounded-md border border-input bg-white 
 const placeholderClass = "text-muted-foreground";
 const optionClass = "text-foreground";
 
+/** Le jour existe dans le mois choisi (vrai tant que le jour ou le mois manque). */
+const dayFits = ({ day, month, year }: DateParts): boolean =>
+    day === undefined || month === undefined || day <= getDaysInMonth(new Date(year ?? LEAP_YEAR, month));
+
 // The displayed date comes from `value`. When `value` is empty or cannot be
 // parsed, the parts the user picks are shown from a draft instead, and kept there
 // until day, month and year are all set: only then is `onChange` called. This
 // avoids showing a date that was never stored.
-// When a new month or year makes the day invalid (31 + avril), the day is cleared
-// and asked for again, and `onChange(null)` clears the stored date.
+// When a new month or year makes the day invalid (31 + avril), the day is shown
+// empty and asked for again, and `onChange(null)` clears the stored date. The draft
+// keeps the day, though: a native select fires `change` on each arrow key, so
+// passing through février on the way from janvier to mars gives 31 mars back.
 const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }: DateSelectProps) => {
     const [draft, setDraft] = useState<DateParts>({});
-    const [dayCleared, setDayCleared] = useState(false);
     const dayHintId = useId();
 
     // Computed on render (not at module load) so a tab left open over New Year
@@ -75,20 +80,16 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
     const valueParts = partsFromValue(value);
     const parts = valueParts ?? draft;
     const days = dayRange(parts.month, parts.year);
-    const showDayHint = dayCleared && !valueParts && parts.day === undefined;
+    const showDayHint = !dayFits(parts);
 
     const handleDateChange = (selected: string, type: keyof DateParts) => {
         const next: DateParts = { ...parts };
         if (type === "day") next.day = parseInt(selected);
         if (type === "month") next.month = MONTHS.findIndex((m) => m === selected);
         if (type === "year") next.year = parseInt(selected);
-        setDayCleared(false);
 
-        if (next.day !== undefined && next.month !== undefined
-            && next.day > getDaysInMonth(new Date(next.year ?? LEAP_YEAR, next.month))) {
+        if (!dayFits(next)) {
             // Do not move the day to the end of the month: ask for it again.
-            next.day = undefined;
-            setDayCleared(true);
             setDraft(next);
             if (valueParts) onChange(null);
             return;
@@ -102,7 +103,7 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
         onChange(new Date(next.year, next.month, next.day));
     };
 
-    const selectedDay = parts.day?.toString() ?? "";
+    const selectedDay = showDayHint ? "" : parts.day?.toString() ?? "";
     const selectedMonth = parts.month !== undefined ? MONTHS[parts.month] ?? "" : "";
     const selectedYear = parts.year?.toString() ?? "";
 
