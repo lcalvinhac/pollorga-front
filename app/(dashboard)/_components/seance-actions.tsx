@@ -14,7 +14,7 @@ import type { DropdownMenuContentProps } from "@radix-ui/react-dropdown-menu";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { UpdateModal } from "@/components/modals/update-modal";
 import { SplitSeanceModal } from "@/components/modals/split-seance-modal";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { NoteModal } from "@/components/modals/note-modal";
 import { convexErrorMessage } from "@/lib/convex-error";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -60,6 +60,8 @@ export const SeanceActions = ({
   const updateNote = useApiMutation(api.notes.update);
   const removeNote = useApiMutation(api.notes.remove);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  // NoteModal n'a pas de DialogTrigger : on lui indique où rendre le focus.
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
 
   const onNoteSubmit = (text: string) => {
@@ -117,7 +119,7 @@ export const SeanceActions = ({
   return (
     <>
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger asChild ref={triggerRef}>
           {children}
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -198,6 +200,7 @@ export const SeanceActions = ({
         disabled={addNote.pending || updateNote.pending || removeNote.pending}
         initialText={existingNote?.text}
         mode={existingNote ? "edit" : "create"}
+        returnFocusRef={triggerRef}
       />
     </>
   )

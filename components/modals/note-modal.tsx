@@ -15,6 +15,11 @@ interface NoteModalProps {
   disabled?: boolean;
   initialText?: string;
   mode?: "create" | "edit";
+  /**
+   * Élément qui reprend le focus à la fermeture. Sans `DialogTrigger`, Radix
+   * laisse sinon le focus sur `<body>`.
+   */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 export const NoteModal = ({
@@ -24,7 +29,8 @@ export const NoteModal = ({
   onSubmit,
   disabled,
   initialText = "",
-  mode = "create"
+  mode = "create",
+  returnFocusRef,
 }: NoteModalProps) => {
   const [text, setText] = useState(initialText);
 
@@ -38,7 +44,13 @@ export const NoteModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusRef?.current) return;
+          event.preventDefault();
+          returnFocusRef.current.focus();
+        }}
+      >
         <DialogHeader>
             <DialogTitle className="mt-4 flex items-center justify-between">
               {mode === "create" ? "Ajouter une note" : "Modifier la note"}
