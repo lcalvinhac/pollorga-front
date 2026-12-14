@@ -132,7 +132,7 @@ const PatientPage = () => {
                 </div>
             </section>
             {/* Right Section */}
-            <PatientNotes patientId={patient?._id} />
+            <PatientNotes patientId={patient._id} />
         </div>
 
     )
