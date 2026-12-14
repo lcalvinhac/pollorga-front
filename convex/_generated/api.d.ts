@@ -17,11 +17,16 @@ import type * as agenda from "../agenda.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_duration from "../lib/duration.js";
 import type * as lib_patientStatus from "../lib/patientStatus.js";
+import type * as lib_patientValidation from "../lib/patientValidation.js";
+import type * as lib_practitionerValidation from "../lib/practitionerValidation.js";
+import type * as lib_seanceNote from "../lib/seanceNote.js";
 import type * as lib_seanceType from "../lib/seanceType.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_split from "../lib/split.js";
 import type * as lib_triggers from "../lib/triggers.js";
+import type * as migrateOrphanNotes from "../migrateOrphanNotes.js";
 import type * as migratePatientStatus from "../migratePatientStatus.js";
+import type * as migratePractitioner from "../migratePractitioner.js";
 import type * as migrateSeanceDuration from "../migrateSeanceDuration.js";
 import type * as migrateSeanceSplit from "../migrateSeanceSplit.js";
 import type * as migrateSeanceType from "../migrateSeanceType.js";
@@ -29,6 +34,7 @@ import type * as migrateUserId from "../migrateUserId.js";
 import type * as notes from "../notes.js";
 import type * as patientList from "../patientList.js";
 import type * as patients from "../patients.js";
+import type * as practitioners from "../practitioners.js";
 import type * as seance from "../seance.js";
 
 /**
@@ -44,11 +50,16 @@ declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
   "lib/duration": typeof lib_duration;
   "lib/patientStatus": typeof lib_patientStatus;
+  "lib/patientValidation": typeof lib_patientValidation;
+  "lib/practitionerValidation": typeof lib_practitionerValidation;
+  "lib/seanceNote": typeof lib_seanceNote;
   "lib/seanceType": typeof lib_seanceType;
   "lib/search": typeof lib_search;
   "lib/split": typeof lib_split;
   "lib/triggers": typeof lib_triggers;
+  migrateOrphanNotes: typeof migrateOrphanNotes;
   migratePatientStatus: typeof migratePatientStatus;
+  migratePractitioner: typeof migratePractitioner;
   migrateSeanceDuration: typeof migrateSeanceDuration;
   migrateSeanceSplit: typeof migrateSeanceSplit;
   migrateSeanceType: typeof migrateSeanceType;
@@ -56,6 +67,7 @@ declare const fullApi: ApiFromModules<{
   notes: typeof notes;
   patientList: typeof patientList;
   patients: typeof patients;
+  practitioners: typeof practitioners;
   seance: typeof seance;
 }>;
 export declare const api: FilterApi<
