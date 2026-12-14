@@ -1,21 +1,25 @@
 import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
-import { isValidDate } from "@/lib/time";
+import { isValidDate, isValidTime } from "@/lib/time";
 import { filterPatientsBySearch } from "./lib/search";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
 import { getSeanceNoteSummary, seanceNoteSummaryValidator } from "./lib/seanceNote";
 
 /**
- * Liste des patients, triée par nom puis prénom, avec, pour chaque ligne, la dernière séance jusqu'à aujourd'hui inclus (et sa note)
+ * Liste des patients, triée par nom puis prénom, avec, pour chaque ligne, la dernière séance déjà commencée (et sa note)
  * et un résumé de facturation. Remplace les 3 queries ouvertes par ligne (P3).
  *
- * `today` est la date locale du client (YYYY-MM-DD) : le serveur est en UTC et
- * `Date.now()` dans une query ne se met pas à jour avec le temps.
+ * `today` (YYYY-MM-DD) et `now` (HH:MM) sont la date et l'heure locales du client : le serveur
+ * est en UTC et `Date.now()` dans une query ne se met pas à jour avec le temps. Une séance
+ * compte si `date < today`, ou si `date === today && time <= now` (U43).
+ *
+ * `now` est optionnel pour que le serveur puisse être déployé avant le frontend : un client
+ * qui ne l'envoie pas encore garde l'ancien comportement (toute séance du jour compte).
  */
 export const list = query({
-  args: { search: v.string(), today: v.string() },
+  args: { search: v.string(), today: v.string(), now: v.optional(v.string()) },
   returns: v.array(
     v.object({
       ...doc(schema, "patients").fields,
@@ -41,6 +45,11 @@ export const list = query({
     if (!isValidDate(args.today)) {
       throw new ConvexError("Date invalide");
     }
+    if (args.now !== undefined && !isValidTime(args.now)) {
+      throw new ConvexError("Heure invalide");
+    }
+    // Sans `now`, "23:59" : toute heure valide lui est inférieure ou égale, donc toute séance du jour compte.
+    const now = args.now ?? "23:59";
 
     const patients = await ctx.db
       .query("patients")
@@ -63,8 +72,14 @@ export const list = query({
           .order("desc")
           .collect();
 
-        // Ordre décroissant par date : la première séance <= today est la dernière en date.
-        const last = seances.find((seance) => seance.date <= args.today) ?? null;
+        // Ordre décroissant par date seulement : à date égale, garder l'heure la plus tardive.
+        let last: (typeof seances)[number] | null = null;
+        for (const seance of seances) {
+          if (last && seance.date < last.date) break;
+          const started =
+            seance.date < args.today || (seance.date === args.today && seance.time <= now);
+          if (started && (!last || seance.time > last.time)) last = seance;
+        }
         let lastSeance = null;
         if (last) {
           lastSeance = {
