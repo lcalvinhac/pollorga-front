@@ -14,6 +14,7 @@ import type {
   FunctionReference,
 } from "convex/server";
 import type * as agenda from "../agenda.js";
+import type * as invoices from "../invoices.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_duration from "../lib/duration.js";
 import type * as lib_patientStatus from "../lib/patientStatus.js";
@@ -47,6 +48,7 @@ import type * as seance from "../seance.js";
  */
 declare const fullApi: ApiFromModules<{
   agenda: typeof agenda;
+  invoices: typeof invoices;
   "lib/auth": typeof lib_auth;
   "lib/duration": typeof lib_duration;
   "lib/patientStatus": typeof lib_patientStatus;

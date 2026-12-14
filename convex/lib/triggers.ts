@@ -11,7 +11,8 @@ import type { DataModel } from "../_generated/dataModel";
 const triggers = new Triggers<DataModel>();
 
 // Suppression d'un patient : supprime ses séances (ce qui déclenche aussi le trigger "seances",
-// donc supprime leurs notes).
+// donc supprime leurs notes). Ses factures (table "invoices") sont conservées : un numéro de
+// facture émis ne doit jamais être réutilisé (voir convex/invoices.ts).
 triggers.register("patients", async (ctx, change) => {
     if (change.operation === "delete") {
         const seances = ctx.db
