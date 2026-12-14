@@ -14,7 +14,7 @@ Application de gestion de cabinet (patients, séances, agenda, facturation). UI 
 
 ## Stack
 
-- Next.js 15 (App Router) + React 18 + TypeScript strict
+- Next.js 15 (App Router) + React 19 + TypeScript strict
 - Convex (base de données + fonctions serveur), authentification Clerk (`@clerk/nextjs`)
 - Tailwind CSS 3 + composants Radix/shadcn (`components/ui/`), `recharts`, `sonner`
 - Zustand pour l'état UI (`store/`)
