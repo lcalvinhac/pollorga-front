@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Label, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts";
+import { Label, PolarRadiusAxis, RadialBar, RadialBarChart, Sector, type SectorProps } from "recharts";
 import MonthNavigator from "./components/month-navigator";
 import PractitionerProfileBanner from "./components/practitioner-profile-banner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +18,12 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/components/layout/page-header";
 import { cn, formatDate, toYearMonth, type YearMonth } from "@/lib/utils";
 import { computeBillingStats, formatEuros, formatPercent } from "@/lib/billing";
+
+// Recharts gives each sector role="img" without a name. The container already
+// carries role="img" and an aria-label, so the sectors are hidden from assistive technology.
+function HiddenSector(props: SectorProps) {
+  return <Sector {...props} aria-hidden="true" />;
+}
 
 const chartConfig = {
   billedSeances: {
@@ -212,6 +218,7 @@ export default function BillingPage() {
                   fill="var(--color-payedSeances)"
                   stackId="a"
                   cornerRadius={99}
+                  shape={HiddenSector}
                   className="stroke-transparent"
                 />
                 <RadialBar
@@ -219,12 +226,14 @@ export default function BillingPage() {
                   fill="var(--color-billedSeances)"
                   stackId="a"
                   cornerRadius={99}
+                  shape={HiddenSector}
                   className="stroke-transparent"
                 />
                 <RadialBar
                   dataKey="unbilledSeances"
                   stackId="a"
                   cornerRadius={99}
+                  shape={HiddenSector}
                   fill="var(--color-unbilledSeances)"
                   className="stroke-transparent"
                 />
