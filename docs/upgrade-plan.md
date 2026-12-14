@@ -1,6 +1,8 @@
 # pollorga-front: audit and upgrade plan
 
-Audit date: 2026-12-14 (night). `ux-audit` of `main` at `eeaaa40`, after phase 18. Its results are in 1.3 and 2.11. No code was modified during the audit.
+Audit date: 2026-12-14 (late night). `ux-audit` of `main` at `a2aa1cc`, after phase 19. Its results are in 1.4 and 2.12. No code was modified during the audit.
+
+Previous `ux-audit`: 2026-12-14 (night), of `main` at `eeaaa40` after phase 18. Its results are in 1.3 and 2.11.
 
 Previous re-audit: 2026-12-14 (evening), of `main` at `7d31183` after phases 14 to 17. Its results are in 1.2 and 2.10.
 
@@ -68,6 +70,16 @@ Each ID from S1 to D9, N1 to N9 and U1 to U43 was checked against the code. The 
 | `ux-audit` skill, persona `solo-practitioner` | Fail: 3 High, all axe "serious", from lists and pickers opened inside the dialogs, which no earlier run opened. Phase 18's gates are cleared: across 93 axe runs (30 on routes, 63 with a menu, dialog, list or picker open) there is no `button-name`, `label` or `color-contrast` violation, and no `aria-hidden-focus` with a menu open (U44 to U46). Report: `.audit/reports/2026-12-14-phase18-ux-audit.md`. Its findings are U51 to U55 in 2.11 |
 
 U44 to U50 were checked in the browser. `tsc --noEmit` and `npm run lint` were not rerun: phase 18's PRs ran them.
+
+### 1.4 `ux-audit` after phase 19 (2026-12-14, `main` at `a2aa1cc`)
+
+| Check | Result |
+|---|---|
+| `npm run build` | exit 0, 13 routes (production build in a separate worktree, served on port 3001) |
+| Convex | not pushed: phase 19 changed no file under `convex/` |
+| `ux-audit` skill, persona `solo-practitioner` | Fail: 1 High, on the billing page's patient list, which no earlier run opened (axe "serious" `scrollable-region-focusable` and `aria-hidden-focus`, and the list overflows a 375 px viewport by 277 px). Phase 19's gates are cleared: across 103 axe runs (30 on routes, 73 with a menu, dialog, list or picker open, 21 of them on the native date lists), the only serious violations are on that list. Performance on `/agenda`: LCP 2.05-2.28 s, CLS 0, INP 56-72 ms. Report: `.audit/reports/2026-12-14-phase19-ux-audit.md`. Its findings are U56 to U59 in 2.12 |
+
+U51 to U55 were checked in the browser. `tsc --noEmit` and `npm run lint` were not rerun: phase 19's PRs ran them.
 
 Impact: **H** means security, data loss or wrong money. **M** means a visible bug, performance cost or a class of bugs. **L** means hygiene.
 Effort: **S** is under half a day. **M** is one to two days. **L** is more than two days or needs a data migration.
@@ -337,6 +349,19 @@ U44 to U50 are fixed (see the report's "Phase 18 checks"). New UX findings (the 
 | U55 | "Nouvelle séance" reserves an empty 144 px band under an unticked "Récurrence ?" (`min-h-36`). | `components/modals/seance-create-modal.tsx:350` | L | S |
 
 This run also opened every list and picker inside the dialogs, which found U51 to U53. None of them comes from phase 18: the files were last changed in 11.4 and 15.8.
+
+### 2.12 `ux-audit` after phase 19 (main at `a2aa1cc`)
+
+U51 to U55 are fixed (see the report's "Phase 19 checks"). New UX findings (the audit's own severity is in the report):
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| U56 | The "Patient" list at the top of the billing page is a Radix Select. Open, it fails axe "serious" `scrollable-region-focusable` (its items have `tabindex="-1"`) and `aria-hidden-focus` (Radix Select hides `<main>`, which still holds the page's buttons), the same two rules as U51. At 375 px it spans x = 10 to 652, so 277 px are off-screen. | `app/(dashboard)/facturation/[patientId]/page.tsx:361-377` | M | S |
+| U57 | Since 19.3 the date lists show the browser's own chevron, while the Radix selects right above them in the same form show the 50 % lucide `ChevronDown`. | `components/date-select.tsx:53,112-150` | L | S |
+| U58 | The billing page's patient list is in creation order (the `by_user` index order of `patients.get`). With 503 patients, a surname can only be found by scrolling, and type-ahead jumps by first name. | `app/(dashboard)/facturation/[patientId]/page.tsx:70,371-376` | M | S |
+| U59 | After Escape in "Déplacer la séance", "Séance écourtée ?" or "Supprimer" opened from the séance menu, the menu stays open and focus is on its item. Since 19.4, the note dialog closes the menu and returns focus to the séance block. The three alert dialogs are still rendered inside `DropdownMenuContent`, with their menu item as trigger. | `app/(dashboard)/_components/seance-actions.tsx:158-190`, `components/modals/update-modal.tsx`, `components/modals/split-seance-modal.tsx`, `components/modals/confirm-modal.tsx` | L | M |
+
+The billing page's patient list was not opened by the earlier runs. U56 and U58 are not regressions: that code dates from before phase 18.
 
 ## 3. Phased plan
 
@@ -662,6 +687,25 @@ These steps fix the findings of the `ux-audit` after phase 18 (see 2.11). 19.1 t
 
 After phase 19, run the `ux-audit` again in the same way: axe on each route, and with each menu, dialog, list and picker open.
 
+Done on 2026-12-14, on `main` at `a2aa1cc`. U51 to U55 are fixed. The `ux-audit` still fails, on the billing page's patient list (U56), which no earlier run opened. The results are in 1.4 and 2.12.
+
+### Phase 20: Lists on the billing page, one select style, one menu behaviour
+
+These steps fix the findings of the `ux-audit` after phase 19 (see 2.12). 20.1 clears its hard gate, so do it first. None of them changes the schema.
+
+1. **A native select primitive, used for the billing patient list.**
+   - Add `components/ui/native-select.tsx`: a `NativeSelect` (`forwardRef` on `<select>`) styled like `SelectTrigger` (`h-10`, `rounded-md`, `border-input`, `bg-white`, `shadow-sm`, `focus:ring-1 focus:ring-ring`, `disabled:opacity-50`), with `appearance-none`, `pr-8` and an absolutely placed lucide `ChevronDown` (`h-4 w-4 opacity-50`, `pointer-events-none`, `aria-hidden="true"`). `className` goes on the wrapping `div`, every other prop on the `<select>`. An optional `placeholder` renders `<option value="" disabled hidden>` and greys the text while `value` is empty. A draft with this shape is in the working tree of the audit, untracked.
+   - In `app/(dashboard)/facturation/[patientId]/page.tsx:361-377`, replace the `<Select>` with `<NativeSelect aria-label="Patient" placeholder="Sélectionner un patient..." value={selectedPatientId ?? ""} onChange={(e) => { setSelectedPatientId(e.target.value); router.push(`/facturation/${e.target.value}`); }}>`, one `<option value={patient._id}>` per patient. Drop the `Select*` import if nothing else in the file uses it.
+   - Fixes U56. Check by hand: with the list focused, axe reports no `scrollable-region-focusable` and no `aria-hidden-focus`. Picking a patient opens their billing page. At 375 px nothing overflows the viewport.
+2. **Sort the billing patient list.** In the same file, sort `patients` in a `useMemo` by `lastName` then `firstName` with `localeCompare(…, "fr")`, and render each option as `{patient.lastName} {patient.firstName}`. Fixes U58. Check by hand: with the 503-patient account, the list is alphabetical by surname, and typing "Mar" on the focused list jumps to the first "Martin".
+3. **One select style in the forms.** In `components/date-select.tsx`, render the three lists with `NativeSelect` from 20.1. Keep `aria-label`, `aria-invalid`, `aria-describedby`, `value`, `disabled` and `onChange` as they are, put the width classes (`w-20`, `w-32`) on the primitive's `className`, and use `placeholder` "Jour", "Mois" and "Année" in place of the disabled empty option. Keep `text-foreground` on the options. Fixes U57. Check by hand: in "Nouvelle séance", the date lists show the same chevron as "Type de séance". The U51 checks of 19.3 still pass, and 31 February still asks for the day.
+4. **The same end state after every séance-menu dialog.**
+   - Give `UpdateModal`, `SplitSeanceModal` and `ConfirmModal` an optional controlled mode: `open` and `onOpenChange` props, the trigger rendered only when `children` is given, and the `returnFocusRef` prop of `NoteModal` (19.4), used in `onCloseAutoFocus`. Their other callers (`patient-actions.tsx`, the note delete, the invoice send) keep the trigger mode unchanged.
+   - In `app/(dashboard)/_components/seance-actions.tsx`, open the three dialogs from state set in the items' `onSelect` (without `e.preventDefault()`), and render them after `</DropdownMenu>`, next to `<NoteModal>`, with `returnFocusRef={triggerRef}`.
+   - Fixes U59. Check by hand: from the séance menu with the keyboard, Escape in "Déplacer la séance", "Séance écourtée ?" and "Supprimer" leaves the menu closed and focus on the séance block. Moving, splitting and deleting still work, and the patient row menu's delete is unchanged.
+
+After phase 20, run the `ux-audit` again in the same way: axe on each route, and with each menu, dialog, list and picker open, including the billing page's patient list.
+
 ### Optional, but it would make phases 3 to 6 safer
 
 Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap detection. It needs no browser and no Convex. This is a proposal only. No test runner exists today, and adding one is a project decision.
@@ -685,3 +729,4 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phase 17 can be done whenever there is time. 17.4 is a manual step.
 - Phase 18 comes next: 18.1 to 18.3 clear the hard gates of the re-audit after phase 17. Its five steps are independent.
 - Phase 19 comes next: 19.1 to 19.3 clear the hard gates of the `ux-audit` after phase 18. Its five steps are independent. 19.2 and 19.5 both edit `seance-create-modal.tsx`, so merge them one after the other.
+- Phase 20 comes next: 20.1 clears the hard gate of the `ux-audit` after phase 19. 20.2 and 20.3 come after 20.1 (20.2 edits the same page, 20.3 uses its primitive). 20.4 is independent.
