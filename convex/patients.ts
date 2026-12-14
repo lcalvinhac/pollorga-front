@@ -33,6 +33,23 @@ export const get_by_id = query({
     },
 })
 
+/**
+ * Patient d'une route `[patientId]` : l'id vient de l'URL et peut être mal formé.
+ * Un id invalide, un patient absent et un patient d'un autre compte renvoient tous `null`
+ * (même réponse, pour ne pas révéler l'existence d'un id) : la page affiche
+ * « Patient introuvable » sans passer par l'error boundary ni logger d'erreur.
+ */
+export const find_by_route_id = query({
+    args: { id: v.string() },
+    returns: v.union(patientDoc, v.null()),
+    handler: async (ctx, args) => {
+        const userId = await requireUserId(ctx);
+        const id = ctx.db.normalizeId("patients", args.id);
+        const patient = id ? await ctx.db.get(id) : null;
+        return patient && patient.userId === userId ? patient : null;
+    },
+})
+
 // La date de naissance est obligatoire : refuser une chaîne vide ou non analysable.
 function assertValidDoB(DoB: string) {
     if (!DoB.trim() || Number.isNaN(new Date(DoB).getTime())) {

@@ -7,7 +7,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
+import type { Doc } from "@/convex/_generated/dataModel";
 import { toast } from "sonner";
 import { ChevronDown, Download, Eye, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ import { formatMonth } from "@/lib/utils";
 import { compareSeanceDateTime } from "@/lib/seance";
 import { LoadingSpinner } from "@/components/auth/loading";
 import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
+import { NotFoundState } from "@/components/not-found-state";
 
 // Erreur dont le message vient du code (textes fixes de /api/generate-pdf) : affichable tel quel.
 class PdfGenerationError extends Error {
@@ -53,13 +54,18 @@ function decodePdf(base64: string): Uint8Array<ArrayBuffer> {
 
 const BillingPage = () => {
     const router = useRouter();
-    const { patientId } = useParams<{ patientId: Id<"patients"> }>();
+    // L'id vient de l'URL : find_by_route_id renvoie null s'il est mal formé ou inconnu,
+    // et les queries qui attendent un Id<"patients"> attendent le patient chargé.
+    const { patientId } = useParams<{ patientId: string }>();
     const params = useSearchParams();
-    const patient = useQuery(api.patients.get_by_id, { id: patientId })
+    const patient = useQuery(api.patients.find_by_route_id, { id: patientId });
     const patients = useQuery(api.patients.get, { search: "" });
     const markBilled = useApiMutation(api.seance.mark_billed);
     // Séances au tarif « nouveau patient » : règle unique côté Convex (voir lib/pricing.ts).
-    const newPatientSeanceIds = useQuery(api.seance.get_new_patient_seance_ids, { patientId });
+    const newPatientSeanceIds = useQuery(
+        api.seance.get_new_patient_seance_ids,
+        patient ? { patientId: patient._id } : "skip",
+    );
     // Le profil est imprimé dans la facture : un aperçu fait avec un ancien profil n'est plus valable.
     const practitioner = useQuery(api.practitioners.get);
 
@@ -104,7 +110,17 @@ const BillingPage = () => {
 
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
-    if (!patient) return null;
+    if (patient === undefined) return null;
+    if (patient === null) {
+        return (
+            <NotFoundState
+                title="Patient introuvable"
+                description="Ce patient n'existe pas ou a été supprimé."
+                backHref="/facturation"
+                backLabel="Retour à la facturation"
+            />
+        );
+    }
 
     // Les deux chemins d'envoi passent par la même confirmation, qui affiche le destinataire
     // (désactivée tant qu'il n'y a ni aperçu ni adresse email).
@@ -314,7 +330,7 @@ const BillingPage = () => {
 
                     <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card">
                         <SeanceTable
-                            patientId={patientId}
+                            patientId={patient._id}
                             selectedSeances={selectedSeances}
                             setSelectedSeances={updateSelectedSeances}
                             initialDate={params.get("date")}
