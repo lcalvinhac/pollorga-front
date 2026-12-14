@@ -18,19 +18,43 @@ import PatientStatus from "./patient-status"
 import SeanceStatus from "./seance-status"
 import { PatientActions } from "@/components/patient-actions"
 import LastSeance from "./last-seance"
-import { formatDate } from "@/lib/utils"
+import { formatDate, minutesToTime } from "@/lib/utils"
+import { useEffect, useState } from "react"
 import type { FunctionReturnType } from "convex/server"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export type PatientRow = FunctionReturnType<typeof api.patientList.list>[number];
 
+/** Date et heure locales, l'heure arrondie au quart d'heure inférieur ("16:50" -> "16:45"). */
+function currentQuarter(): { today: string; now: string } {
+    const date = new Date();
+    const minutes = date.getHours() * 60 + date.getMinutes();
+    return { today: formatDate(date), now: minutesToTime(minutes - (minutes % 15)) };
+}
+
+/**
+ * Relit l'heure chaque minute, mais ne change d'objet qu'au quart d'heure suivant :
+ * les arguments de la query changent au plus tous les 15 minutes.
+ */
+function useCurrentQuarter(): { today: string; now: string } {
+    const [quarter, setQuarter] = useState(currentQuarter);
+    useEffect(() => {
+        const id = setInterval(() => {
+            const next = currentQuarter();
+            setQuarter((prev) => (prev.today === next.today && prev.now === next.now ? prev : next));
+        }, 60_000);
+        return () => clearInterval(id);
+    }, []);
+    return quarter;
+}
+
 const PatientsList = () => {
     const searchParams = useSearchParams();
     const search = searchParams.get("search")?.trim();
     const router = useRouter();
-    // Date locale du jour : la dernière séance affichée est la dernière <= aujourd'hui.
-    const today = formatDate(new Date());
-    const patients = useQuery(api.patientList.list, { search: search || "", today })
+    // Date et quart d'heure locaux : la dernière séance affichée est la dernière déjà commencée.
+    const { today, now } = useCurrentQuarter();
+    const patients = useQuery(api.patientList.list, { search: search || "", today, now })
 
     if (patients === undefined) {
         return (
