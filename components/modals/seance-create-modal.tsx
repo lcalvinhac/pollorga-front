@@ -251,7 +251,7 @@ const SeanceModal = ({
                     <ChevronsUpDown className="opacity-50" aria-hidden="true" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" aria-label="Rechercher un patient">
                   <Command shouldFilter={false}>
                     <CommandInput
                       placeholder="Rechercher un patient..."
