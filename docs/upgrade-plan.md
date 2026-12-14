@@ -602,6 +602,26 @@ After phases 14 to 17, run the audit again:
 
 Done on 2026-12-14, after 17.3, with 17.4 (N9) and 13.5 (U29) still open. Phase 14 cleared its gates. The `ux-audit` still fails, on new gates found in open dialogs and menus (U44 to U46). The results are in 1.2 and 2.10.
 
+### Phase 18: Accessibility in dialogs and menus, booking on another week
+
+These steps fix the findings of the re-audit after phase 17 (see 2.10). 18.1 to 18.3 clear its hard gates, so do them first. All of them are independent and small, and none of them changes the schema.
+
+1. **Name every control of the séance dialogs.**
+   - In `components/modals/seance-create-modal.tsx`, give the controls `id="seance-type"`, `id="seance-duration"`, `id="recurring"`, `id="recurrence-frequency"` and `id="recurrence-count"`, and give their labels the matching `htmlFor`. Today the duration label reuses `htmlFor="type"`.
+   - Add a visible `<Label htmlFor="recurrence-frequency">Fréquence</Label>` above the frequency select.
+   - In `components/modals/split-seance-modal.tsx:87-89`, put `id="split-duration"` on the `SelectTrigger` and `htmlFor="split-duration"` on its label.
+   - Fixes U44. Check by hand: with "Récurrence ?" ticked, axe on the open dialog reports no `button-name` and no `label` violation. Clicking the text "Récurrence ?" ticks the box. The split dialog passes axe too.
+2. **Contrast of the green badges.** In `app/globals.css:46`, set `--success: 152 45% 30%;` (5.24:1 on `--success-soft`, 6.0:1 on white). Fixes U45. Check by hand: axe on the open "Statut du suivi" submenu reports no `color-contrast` violation, and the "Terminé" and "Payé" badges still read as green.
+3. **Menus that do not hide focusable content.** Pass `modal={false}` to `<DropdownMenu>` in `app/(dashboard)/_components/seance-actions.tsx:118` and `components/patient-actions.tsx:58`. Fixes U46. Check by hand: with a menu open, axe reports no `aria-hidden-focus` violation. Escape and an outside click still close the menu, the arrow keys still move through it, and the dialogs it opens still trap focus.
+4. **Book on the week shown.** In the "Nouvelle séance" `onClick` (`app/(dashboard)/_components/agenda.tsx:258`), when `shownDays` does not contain today, call `setSlot({ date: shownDays[0].iso })` with no time, instead of `nextQuarterHourSlot()`. Fixes U47. Check by hand: on next week, the dialog proposes that week's Monday and asks for the time. On the current week it still proposes the next quarter hour, and the saved séance is on screen.
+5. **French copy and toasts.**
+   - Add a space before "!" in `components/patient-actions.tsx:53` and in `app/(dashboard)/facturation/[patientId]/page.tsx:179,253,287,322`.
+   - Remove the `useEffect` toast from `app/(dashboard)/_components/no-patients-found.tsx:8-10`, along with its now unused imports.
+   - When a week spans two years, `formatWeekHeader` (`agenda.tsx`) gives "Décembre 2026 - Janvier 2027".
+   - Fixes U48, U49 and U50. Check by hand: deleting the only search result shows one toast, "Patient supprimé !". The week of 28/12/2026 shows both years.
+
+After phase 18, run the `ux-audit` again. This time, run axe with each dialog and menu open as well as on each route. Phase 18 must clear the gates of U44 to U46.
+
 ### Optional, but it would make phases 3 to 6 safer
 
 Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap detection. It needs no browser and no Convex. This is a proposal only. No test runner exists today, and adding one is a project decision.
@@ -623,3 +643,4 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phase 15 can run in parallel with phase 14. Merge 15.8 and 15.9 one after the other.
 - Phase 16 goes in order. 16.3 comes after 15.9, because both edit `invoice-template.ts`.
 - Phase 17 can be done whenever there is time. 17.4 is a manual step.
+- Phase 18 comes next: 18.1 to 18.3 clear the hard gates of the re-audit after phase 17. Its five steps are independent.
