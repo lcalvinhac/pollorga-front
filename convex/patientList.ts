@@ -8,7 +8,7 @@ import schema from "./schema";
 import { getSeanceNoteSummary, seanceNoteSummaryValidator } from "./lib/seanceNote";
 
 /**
- * Liste des patients avec, pour chaque ligne, la dernière séance jusqu'à aujourd'hui inclus (et sa note)
+ * Liste des patients, triée par nom puis prénom, avec, pour chaque ligne, la dernière séance jusqu'à aujourd'hui inclus (et sa note)
  * et un résumé de facturation. Remplace les 3 queries ouvertes par ligne (P3).
  *
  * `today` est la date locale du client (YYYY-MM-DD) : le serveur est en UTC et
@@ -47,7 +47,11 @@ export const list = query({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect();
 
-    const filtered = filterPatientsBySearch(patients, args.search);
+    const filtered = filterPatientsBySearch(patients, args.search, { includeEmail: true }).sort(
+      (a, b) =>
+        a.lastName.localeCompare(b.lastName, "fr", { sensitivity: "base" }) ||
+        a.firstName.localeCompare(b.firstName, "fr", { sensitivity: "base" }),
+    );
 
     return await Promise.all(
       filtered.map(async (patient) => {
