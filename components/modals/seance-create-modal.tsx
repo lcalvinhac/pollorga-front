@@ -42,6 +42,8 @@ interface SeanceModalProps {
   defaultTime?: string;
   /** Transmis à DialogContent : permet de rendre le focus à un autre élément que le déclencheur. */
   onCloseAutoFocus?: (event: Event) => void;
+  /** Appelé après une création réussie, avec la première séance créée (l'agenda la fait défiler à l'écran). */
+  onCreated?: (seance: { date: string; time: string; duration: number }) => void;
 }
 
 const SeanceModal = ({
@@ -51,7 +53,8 @@ const SeanceModal = ({
   description,
   defaultDate,
   defaultTime,
-  onCloseAutoFocus
+  onCloseAutoFocus,
+  onCreated
 }: SeanceModalProps) => {
 
   const { isOpen, onClose, onOpen, seanceInfo, setSeanceInfo} = useSeanceModal();
@@ -203,6 +206,7 @@ const SeanceModal = ({
 
       toast.success(dates.length > 1 ? `${dates.length} séances ajoutées!` : "Séance ajoutée!");
       onClose();
+      onCreated?.({ date, time, duration });
     } catch (error) {
       console.error(error);
       toast.error(`Erreur lors de la création des séances : ${errorMessage(error)}`);

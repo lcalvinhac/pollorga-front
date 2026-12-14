@@ -1,10 +1,10 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, isSameDay, startOfISOWeek } from "date-fns";
 import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
-import { capitalize, cn, formatDate, isValidDate, minutesToTime, parseLocalDate } from "@/lib/utils";
+import { capitalize, cn, formatDate, isValidDate, minutesToTime, parseLocalDate, timeToMinutes } from "@/lib/utils";
 import Day, { type SlotSelectHandler } from "./day";
 import SeanceModal from "@/components/modals/seance-create-modal";
 import { useSeanceModal } from "@/store/use-seance-modal";
@@ -49,6 +49,17 @@ const nextQuarterHourSlot = (): { date: string; time?: string } => {
         time: slot <= LAST_SLOT_MINUTES ? minutesToTime(slot) : undefined,
     };
 };
+
+/** Première heure de la grille (08:00), en minutes depuis minuit. */
+const GRID_START_MINUTES = 8 * 60;
+
+/** Marge laissée au-dessus de l'heure visée quand l'agenda s'ouvre sur aujourd'hui : une heure. */
+const SCROLL_LEAD_MINUTES = 60;
+
+/** Marge, en minutes de grille, laissée autour d'une séance amenée à l'écran après sa création. */
+const SCROLL_MARGIN_MINUTES = 15;
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 /** Jour de `date` (minuit, heure locale), ou aujourd'hui si `date` est absente ou n'est pas un "YYYY-MM-DD" valide. */
 const dayOf = (date?: string | null): Date => {
@@ -153,6 +164,77 @@ const Agenda = () => {
 
     const today = new Date();
 
+    // Conteneur qui défile et grille des heures : la grille (sous l'en-tête collant)
+    // sert à convertir une heure en position, à raison d'1rem par quart d'heure comme dans `seance.tsx`.
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const gridRef = useRef<HTMLDivElement>(null);
+
+    /**
+     * Position (en px, dans le conteneur qui défile) de `minutes` depuis minuit, mesurée sur la grille.
+     * `null` tant que la grille n'est pas rendue.
+     */
+    const offsetOfMinutes = (minutes: number): number | null => {
+        const grid = gridRef.current;
+        if (!grid) return null;
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        // Marge haute (pt-2) de chaque colonne : la ligne 08:00 commence en dessous.
+        const paddingTop = grid.firstElementChild
+            ? parseFloat(getComputedStyle(grid.firstElementChild).paddingTop) || 0
+            : 0;
+        return grid.offsetTop + paddingTop + ((minutes - GRID_START_MINUTES) / 15) * rem;
+    };
+
+    // Clé de la plage affichée (la semaine, ou le jour sur téléphone) : l'effet ci-dessous
+    // ne s'exécute qu'à l'ouverture de l'agenda et quand on change de semaine ou de jour.
+    const shownRangeKey = shownDays.map((day) => day.iso).join(",");
+
+    // Si la plage affichée contient aujourd'hui, l'ouvrir une heure avant l'heure actuelle ;
+    // sinon, à 08:00. Sans animation : c'est la position d'ouverture, pas un déplacement.
+    useEffect(() => {
+        const container = scrollRef.current;
+        const grid = gridRef.current;
+        if (!container || !grid) return;
+        const now = new Date();
+        const showsToday = shownRangeKey.split(",").includes(formatDate(now));
+        if (!showsToday) {
+            container.scrollTo({ top: 0, behavior: "auto" });
+            return;
+        }
+        const target = offsetOfMinutes(now.getHours() * 60 + now.getMinutes() - SCROLL_LEAD_MINUTES);
+        if (target === null) return;
+        // Avant 09:00, la cible est au-dessus de 08:00 : on reste en haut.
+        container.scrollTo({ top: Math.max(0, target - grid.offsetTop), behavior: "auto" });
+    }, [shownRangeKey]);
+
+    /**
+     * Après une création depuis l'agenda : si la (première) séance est dans la plage affichée
+     * et hors de l'écran, la faire défiler jusqu'à elle. Animation coupée si l'utilisateur
+     * a demandé moins de mouvement (`prefers-reduced-motion`).
+     */
+    const scrollSeanceIntoView = ({ date, time, duration }: { date: string; time: string; duration: number }) => {
+        const container = scrollRef.current;
+        const grid = gridRef.current;
+        if (!container || !grid || !shownDays.some((day) => day.iso === date)) return;
+        const start = timeToMinutes(time);
+        const top = offsetOfMinutes(start - SCROLL_MARGIN_MINUTES);
+        const bottom = offsetOfMinutes(start + duration + SCROLL_MARGIN_MINUTES);
+        if (top === null || bottom === null) return;
+        // Zone visible sous l'en-tête collant, dont la hauteur est la position de la grille.
+        const visibleTop = container.scrollTop + grid.offsetTop;
+        const visibleBottom = container.scrollTop + container.clientHeight;
+        let scrollTop: number;
+        if (top < visibleTop) {
+            scrollTop = top - grid.offsetTop;
+        } else if (bottom > visibleBottom) {
+            // Assez bas pour montrer la fin, sans cacher le début si la séance est plus haute que l'écran.
+            scrollTop = Math.min(bottom - container.clientHeight, top - grid.offsetTop);
+        } else {
+            return;
+        }
+        const reduceMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+        container.scrollTo({ top: Math.max(0, scrollTop), behavior: reduceMotion ? "auto" : "smooth" });
+    };
+
     return (
         <div className="flex h-full min-h-0 flex-col gap-6 print:h-auto">
             <header className="flex flex-wrap items-center justify-between gap-4">
@@ -166,6 +248,7 @@ const Agenda = () => {
                         defaultDate={slot.date}
                         defaultTime={slot.time}
                         onCloseAutoFocus={returnFocusToSlot}
+                        onCreated={scrollSeanceIntoView}
                     >
                         <Button
                             onClick={() => {
@@ -192,7 +275,7 @@ const Agenda = () => {
                 </div>
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card print:overflow-visible">
-                <div className="relative flex flex-1 flex-col overflow-y-auto print:h-auto print:overflow-visible">
+                <div ref={scrollRef} className="relative flex flex-1 flex-col overflow-y-auto print:h-auto print:overflow-visible">
                     <div className={cn(gridColumns, "sticky top-0 z-10 border-b bg-card")}>
                         <div></div>
                         {shownDays.map((day) => {
@@ -215,7 +298,7 @@ const Agenda = () => {
                         le libellé 08:00 reste visible, l'en-tête collant reste en haut
                         et les bordures des jours vont jusqu'à l'en-tête.
                         flex-1 : si l'écran est plus haut que la grille, les colonnes descendent jusqu'en bas. */}
-                    <div className={cn(gridColumns, "flex-1 *:pt-2")}>
+                    <div ref={gridRef} className={cn(gridColumns, "flex-1 *:pt-2")}>
                         <div className="flex flex-col pr-3 text-right">
                             {Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => (
                                 <div key={hour} className="h-16 relative">
