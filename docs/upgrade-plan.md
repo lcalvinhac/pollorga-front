@@ -1,6 +1,8 @@
 # pollorga-front: audit and upgrade plan
 
-Audit date: 2026-12-07. Branch audited: `BR_FEAT_TASTE_SKILL`, working tree with uncommitted changes. No code was modified during the audit.
+Audit date: 2026-12-14. Re-audit of `main` at `9974d06`, after step 13.4 (13.5 is still waiting for its assets). Its results are in 1.1 and 2.9. No code was modified during the re-audit.
+
+First audit: 2026-12-07, on branch `BR_FEAT_TASTE_SKILL`, a working tree with uncommitted changes.
 
 UX audit date: 2026-12-13. It was a live walkthrough of `main` after phase 9, written up in `.audit/reports/2026-12-13-ux-audit.md`. Its findings are in 2.8, and phases 10 to 13 fix them.
 
@@ -24,6 +26,20 @@ Source ESLint errors:
 - `convex/auth.config.js:1`: anonymous default export (warning)
 
 Six read-only reviews ran in parallel. Four covered one module each: `convex/`, `app/`, `components/`, and `lib`/`hooks`/`store`/`providers`/`types` plus config. Two more were a type-design analysis and a simplification pass. The repo has no `src/`, so these top-level folders are the modules. The most severe findings were re-checked by hand against the code.
+
+### 1.1 Re-audit of 2026-12-14
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | 0 errors, with 9 agent worktrees present in `.claude/worktrees/` |
+| `npm run lint` (`eslint .`) | exit 0, no messages. It covers every folder, including `convex/` |
+| `npm run build` | exit 0, 12 routes, including `/settings`, `/sign-in` and `/sign-up` |
+| `npm ls` | exit 0 |
+| `npx convex dev --once` | functions pushed to the dev deployment with no error |
+| Manual smoke test with two Clerk accounts | Pass, on the production build (`next start`) and the Convex dev deployment. See 2.9 |
+| `ux-audit` skill, persona `solo-practitioner` | Fail: 3 High, from 2 axe "serious" violations and 1 layout collapse. Report: `.audit/reports/2026-12-14-ux-audit.md`. Its findings are U30 to U43 in 2.9 |
+
+Each ID from S1 to D9, N1 to N5 and U1 to U29 was checked against the code, and the UI ones were also checked in the browser.
 
 Impact: **H** means security, data loss or wrong money. **M** means a visible bug, performance cost or a class of bugs. **L** means hygiene.
 Effort: **S** is under half a day. **M** is one to two days. **L** is more than two days or needs a data migration.
@@ -161,6 +177,74 @@ The audit walked the app as a solo practitioner, on a 1280-1440 px laptop and a 
 | U27 | L9 | The patient page has no back link and no list of the patient's séances. | `patients/[patientId]/page.tsx:64` | L | M |
 | U28 | S2 | A malformed patient or billing id shows the error boundary and logs a console error, and an unknown route shows Next's English 404. | `app/` (no `not-found.tsx`), `app/(dashboard)/error.tsx` | L | S |
 | U29 | L7 | The sidebar logo is a "Logoipsum" placeholder, and the home Facturation card shows an English screenshot. | `public/logo.svg`, `public/facturation.svg` | L | S, needs assets |
+
+### 2.9 Re-audit of 2026-12-14 (main at `9974d06`)
+
+Status of every earlier finding, checked in the code:
+
+| IDs | Status | Evidence |
+|---|---|---|
+| S1 to S7 | Fixed | Every public query and mutation calls `requireUserId`, and `getOwned` checks the owner of any id the client sends (`convex/lib/auth.ts`). The migrations are `internalMutation`. `notes.add` checks that the séance belongs to the patient. |
+| S8, S9, S12 | Fixed | `/api/send` calls `auth()`, validates the body, reads the recipient on the server through `patients.get_by_id`, logs only error names and returns generic French errors. |
+| S10 | Fixed | `/api/generate-pdf` checks auth and size, disables JavaScript, blocks every non-`data:` request and has timeouts. |
+| S11 | Fixed | The invoice template escapes every value, and the preview is an `<iframe sandbox="" srcDoc>`. |
+| S13 | Fixed | The `seances` delete trigger deletes the séance's notes (`convex/lib/triggers.ts`). |
+| B1 to B10 | Fixed | New-patient pricing comes from `getNewPatientSeanceIds`. The paid switch has `checked`. No `toISOString()` date remains, and dates are parsed with `parseLocalDate`. The only other `new Date(string)` is in `assertValidDoB`, which checks validity and not the day. Date and time are validated in every séance mutation. "Paramètres" goes to `/settings`, which exists. |
+| T1 to T11 | Fixed | `useApiMutation` is generic. The schema uses validators for type, status, duration and split. Every public function has a `returns` validator. `noUncheckedIndexedAccess`, `noFallthroughCasesInSwitch` and `noImplicitOverride` are on. React and its types are 19. The 3 `Record<string, unknown>` casts left in `app/api/` parse unknown JSON, which is their purpose. |
+| P1 to P8 | Fixed | Every per-user query uses a `userId` index. The patients list and the agenda each use one query. Chromium is cached across requests. `convex/` imports only `lib/time.ts`, `lib/pricing.ts` and `lib/seance.ts`, which have no runtime imports. |
+| D1 to D9 | Fixed | The dead functions and files are gone, there is one `Triggers` instance, `isBilanType` is used everywhere, and the invoice CSS is in `invoice-styles.ts`. Two D7 packages are back for a reason: `@typescript-eslint/*` for the type-aware rules (step 2.5) and `@radix-ui/react-popover` for the patient picker (11.4). |
+| N1 to N5 | Fixed | See 1.1 for N1 and N4. `get_seance_note` is gone, `framer-motion` and the Temporal polyfill are gone, and the migration comment points to `convex/lib/triggers.ts`. |
+| U1 to U28 | Fixed | Each fix named in phases 10 to 13 is in place, and each one was walked in the browser during the smoke test or the `ux-audit` run. |
+| U29 | Open | `public/logo.svg` and `public/facturation.svg` are unchanged since August 2025. Waiting for 13.5. |
+
+New findings:
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| N6 | CLAUDE.md still says React 18, but `react` and `react-dom` are `^19` since step 7.2. | `CLAUDE.md:17` | L | S |
+| N7 | The `seances.by_date` index has no user prefix and no caller. Every write still maintains it. | `convex/schema.ts:22` | L | S, it only removes an index |
+| N8 | `monthly_seance_by_patient_id` takes `month` and `year` as optional and falls back to the server's UTC clock. Its only caller always passes both. | `convex/seance.ts:244-256` | L | S |
+| N9 | `.env.local` still defines `BLOB_READ_WRITE_TOKEN`, which nothing reads since `@vercel/blob` was removed (D7). | `.env.local` | L | S |
+
+Manual smoke test with two Clerk accounts: Pass. Clerk's bot protection (Cloudflare Turnstile) blocks the `/sign-up` form in a headless browser, so the two test users ("Audit A" and "Audit B", `+clerk_test` addresses) were created through Clerk's Backend API on the dev instance, then signed in through `/sign-in`.
+
+- Account A, step by step:
+  - New account: the profile banner shows on Facturation. Saving the profile shows inline errors, then "Profil enregistré", and the banner goes away.
+  - Patient form: a blank last name and an invalid email are refused under the fields, and Escape keeps the draft.
+  - Patient page: "Annuler" restores the stored values.
+  - Agenda: "Nouvelle séance" proposes the next quarter hour. Recurrence without a frequency is refused, and an overlapping slot is detected.
+  - Notes: a note saved from the agenda shows on the patient page with its HTML escaped.
+  - Billing: "Payé" gives consistent cards, and the total is right (237 € = 40 + 160 + 37).
+  - Invoice: the preview and the PDF (0.9 s, with its progress label) carry A's identity.
+  - Sending: both send paths show the recipient before sending. They were cancelled, so no email was sent.
+  - Deleting: patient, note and séance deletes all ask first.
+- Account B, with A's ids:
+  - B sees none of A's data. `/patients/<A id>`, `/facturation/<A id>` and a malformed id show "Patient introuvable", and an unknown URL shows the French 404 page.
+  - 21 direct Convex calls on A's ids (read, update, delete, bill, split, move, add a note, a migration) are all refused or return nothing, and A's data is unchanged afterwards.
+  - `/api/generate-invoice` and `/api/send` answer 409 without a profile and 400 for a malformed body. With a profile, `/api/send` answers 404 for A's patient.
+  - B can book the same slot as A, and B's invoice carries B's identity.
+- Not run: a real email send, which would mail an outside address.
+
+New UX findings (`ux-audit` of 2026-12-14; the audit's own severity is in the report):
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| U30 | The séance modal (with "Récurrence ?" ticked) is 748 px tall, centred, with no max height and no scroll. At 1366x657 its title and "Enregistrer" are off-screen; at 375x667 both buttons are. | `components/ui/dialog.tsx:41` | M | S |
+| U31 | The "Bilan" label in an agenda block has a 4.27:1 contrast (axe serious). | `_components/seance.tsx:61` | L | S |
+| U32 | Recharts puts an unnamed `role="img"` on each sector of the billing ring (axe serious) once a month has a paid séance. | `facturation/page.tsx:210-230` | L | S |
+| U33 | Search ignores accents but not apostrophes: "obrien" and "ndiaye" find nothing, in the patients list and in the séance picker. | `convex/lib/search.ts:9-15` | M | S |
+| U34 | Below 1024 px there is no way to reach "Paramètres" once the profile exists. | `_components/mobile-nav.tsx` | M | S |
+| U35 | The billing cards show "0 € encaissés", 0 and 0 % for about 2 s while the month loads. | `facturation/page.tsx` | M | S |
+| U36 | The invoice has no number and no professional identifiers (SIRET, ADELI/RPPS, address). | `generate-invoice/invoice-template.ts`, `convex/schema.ts` | M | M, needs a decision and new fields |
+| U37 | The séance delete dialog names neither the patient nor the date, and its button is a neutral "Confirmer". | `_components/seance-actions.tsx:173` | L | S |
+| U38 | `maxLength={60}` silently cuts longer names and emails. | `components/patient-form.tsx:80,97,115` | L | S |
+| U39 | `DateSelect` offers 31 days in every month and silently turns 29 February 2001 into the 28th. | `components/date-select.tsx:29,80` | L | S |
+| U40 | The agenda always opens at 08:00, so a séance after about 16:30 is below the fold, even right after booking it. | `_components/agenda.tsx` | L | S |
+| U41 | Copy: "Ajouter une séance ?" as a title, "Séance ajoutée!" and "Nombre de séances:" without the French space, English placeholders "John", "Doe", and "Sauvegarder" next to "Enregistrer". | see the report | L | S |
+| U42 | The séance picker shows "Nom Prénom" while the patients list shows "Prénom Nom". | `modals/seance-create-modal.tsx:273` | L | S |
+| U43 | "Dernier rdv." counts a séance later today that has not happened yet. | `convex/patientList.ts:67` | L | S |
+
+Tooling notes: the Playwright MCP server looks for Google Chrome at `/opt/google/chrome/chrome`, which is not installed. Both runs drove Puppeteer's Chrome 139 over the DevTools protocol instead. The seeded data (500 patients and the test séances) stays in the "Audit A" account of the dev instance.
 
 ## 3. Phased plan
 
@@ -359,6 +443,8 @@ These steps are independent and can be done whenever there is time.
 5. **Real logo and illustrations.** Replace `public/logo.svg` and `public/facturation.svg`. Blocked until the assets exist. Fixes U29.
 
 After the last step, run the audit again (section 1, then every ID from S1 to D9, from N1 to N5 and from U1 to U29), update the audit date at the top of this file, and run the full manual smoke test with two Clerk accounts. Then run the `ux-audit` skill again with the same persona (`.audit/personas/solo-practitioner.md`). Before that, add `.audit/config.yml` with the allowlist listed in the 2026-12-13 report, so the Clerk dev-key warnings do not fail the gate.
+
+Done on 2026-12-14, after 13.4, with 13.5 still waiting for its assets. The results are in 1.1 and 2.9.
 
 ### Optional, but it would make phases 3 to 6 safer
 
