@@ -159,7 +159,7 @@ const Agenda = () => {
                 <h1 className="text-2xl font-semibold tracking-tight">
                     {capitalize(formatWeekHeader())}
                 </h1>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 print:hidden">
                     <SeanceModal
                         header="Ajouter une séance ?"
                         description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
