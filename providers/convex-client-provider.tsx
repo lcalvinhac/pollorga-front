@@ -15,7 +15,7 @@ export const ConvexClientProvider = ({
   children
 }: ConvexClientProviderProps) => {
   return (
-    <ClerkProvider>
+    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
       <ConvexProviderWithClerk useAuth={useAuth} client={convex}>
         {/* Auth gating lives in the dashboard layout (AuthContent), so the app shell renders while auth loads. */}
         {children}

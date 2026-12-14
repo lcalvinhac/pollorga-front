@@ -38,7 +38,7 @@ tsc --noEmit    # vérification des erreurs de typage à chaque review
 
 - **`convex/`** : logique métier et accès aux données (queries/mutations). Fichiers : `patients.ts` (patients), `patientList.ts` (liste des patients), `seance.ts`, `agenda.ts`, `notes.ts`, `schema.ts`, `auth.config.js`, les migrations `migrate*.ts`, et `lib/` (helpers sans query/mutation, dont `lib/triggers.ts`, seule instance de `Triggers` : les mutations qui doivent déclencher les triggers utilisent `mutationWithTriggers`). `convex/_generated/` est généré : ne pas l'éditer à la main.
 - **`app/api/`** : routes Next.js pour ce que Convex ne fait pas : `generate-pdf` (Puppeteer), `generate-invoice`, `send` (email Resend).
-- **`middleware.ts`** : middleware Clerk. Toute route est protégée sauf `/sign-in` et `/sign-up`.
+- **`middleware.ts`** : middleware Clerk. Toute route est protégée sauf `/sign-in` et `/sign-up`, servies par `app/sign-in/[[...sign-in]]` et `app/sign-up/[[...sign-up]]` (`<SignIn />`, `<SignUp />`). Leurs chemins sont passés en options à `clerkMiddleware` et à `ClerkProvider` : aucune variable `NEXT_PUBLIC_CLERK_*` en plus de la clé publiable n'est nécessaire.
 - Côté client : `providers/convex-client-provider.tsx`, `hooks/use-api-mutation.ts` (wrapper de `useMutation`).
 
 ## Règles à ne pas enfreindre
