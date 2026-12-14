@@ -37,7 +37,7 @@ const FIRST_SLOT_MINUTES = 8 * 60;
 const LAST_SLOT_MINUTES = 20 * 60;
 
 /**
- * Créneau proposé par "Nouvelle séance" : aujourd'hui, au quart d'heure suivant.
+ * Créneau proposé par "Nouvelle séance" quand aujourd'hui est affiché : aujourd'hui, au quart d'heure suivant.
  * Avant 08:00, 08:00 ; après 20:00, pas d'heure (l'utilisateur la choisit).
  */
 const nextQuarterHourSlot = (): { date: string; time?: string } => {
@@ -255,7 +255,12 @@ const Agenda = () => {
                         <Button
                             onClick={() => {
                                 slotTriggerRef.current = null;
-                                setSlot(nextQuarterHourSlot());
+                                // Sur une autre semaine (ou un autre jour au téléphone), propose
+                                // le premier jour affiché, sans heure : l'utilisateur la choisit.
+                                const proposed = nextQuarterHourSlot();
+                                setSlot(shownDays.some((day) => day.iso === proposed.date)
+                                    ? proposed
+                                    : { date: shownDays[0]?.iso });
                             }}
                         >
                             <CalendarPlus />
