@@ -5,11 +5,15 @@ import type { Doc } from "../_generated/dataModel";
  * Ce module n'exporte aucune query/mutation : il n'est pas appelable depuis le client.
  */
 
-/** Normalise un texte pour la recherche : sans accents, espaces réduits, en minuscules. */
+/**
+ * Normalise un texte pour la recherche : sans accents ni apostrophes, espaces réduits, en minuscules.
+ * Les apostrophes sont retirées pour que "obrien" trouve "O'Brien" et "ndiaye" trouve "N'Diaye".
+ */
 export const normalizeSearch = (text: string) =>
   text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
+    .replace(/['\u2019`]/g, "")
     .trim()
     .replace(/\s+/g, " ")
     .toLowerCase();
