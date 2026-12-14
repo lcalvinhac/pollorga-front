@@ -1,6 +1,7 @@
 "use client"
 
 import { ClerkProvider, useAuth } from "@clerk/nextjs"
+import { frFR } from "@clerk/localizations";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ConvexReactClient } from "convex/react";
 
@@ -15,7 +16,7 @@ export const ConvexClientProvider = ({
   children
 }: ConvexClientProviderProps) => {
   return (
-    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
+    <ClerkProvider localization={frFR} signInUrl="/sign-in" signUpUrl="/sign-up">
       <ConvexProviderWithClerk useAuth={useAuth} client={convex}>
         {/* Auth gating lives in the dashboard layout (AuthContent), so the app shell renders while auth loads. */}
         {children}
