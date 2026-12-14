@@ -1,9 +1,8 @@
-﻿"use client"
+"use client"
 
 import { ClerkProvider, useAuth } from "@clerk/nextjs"
 import { ConvexProviderWithClerk } from "convex/react-clerk";
-import { AuthLoading, Authenticated, ConvexReactClient } from "convex/react";
-import { LoadingSpinner } from "@/components/auth/loading";
+import { ConvexReactClient } from "convex/react";
 
 interface ConvexClientProviderProps {
   children: React.ReactNode;
@@ -18,12 +17,8 @@ export const ConvexClientProvider = ({
   return (
     <ClerkProvider>
       <ConvexProviderWithClerk useAuth={useAuth} client={convex}>
-        <Authenticated>
-          {children}
-        </Authenticated>
-        <AuthLoading>
-          <LoadingSpinner size={64} variant="fullscreen" text="Bienvenue sur Pollorga, ça arrive fort..."/>
-        </AuthLoading>
+        {/* Auth gating lives in the dashboard layout (AuthContent), so the app shell renders while auth loads. */}
+        {children}
       </ConvexProviderWithClerk>
     </ClerkProvider>
   )
