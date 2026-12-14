@@ -94,7 +94,9 @@ const Agenda = () => {
         slotTriggerRef.current = null;
         if (trigger?.isConnected) {
             event.preventDefault();
-            trigger.focus();
+            // Sans défilement : après une création, l'agenda vient d'amener la nouvelle séance à l'écran
+            // (`scrollSeanceIntoView`), et le créneau était visible quand il a été cliqué.
+            trigger.focus({ preventScroll: true });
         }
     };
 
