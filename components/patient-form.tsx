@@ -5,7 +5,11 @@ import React, { useCallback, useId } from "react";
 import DateSelect from "./date-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDate } from "@/lib/utils";
-import { validatePatientFields, type PatientFieldErrors } from "@/convex/lib/patientValidation";
+import {
+    PATIENT_TEXT_MAX_LENGTH,
+    validatePatientFields,
+    type PatientFieldErrors,
+} from "@/convex/lib/patientValidation";
 import { FieldError } from "./field-error";
 
 const TEXT_FIELDS = ["firstName", "lastName", "email"] as const satisfies readonly (keyof PatientInfo)[];
@@ -56,11 +60,10 @@ const PatientForm = ({
         }
     }, [setPatientInfo, onFieldChange]);
 
+    // `null` : la date a été effacée (jour invalide pour le nouveau mois), le formulaire la redemande.
     const handleDateOfBirthChange = useCallback((date: Date | null) => {
-        if (date) {
-            setPatientInfo('DoB', formatDate(date));
-            onFieldChange?.('DoB');
-        }
+        setPatientInfo('DoB', date ? formatDate(date) : "");
+        if (date) onFieldChange?.('DoB');
     }, [setPatientInfo, onFieldChange]);
 
     const handleDirectPaymentChange = useCallback((checked: boolean) => {
@@ -77,7 +80,7 @@ const PatientForm = ({
                     name="firstName"
                     disabled={disabled}
                     required
-                    maxLength={60}
+                    maxLength={PATIENT_TEXT_MAX_LENGTH}
                     aria-invalid={!!errors.firstName}
                     aria-describedby={errors.firstName ? "firstName-error" : undefined}
                     value={patientInfo.firstName}
@@ -94,7 +97,7 @@ const PatientForm = ({
                     name="lastName"
                     disabled={disabled}
                     required
-                    maxLength={60}
+                    maxLength={PATIENT_TEXT_MAX_LENGTH}
                     aria-invalid={!!errors.lastName}
                     aria-describedby={errors.lastName ? "lastName-error" : undefined}
                     value={patientInfo.lastName}
@@ -112,7 +115,7 @@ const PatientForm = ({
                     type="email"
                     disabled={disabled}
                     required
-                    maxLength={60}
+                    maxLength={PATIENT_TEXT_MAX_LENGTH}
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "email-error" : undefined}
                     value={patientInfo.email}
