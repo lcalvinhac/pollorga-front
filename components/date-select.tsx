@@ -1,12 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { getDaysInMonth } from "date-fns";
-import { capitalize, parseLocalDate } from "@/lib/utils";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-} from "./ui/select";
+import { capitalize, cn, parseLocalDate } from "@/lib/utils";
 
 interface DateSelectProps {
     onChange: (date: Date | null) => void;
@@ -54,17 +48,26 @@ const partsFromValue = (value: string | undefined): DateParts | null => {
     return { day: date.getDate(), month: date.getMonth(), year: date.getFullYear() };
 };
 
+// Native lists (U51): Radix Select opened a scrollable list that axe flags
+// (scrollable-region-focusable) and hid <main> outside of dialogs (aria-hidden-focus).
+const selectClass = "flex h-10 shrink-0 rounded-md border border-input bg-white px-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 const placeholderClass = "text-muted-foreground";
+const optionClass = "text-foreground";
+
+/** Le jour existe dans le mois choisi (vrai tant que le jour ou le mois manque). */
+const dayFits = ({ day, month, year }: DateParts): boolean =>
+    day === undefined || month === undefined || day <= getDaysInMonth(new Date(year ?? LEAP_YEAR, month));
 
 // The displayed date comes from `value`. When `value` is empty or cannot be
 // parsed, the parts the user picks are shown from a draft instead, and kept there
 // until day, month and year are all set: only then is `onChange` called. This
 // avoids showing a date that was never stored.
-// When a new month or year makes the day invalid (31 + avril), the day is cleared
-// and asked for again, and `onChange(null)` clears the stored date.
+// When a new month or year makes the day invalid (31 + avril), the day is shown
+// empty and asked for again, and `onChange(null)` clears the stored date. The draft
+// keeps the day, though: a native select fires `change` on each arrow key, so
+// passing through février on the way from janvier to mars gives 31 mars back.
 const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }: DateSelectProps) => {
     const [draft, setDraft] = useState<DateParts>({});
-    const [dayCleared, setDayCleared] = useState(false);
     const dayHintId = useId();
 
     // Computed on render (not at module load) so a tab left open over New Year
@@ -77,20 +80,16 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
     const valueParts = partsFromValue(value);
     const parts = valueParts ?? draft;
     const days = dayRange(parts.month, parts.year);
-    const showDayHint = dayCleared && !valueParts && parts.day === undefined;
+    const showDayHint = !dayFits(parts);
 
     const handleDateChange = (selected: string, type: keyof DateParts) => {
         const next: DateParts = { ...parts };
         if (type === "day") next.day = parseInt(selected);
         if (type === "month") next.month = MONTHS.findIndex((m) => m === selected);
         if (type === "year") next.year = parseInt(selected);
-        setDayCleared(false);
 
-        if (next.day !== undefined && next.month !== undefined
-            && next.day > getDaysInMonth(new Date(next.year ?? LEAP_YEAR, next.month))) {
+        if (!dayFits(next)) {
             // Do not move the day to the end of the month: ask for it again.
-            next.day = undefined;
-            setDayCleared(true);
             setDraft(next);
             if (valueParts) onChange(null);
             return;
@@ -104,49 +103,52 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
         onChange(new Date(next.year, next.month, next.day));
     };
 
-    const selectedDay = parts.day?.toString() ?? "";
+    const selectedDay = showDayHint ? "" : parts.day?.toString() ?? "";
     const selectedMonth = parts.month !== undefined ? MONTHS[parts.month] ?? "" : "";
     const selectedYear = parts.year?.toString() ?? "";
 
     return (
         <div className="flex flex-wrap gap-2" role="group" aria-labelledby={labelledBy}>
-            <Select value={selectedDay} disabled={disabled} onValueChange={(v) => handleDateChange(v, "day")}>
-                <SelectTrigger
-                    className="w-20 shrink-0"
-                    aria-label="Jour"
-                    aria-invalid={showDayHint || undefined}
-                    aria-describedby={showDayHint ? dayHintId : undefined}
-                >
-                    {selectedDay || <span className={placeholderClass}>Jour</span>}
-                </SelectTrigger>
-                <SelectContent>
-                    {days.map((day) => (
-                        <SelectItem key={day} value={day}>{day}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <select
+                className={cn(selectClass, "w-20", !selectedDay && placeholderClass)}
+                value={selectedDay}
+                disabled={disabled}
+                onChange={(e) => handleDateChange(e.target.value, "day")}
+                aria-label="Jour"
+                aria-invalid={showDayHint || undefined}
+                aria-describedby={showDayHint ? dayHintId : undefined}
+            >
+                <option value="" disabled>Jour</option>
+                {days.map((day) => (
+                    <option key={day} value={day} className={optionClass}>{day}</option>
+                ))}
+            </select>
 
-            <Select value={selectedMonth} disabled={disabled} onValueChange={(v) => handleDateChange(v, "month")}>
-                <SelectTrigger className="w-32 shrink-0" aria-label="Mois">
-                    {selectedMonth ? capitalize(selectedMonth) : <span className={placeholderClass}>Mois</span>}
-                </SelectTrigger>
-                <SelectContent>
-                    {MONTHS.map((month) => (
-                        <SelectItem key={month} value={month}>{capitalize(month)}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <select
+                className={cn(selectClass, "w-32", !selectedMonth && placeholderClass)}
+                value={selectedMonth}
+                disabled={disabled}
+                onChange={(e) => handleDateChange(e.target.value, "month")}
+                aria-label="Mois"
+            >
+                <option value="" disabled>Mois</option>
+                {MONTHS.map((month) => (
+                    <option key={month} value={month} className={optionClass}>{capitalize(month)}</option>
+                ))}
+            </select>
 
-            <Select value={selectedYear} disabled={disabled} onValueChange={(v) => handleDateChange(v, "year")}>
-                <SelectTrigger className="w-32 shrink-0" aria-label="Année">
-                    {selectedYear || <span className={placeholderClass}>Année</span>}
-                </SelectTrigger>
-                <SelectContent>
-                    {years.map((year) => (
-                        <SelectItem key={year} value={year}>{year}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <select
+                className={cn(selectClass, "w-32", !selectedYear && placeholderClass)}
+                value={selectedYear}
+                disabled={disabled}
+                onChange={(e) => handleDateChange(e.target.value, "year")}
+                aria-label="Année"
+            >
+                <option value="" disabled>Année</option>
+                {years.map((year) => (
+                    <option key={year} value={year} className={optionClass}>{year}</option>
+                ))}
+            </select>
 
             {showDayHint && (
                 <p id={dayHintId} className="w-full text-xs text-destructive">Choisissez le jour</p>
