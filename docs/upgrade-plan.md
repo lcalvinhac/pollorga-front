@@ -244,6 +244,8 @@ New UX findings (`ux-audit` of 2026-12-14; the audit's own severity is in the re
 | U42 | The séance picker shows "Nom Prénom" while the patients list shows "Prénom Nom". | `modals/seance-create-modal.tsx:273` | L | S |
 | U43 | "Dernier rdv." counts a séance later today that has not happened yet. | `convex/patientList.ts:67` | L | S |
 
+Phases 14 to 17 fix these findings and N6 to N9.
+
 Tooling notes: the Playwright MCP server looks for Google Chrome at `/opt/google/chrome/chrome`, which is not installed. Both runs drove Puppeteer's Chrome 139 over the DevTools protocol instead. The seeded data (500 patients and the test séances) stays in the "Audit A" account of the dev instance.
 
 ## 3. Phased plan
@@ -446,6 +448,94 @@ After the last step, run the audit again (section 1, then every ID from S1 to D9
 
 Done on 2026-12-14, after 13.4, with 13.5 still waiting for its assets. The results are in 1.1 and 2.9.
 
+### Phase 14: Accessibility and layout gates
+
+These three steps clear the hard gates of the 2026-12-14 `ux-audit` (see 2.9). They are independent and small. Do them first.
+
+1. **Keep every dialog inside the screen.**
+   - In `components/ui/dialog.tsx:41`, add `max-h-[calc(100dvh-2rem)] overflow-y-auto` to the `DialogContent` classes.
+   - `components/ui/alert-dialog.tsx:39` uses the same centring, so add the same classes there.
+   - Fixes U30. Check by hand: at 1366x657 and 375x667, open "Nouvelle séance" and tick "Récurrence ?". The title, the close button and "Enregistrer" can all be reached by scrolling inside the dialog, and nothing is cut off at the top. At 1440x900, the patient, note and move dialogs look as before.
+2. **Contrast of the séance type label.** In `app/(dashboard)/_components/seance.tsx:61`, drop `opacity-80` from the type label. Fixes U31. Check by hand: on a week with a Bilan, axe-core on `/agenda` reports no `color-contrast` violation.
+3. **Hide the ring chart's sectors from assistive technology.**
+   - In `app/(dashboard)/facturation/page.tsx:210-230`, pass `shape={(props: SectorProps) => <Sector {...props} aria-hidden="true" />}` to each of the three `<RadialBar>`. Import `Sector` and `SectorProps` from `recharts`; in recharts 2.15, `RadialBar` accepts `shape`.
+   - The container keeps its `role="img"` and its `aria-label` (U13).
+   - Fixes U32. Check by hand: for a month with a paid séance, axe-core on `/facturation` reports no `svg-img-alt` violation at 1440 and at 375 px, and the ring still draws.
+
+### Phase 15: Booking, search and billing feedback
+
+These steps are independent, and none of them changes the schema. 15.1 changes `convex/lib/search.ts`, which both patient searches use. 15.8 and 15.9 both edit `components/patient-form.tsx`, so merge them one after the other.
+
+1. **Find names that contain an apostrophe.** In `normalizeSearch` (`convex/lib/search.ts:9-15`), remove `'`, `’` and `` ` `` after the accents. The search text and the names both go through it, so "obrien" finds "O'Brien". Fixes U33. Check by hand: "ndiaye" and "n'diaye" find "N'Diaye" in `/patients` and in the séance modal's patient picker, and "lefevre" still finds "Lefèvre".
+2. **"Paramètres" on phones.** In `app/(dashboard)/_components/mobile-nav.tsx`, give `<UserButton>` a child: `<UserButton.MenuItems><UserButton.Link label="Paramètres" labelIcon={<SettingsIcon className="size-4" />} href="/settings" /></UserButton.MenuItems>`. Check this API in the Clerk docs against the installed `@clerk/nextjs` version. Fixes U34. Check by hand: at 375 and 768 px, the avatar menu opens `/settings`.
+3. **No false zero while billing loads.** In `app/(dashboard)/facturation/page.tsx`, while `monthlySeances === undefined`, render `Skeleton` (`components/ui/skeleton.tsx`) in place of each card's number, amount and percentage, and of the ring's centre. Fixes U35. Check by hand: on a throttled network the cards show skeletons, never "0 € encaissés", until the month loads.
+4. **Name the séance before deleting it.**
+   - Add a `patientName` prop to `SeanceActions` (`app/(dashboard)/_components/seance-actions.tsx`). `seance.tsx` already has the patient.
+   - Give the delete `ConfirmModal` (`:173`) the header `` `Supprimer la séance de ${patientName} du ${formatDateToFrLocale(date)} à ${time} ?` ``, with `confirmLabel="Supprimer"` and `destructive`, as in `components/patient-actions.tsx`.
+   - Fixes U37. Check by hand: the dialog names the patient, the date and the time, and its button is red.
+5. **Open the agenda at the current hour.**
+   - In `app/(dashboard)/_components/agenda.tsx`, keep a ref on the scroll container (`:195`).
+   - When the week shown contains today, scroll it on mount to one hour before now. After a booking, scroll the new séance into view.
+   - Use `behavior: "auto"` when `prefers-reduced-motion` is set.
+   - Fixes U40. Check by hand: at 16:50 the 17:00 séance shows without scrolling, another week opens at 08:00, and the print preview still shows the whole day.
+6. **One name order.** In `components/modals/seance-create-modal.tsx:273`, render `{patient.firstName} {patient.lastName}`, and keep the sort by last name. Fixes U42. Check by hand: the picker and the patients list show the same names.
+7. **"Dernier rdv." only once the séance has started.**
+   - Add a `now` argument ("HH:MM") to `patientList.list`, checked with `isValidTime` (`lib/time.ts`).
+   - The last séance is the latest one with `date < today`, or with `date === today && time <= now`.
+   - In `patients-list.tsx`, round `now` down to the quarter hour, so the query arguments change at most every 15 minutes.
+   - Fixes U43. Check by hand: a séance today at 17:00 is not the "Dernier rdv." at 16:50, and it is from 17:00.
+8. **Keep what the user typed.**
+   - In `components/patient-form.tsx:80,97,115`, raise `maxLength` to 120.
+   - In `convex/lib/patientValidation.ts`, refuse a name or an email longer than 120 characters, with a message under the field.
+   - In `components/date-select.tsx`, build the day list from `getDaysInMonth` of the chosen month and year, instead of the fixed `DAYS` (`:29`).
+   - When a change of month or year makes the day invalid, clear the day and show "Choisissez le jour", instead of moving it to the last day of the month (`:80`).
+   - Fixes U38 and U39. Check by hand: a 62-character last name is saved in full; February 2001 offers 28 days; changing 31 March to April asks for the day again.
+9. **French copy.** Apply the U41 copy from the 2026-12-14 report:
+   - Dialog titles: "Ajouter une séance" (`agenda.tsx:164`, `patient-actions.tsx:71`).
+   - French spacing: "Séance ajoutée !" and "… séances ajoutées !" (`seance-create-modal.tsx:204`), and "Nombre de séances :" (`seance-create-modal.tsx:371` and `invoice-template.ts:112`).
+   - Placeholders: "Jeanne", "Dupont" and "jeanne.dupont@exemple.fr" (`patient-form.tsx`).
+   - Button: "Enregistrer" in `note-modal.tsx:74`.
+   - Fixes U41. Check by hand: the toasts and the invoice PDF show the new texts.
+
+### Phase 16: Invoice identifiers and numbering
+
+Decided on 2026-12-14: invoices show the practitioner's professional identifiers and a sequential number (U36). Do the steps in order. 16.1 and 16.2 change the schema, so CLAUDE.md rule 5 applies. Both only add optional fields or a new table, so no existing document needs a backfill; each PR says so.
+
+1. **Identifiers on the profile.**
+   - Add optional `siret`, `adeliOrRpps` and `address` (`v.optional(v.string())`) to `practitioners` in `convex/schema.ts` and to `practitioners.upsert`.
+   - In `validatePractitionerFields` (`convex/lib/practitionerValidation.ts`), check the format: once spaces are removed, a SIRET has 14 digits, an ADELI number 9 and an RPPS number 11. Each field is optional, but a value that is set must be valid.
+   - Add the three fields, with a hint each, to the settings page (`app/(dashboard)/settings/page.tsx`).
+   - Check by hand: a profile without them still saves; a 13-digit SIRET is refused under the field; a second Clerk account cannot read the first one's values.
+2. **The `invoices` table and number assignment.**
+   - Table `invoices`: `userId`, `patientId`, `year`, `month`, `sequence` (a number), `number` (a string, `YYYY-NNNN`) and `issuedAt`. Indexes: `by_user_patient_month` and `by_user_year_sequence`.
+   - Add `convex/invoices.ts` with an `issue({ patientId, year, month })` mutation. It uses `requireUserId` and `getOwned` (`convex/lib/auth.ts`) and declares a `returns` validator.
+   - If that patient and month already have an invoice, `issue` returns its number. Otherwise it takes the user's highest `sequence` for that year, plus 1. Convex mutations are serialisable, so two calls cannot get the same number.
+   - Deleting a patient keeps their invoices, so an issued number is never reused. Say so in the comment of the `patients` trigger in `convex/lib/triggers.ts`.
+   - Check by hand: issuing twice for the same patient and month gives the same number; the next patient gets the next number; a second account's numbering starts at 0001.
+3. **Print them on the invoice.**
+   - `/api/generate-invoice` takes `patientId`, `year`, `month` and `issue` (a boolean). Validate them the way `parseInvoiceData` validates the other fields.
+   - With `issue: true`, the route calls `fetchMutation(api.invoices.issue, …, { token })` and prints "Facture n° YYYY-NNNN". Without it (the preview), it prints "Aperçu : numéro attribué au téléchargement ou à l'envoi".
+   - `invoice-template.ts` prints the SIRET, the ADELI or RPPS number and the address when they are set, escaped with `escapeHtml`.
+   - On the invoice page, "Télécharger le PDF" and both send paths call the route with `issue: true` before `/api/generate-pdf`. The preview never assigns a number.
+   - Do this step after 15.9, which also edits `invoice-template.ts`.
+   - Fixes U36. Check by hand with two Clerk accounts: a preview assigns no number; a download prints one, and a second download for the same month prints the same one; the identifiers show when set and disappear when cleared.
+
+### Phase 17: Hygiene
+
+These steps are independent and small.
+
+1. **Update CLAUDE.md.** Change "React 18" to "React 19" (`CLAUDE.md:17`). Fixes N6.
+2. **Drop the unused index.** Remove `.index("by_date", ["date"])` from `seances` (`convex/schema.ts:22`). No function uses it (grep on 2026-12-14). Removing an index needs no data migration. Fixes N7. Check by hand: `npx convex dev --once` pushes without error, and the agenda, billing and patient pages load.
+3. **Require the month and the year.** In `seance.monthly_seance_by_patient_id` (`convex/seance.ts:244-256`), make `month` and `year` required and drop the `new Date()` fallback. The only caller, `facturation/components/seance-table.tsx:68`, already passes both. Fixes N8. Check by hand: the invoice page lists the month's séances as before.
+4. **Remove the unused secret (manual, no PR).** Delete `BLOB_READ_WRITE_TOKEN` from `.env.local`, and from the Vercel project's environment variables if it is set there. Fixes N9.
+
+After phases 14 to 17, run the audit again:
+- Run the checks of section 1.
+- Check every ID from S1 to D9, N1 to N9 and U1 to U43.
+- Update the audit date at the top of this file.
+- Run the manual smoke test with two Clerk accounts, including the invoice numbering.
+- Run the `ux-audit` skill with `.audit/config.yml` and the same persona (`.audit/personas/solo-practitioner.md`). Phase 14 must clear its hard gates.
+
 ### Optional, but it would make phases 3 to 6 safer
 
 Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap detection. It needs no browser and no Convex. This is a proposal only. No test runner exists today, and adding one is a project decision.
@@ -463,3 +553,7 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phase 11 comes after 10.8. 11.1, 11.2 and 11.3 go in that order, and 11.4 to 11.6 are independent.
 - Phase 12 goes in order, and 12.3 comes after 10.3. It is independent of phase 11.
 - Phase 13 can be done whenever there is time. 13.5 waits for the assets.
+- Phase 14 comes next: it clears the hard gates of the 2026-12-14 `ux-audit`. Its three steps are independent.
+- Phase 15 can run in parallel with phase 14. Merge 15.8 and 15.9 one after the other.
+- Phase 16 goes in order. 16.3 comes after 15.9, because both edit `invoice-template.ts`.
+- Phase 17 can be done whenever there is time. 17.4 is a manual step.
