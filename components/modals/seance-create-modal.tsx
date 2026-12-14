@@ -274,7 +274,7 @@ const SeanceModal = ({
                               setPatientSearch("");
                             }}
                           >
-                            <span className="truncate">{patient.lastName} {patient.firstName}</span>
+                            <span className="truncate">{patient.firstName} {patient.lastName}</span>
                             <Check
                               aria-hidden="true"
                               className={cn("ml-auto", patient._id === selectedPatientId ? "opacity-100" : "opacity-0")}
