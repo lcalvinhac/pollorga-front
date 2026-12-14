@@ -19,7 +19,7 @@ import SeanceStatus from "./seance-status"
 import { PatientActions } from "@/components/patient-actions"
 import LastSeance from "./last-seance"
 import { formatDate, minutesToTime } from "@/lib/utils"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { FunctionReturnType } from "convex/server"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -54,7 +54,13 @@ const PatientsList = () => {
     const router = useRouter();
     // Date et quart d'heure locaux : la dernière séance affichée est la dernière déjà commencée.
     const { today, now } = useCurrentQuarter();
-    const patients = useQuery(api.patientList.list, { search: search || "", today, now })
+    const searchKey = search || "";
+    const result = useQuery(api.patientList.list, { search: searchKey, today, now })
+    // Quand `today` ou `now` change, useQuery repasse à undefined le temps de l'aller-retour :
+    // garder le résultat précédent de la même recherche plutôt que de réafficher le squelette.
+    const previous = useRef<{ search: string; patients: PatientRow[] } | null>(null);
+    if (result !== undefined) previous.current = { search: searchKey, patients: result };
+    const patients = result ?? (previous.current?.search === searchKey ? previous.current.patients : undefined);
 
     if (patients === undefined) {
         return (
