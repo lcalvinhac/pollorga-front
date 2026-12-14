@@ -115,91 +115,90 @@ export const SeanceActions = ({
   };
 
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        {children}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side={side}
-        sideOffset={sideOffset}
-        className="w-60"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Informations du patient */}
-        <DropdownMenuItem onSelect={() => router.push(`/patients/${patientId}`)} className="p-3 cursor-pointer">
-          <Info className="h-4 w-4 mr-2"/>
-          Informations du patient
-        </DropdownMenuItem>
-
-        {/* Facturation */}
-        <DropdownMenuItem onSelect={() => router.push(`/facturation/${patientId}?date=${date}`)} className="p-3 cursor-pointer">
-          <HandCoins className="h-4 w-4 mr-2"/>
-          Facturation
-        </DropdownMenuItem>
-
-        {/* Ajouter / Modifier une note */}
-        <DropdownMenuItem
-          onSelect={(e) => {
-            e.preventDefault();
-            setIsNoteModalOpen(true);
-          }}
-          className="p-3 cursor-pointer"
+    <>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          {children}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          side={side}
+          sideOffset={sideOffset}
+          className="w-60"
+          onClick={(e) => e.stopPropagation()}
         >
-          <Pencil className="h-4 w-4 mr-2"/>
-          {existingNote ? (
-            <span className="flex items-center gap-2">
-              Modifier la note
-            </span>
-          ) : (
-            "Ajouter une note"
-          )}
-        </DropdownMenuItem>
-
-        {/* Déplacer la séance */}
-        <UpdateModal header="Déplacer la séance" onConfirm={onUpdate} disabled={updateSeance.pending} seanceId={id} currentDate={date} currentTime={time} duration={duration}>
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-            <Shuffle className="h-4 w-4 mr-2"/>
-            Déplacer la séance
+          {/* Informations du patient */}
+          <DropdownMenuItem onSelect={() => router.push(`/patients/${patientId}`)} className="p-3 cursor-pointer">
+            <Info className="h-4 w-4 mr-2"/>
+            Informations du patient
           </DropdownMenuItem>
-        </UpdateModal>
 
-        {/* Scinder la séance (une seule fois) */}
-        {!isSplit && (
-          <SplitSeanceModal header="Déplacer la séance écourtée" onConfirm={onSplitSeance} disabled={splitSeance.pending} seanceId={id} originalDuration={duration}>
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
-              <ClockFading className="h-4 w-4 mr-2"/>
-              Séance écourtée ?
+          {/* Facturation */}
+          <DropdownMenuItem onSelect={() => router.push(`/facturation/${patientId}?date=${date}`)} className="p-3 cursor-pointer">
+            <HandCoins className="h-4 w-4 mr-2"/>
+            Facturation
+          </DropdownMenuItem>
+
+          {/* Ajouter / Modifier une note */}
+          <DropdownMenuItem
+            onSelect={() => setIsNoteModalOpen(true)}
+            className="p-3 cursor-pointer"
+          >
+            <Pencil className="h-4 w-4 mr-2"/>
+            {existingNote ? (
+              <span className="flex items-center gap-2">
+                Modifier la note
+              </span>
+            ) : (
+              "Ajouter une note"
+            )}
+          </DropdownMenuItem>
+
+          {/* Déplacer la séance */}
+          <UpdateModal header="Déplacer la séance" onConfirm={onUpdate} disabled={updateSeance.pending} seanceId={id} currentDate={date} currentTime={time} duration={duration}>
+            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+              <Shuffle className="h-4 w-4 mr-2"/>
+              Déplacer la séance
             </DropdownMenuItem>
-          </SplitSeanceModal>
-        )}
+          </UpdateModal>
 
-        {/* Supprimer la séance */}
-        <ConfirmModal
-          header={patientName
-            ? `Supprimer la séance de ${patientName} du ${formatDateToFrLocale(date)} à ${time} ?`
-            : `Supprimer la séance du ${formatDateToFrLocale(date)} à ${time} ?`}
-          description="La séance sera définitivement supprimée."
-          confirmLabel="Supprimer"
-          destructive
-          onConfirm={onDelete}
-          disabled={removeSeance.pending}
-        >
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
-            <CalendarX2 className="h-4 w-4 mr-2"/>
-            Supprimer
-          </DropdownMenuItem>
-        </ConfirmModal>
+          {/* Scinder la séance (une seule fois) */}
+          {!isSplit && (
+            <SplitSeanceModal header="Déplacer la séance écourtée" onConfirm={onSplitSeance} disabled={splitSeance.pending} seanceId={id} originalDuration={duration}>
+              <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
+                <ClockFading className="h-4 w-4 mr-2"/>
+                Séance écourtée ?
+              </DropdownMenuItem>
+            </SplitSeanceModal>
+          )}
 
-        <NoteModal
-          isOpen={isNoteModalOpen}
-          onClose={() => setIsNoteModalOpen(false)}
-          onSubmit={onNoteSubmit}
-          onDelete={existingNote ? onDeleteNote : undefined}
-          disabled={addNote.pending || updateNote.pending || removeNote.pending}
-          initialText={existingNote?.text}
-          mode={existingNote ? "edit" : "create"}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {/* Supprimer la séance */}
+          <ConfirmModal
+            header={patientName
+              ? `Supprimer la séance de ${patientName} du ${formatDateToFrLocale(date)} à ${time} ?`
+              : `Supprimer la séance du ${formatDateToFrLocale(date)} à ${time} ?`}
+            description="La séance sera définitivement supprimée."
+            confirmLabel="Supprimer"
+            destructive
+            onConfirm={onDelete}
+            disabled={removeSeance.pending}
+          >
+            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+              <CalendarX2 className="h-4 w-4 mr-2"/>
+              Supprimer
+            </DropdownMenuItem>
+          </ConfirmModal>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <NoteModal
+        isOpen={isNoteModalOpen}
+        onClose={() => setIsNoteModalOpen(false)}
+        onSubmit={onNoteSubmit}
+        onDelete={existingNote ? onDeleteNote : undefined}
+        disabled={addNote.pending || updateNote.pending || removeNote.pending}
+        initialText={existingNote?.text}
+        mode={existingNote ? "edit" : "create"}
+      />
+    </>
   )
 }
