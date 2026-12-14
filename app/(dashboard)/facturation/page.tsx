@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMemo } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ChartConfig } from "@/components/ui/chart";
@@ -102,12 +103,16 @@ export default function BillingPage() {
     }
   );
 
+  // Tant que le mois n'est pas chargé, les cartes affichent des squelettes plutôt qu'un faux zéro.
+  const isLoading = monthlySeances === undefined;
   const stats = computeBillingStats(monthlySeances);
   const { monthTotal, billingProgress, paymentProgress } = stats;
   const chartData = [{ unbilledSeances: stats.total - (stats.billed + stats.paid), billedSeances: stats.billed, payedSeances: stats.paid }]
   // Une séance payée est le plus souvent aussi facturée : les deux nombres se recoupent,
   // les non facturées se déduisent donc des seules facturées.
-  const chartLabel = `État de la facturation. Séances du mois : ${stats.total} ; facturées : ${stats.billed} ; payées : ${stats.paid} ; non facturées : ${stats.total - stats.billed}`;
+  const chartLabel = isLoading
+    ? "État de la facturation : chargement en cours"
+    : `État de la facturation. Séances du mois : ${stats.total} ; facturées : ${stats.billed} ; payées : ${stats.paid} ; non facturées : ${stats.total - stats.billed}`;
 
   const setBillingState = async (patientId: Id<"patients">, currentPaymentStatus: boolean, patientName: string) => {
     try {
@@ -144,15 +149,21 @@ export default function BillingPage() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card className="flex flex-col gap-3 p-5">
           <CardTitle>Séances du mois</CardTitle>
-          <CardContent>{stats.total}</CardContent>
-          <CardDescription>{formatEuros(monthTotal)} encaissés</CardDescription>
+          <CardContent>{isLoading ? <Skeleton className="h-9 w-16" /> : stats.total}</CardContent>
+          <CardDescription>
+            {isLoading ? <Skeleton className="h-5 w-28" /> : `${formatEuros(monthTotal)} encaissés`}
+          </CardDescription>
         </Card>
 
         <Card className="flex flex-col gap-3 p-5">
           <CardTitle>Séances facturées</CardTitle>
-          <CardContent>{stats.billed}</CardContent>
+          <CardContent>{isLoading ? <Skeleton className="h-9 w-16" /> : stats.billed}</CardContent>
           <CardDescription className="flex flex-col gap-2">
-            <span className="tabular">{formatPercent(billingProgress)} % des séances</span>
+            {isLoading ? (
+              <Skeleton className="h-5 w-28" />
+            ) : (
+              <span className="tabular">{formatPercent(billingProgress)} % des séances</span>
+            )}
             <Progress
               value={billingProgress}
               aria-label="Progression de la facturation"
@@ -163,7 +174,12 @@ export default function BillingPage() {
 
         <Card className="flex flex-col gap-3 p-5">
           <CardTitle>Séances payées</CardTitle>
-          {stats.paid === 0 && stats.billed === 0 ? (
+          {isLoading ? (
+            <>
+              <CardContent><Skeleton className="h-9 w-16" /></CardContent>
+              <CardDescription><Skeleton className="h-5 w-40" /></CardDescription>
+            </>
+          ) : stats.paid === 0 && stats.billed === 0 ? (
             <CardContent className="text-base font-normal text-muted-foreground">Aucune séance facturée pour l&apos;instant</CardContent>
           ) : (
             <>
@@ -183,7 +199,14 @@ export default function BillingPage() {
         {/* Diagramme état de facturation */}
         <Card className="flex flex-col self-start p-5">
           <CardTitle>État de la facturation</CardTitle>
-          <div className="flex items-center">
+          <div className="relative flex items-center">
+            {isLoading && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                <Skeleton className="h-8 w-12" />
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-5 w-20" />
+              </div>
+            )}
             <ChartContainer
               config={chartConfig}
               role="img"
@@ -195,7 +218,7 @@ export default function BillingPage() {
                 <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
                   <Label
                     content={({ viewBox }) => {
-                      if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                      if (!isLoading && viewBox && "cx" in viewBox && "cy" in viewBox) {
                         return (
                           <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle">
                             <tspan x={viewBox.cx} y={(viewBox.cy || 0) - 12} className="fill-foreground text-3xl font-semibold">
