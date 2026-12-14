@@ -71,8 +71,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
   }
 
-  // Le destinataire est lu côté serveur, avec l'identité de l'utilisateur :
-  // patients.get_by_id lève une erreur si le patient n'existe pas ou appartient à un autre compte.
+  // Jeton Convex de l'utilisateur connecté : sert à lire son profil puis le patient.
   let token: string | null;
   try {
     token = await getToken({ template: "convex" });
@@ -97,6 +96,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 
+  // Le destinataire est lu côté serveur, avec l'identité de l'utilisateur :
+  // patients.get_by_id lève une erreur si le patient n'existe pas ou appartient à un autre compte.
   let email: string;
   try {
     const patient = await fetchQuery(api.patients.get_by_id, { id: body.patientId }, { token });

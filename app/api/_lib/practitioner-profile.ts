@@ -3,9 +3,7 @@ import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { validatePractitionerFields } from "@/convex/lib/practitionerValidation";
-
-/** Message affiché tel quel sur la page de facturation (réponse 409). */
-export const PROFILE_INCOMPLETE = "Profil praticien incomplet";
+import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
 
 export type PractitionerProfile = Pick<Doc<"practitioners">, "name" | "profession" | "contactEmail">;
 

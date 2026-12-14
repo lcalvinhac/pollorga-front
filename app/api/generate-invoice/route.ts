@@ -65,7 +65,13 @@ export async function POST(request: NextRequest) {
         if (!token) {
             return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
         }
-        const practitioner = await readPractitionerProfile(token);
+        let practitioner: Awaited<ReturnType<typeof readPractitionerProfile>>;
+        try {
+            practitioner = await readPractitionerProfile(token);
+        } catch (error) {
+            console.error("generate-invoice: lecture du profil praticien échouée", error instanceof Error ? error.name : "unknown");
+            return NextResponse.json({ error: "Impossible de générer la facture" }, { status: 500 });
+        }
         if ("response" in practitioner) {
             return practitioner.response;
         }
