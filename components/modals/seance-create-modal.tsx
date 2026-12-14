@@ -347,7 +347,7 @@ const SeanceModal = ({
           />
 
           {/* Seance Recurrence Select */}
-          <div className="flex flex-col w-full gap-4 min-h-36 py-2">
+          <div className="flex flex-col w-full gap-4 py-2">
             <div className="flex gap-2">
               <Checkbox
                 id="recurring"
