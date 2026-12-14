@@ -3,7 +3,6 @@
 import PatientForm, { validatePatientForm } from "@/components/patient-form";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { usePatientModal } from "@/store/use-patient-modal";
 import { useQuery } from "convex/react";
@@ -15,11 +14,13 @@ import { calculateAge } from "@/lib/utils";
 import PatientStatus from "../../_components/patient-status";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { NotFoundState } from "@/components/not-found-state";
 import type { PatientFieldErrors } from "@/convex/lib/patientValidation";
 
 const PatientPage = () => {
-    const { patientId } = useParams<{ patientId: Id<"patients"> }>();
-    const patient = useQuery(api.patients.get_by_id, { id: patientId });
+    // L'id vient de l'URL : find_by_route_id renvoie null s'il est mal formé ou inconnu.
+    const { patientId } = useParams<{ patientId: string }>();
+    const patient = useQuery(api.patients.find_by_route_id, { id: patientId });
     const updatePatient = useApiMutation(api.patients.update);
     const { setPatientInfo, patientInfo } = usePatientModal();
     const [disabled, setDisabled] = useState<boolean>(true);
@@ -70,7 +71,18 @@ const PatientPage = () => {
         }
     };
 
-    if (!patient) {
+    if (patient === null) {
+        return (
+            <NotFoundState
+                title="Patient introuvable"
+                description="Ce patient n'existe pas ou a été supprimé."
+                backHref="/patients"
+                backLabel="Retour aux patients"
+            />
+        );
+    }
+
+    if (patient === undefined) {
         return (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                 Chargement du patient…
