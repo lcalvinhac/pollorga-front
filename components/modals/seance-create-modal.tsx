@@ -1,7 +1,7 @@
 ﻿import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
 import { useSeanceModal, type RecurrenceFrequency } from "@/store/use-seance-modal";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
@@ -19,6 +19,11 @@ import { SeanceSlotFields } from "../seance-slot-fields";
 import { TimeSlotStatus } from "../time-slot-status";
 import { isSeanceType, type SeanceType } from "@/convex/lib/seanceType";
 import { FieldError } from "../field-error";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { filterPatientsBySearch } from "@/convex/lib/search";
 
 const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
   value === "weekly" || value === "biweekly";
@@ -58,6 +63,8 @@ const SeanceModal = ({
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceCount, setRecurrenceCount] = useState(10);
   const [errors, setErrors] = useState<SeanceFieldErrors>({});
+  const [patientPickerOpen, setPatientPickerOpen] = useState(false);
+  const [patientSearch, setPatientSearch] = useState("");
 
   // À chaque ouverture, repartir du créneau cliqué : patient (celui de la fiche, sinon aucun),
   // date, heure, récurrence et erreurs. Le composant reste monté entre deux ouvertures dans
@@ -70,6 +77,8 @@ const SeanceModal = ({
       setIsRecurring(false);
       setRecurrenceCount(10);
       setErrors({});
+      setPatientPickerOpen(false);
+      setPatientSearch("");
     }
   }, [isOpen, patientId, defaultDate, defaultTime]);
 
@@ -87,7 +96,21 @@ const SeanceModal = ({
   const addSeance = useApiMutation(api.seance.create)
   const patients = useQuery(api.patients.get, { search: "" })
 
-
+  // Patients proposés : triés par nom, sans les suivis terminés, filtrés sur le prénom et le nom
+  // (sans accents ni casse, même règle que la recherche de la liste des patients).
+  const selectablePatients = useMemo(
+    () =>
+      (patients ?? [])
+        .filter((patient) => patient.status !== "completed")
+        .sort((a, b) => a.lastName.localeCompare(b.lastName, "fr") || a.firstName.localeCompare(b.firstName, "fr")),
+    [patients]
+  );
+  const matchingPatients = useMemo(
+    () => filterPatientsBySearch(selectablePatients, patientSearch),
+    [selectablePatients, patientSearch]
+  );
+  // Libellé lu dans la liste complète : le patient choisi reste affiché même s'il est masqué de la liste.
+  const selectedPatient = patients?.find((patient) => patient._id === selectedPatientId);
 
   const handleTypeChange = (type: string) => {
     setSeanceInfo("type", isSeanceType(type) ? type : "");
@@ -198,28 +221,67 @@ const SeanceModal = ({
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
 
-          {/* Patient Select */}
+          {/* Patient Combobox */}
           {!patientId && (
             <div className="space-y-2">
               <Label htmlFor="patient" className="text-xs font-normal">Patient</Label>
-              <Select
-                onValueChange={(value) => {
-                  setSelectedPatientId(patients?.find((p) => p._id === value)?._id ?? "");
-                  clearError("patient");
-                }}
-                value={selectedPatientId}
-              >
-                <SelectTrigger aria-invalid={!!errors.patient}>
-                  <SelectValue placeholder="Sélectionner un patient..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {patients?.map((patient) => (
-                    <SelectItem key={patient._id} value={patient._id}>
-                      {patient.firstName} {patient.lastName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover modal open={patientPickerOpen} onOpenChange={setPatientPickerOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="patient"
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={patientPickerOpen}
+                    aria-invalid={!!errors.patient}
+                    className={cn(
+                      "w-full justify-between font-normal",
+                      !selectedPatient && "text-muted-foreground"
+                    )}
+                  >
+                    <span className="truncate">
+                      {selectedPatient
+                        ? `${selectedPatient.firstName} ${selectedPatient.lastName}`
+                        : "Sélectionner un patient..."}
+                    </span>
+                    <ChevronsUpDown className="opacity-50" aria-hidden="true" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="Rechercher un patient..."
+                      value={patientSearch}
+                      onValueChange={setPatientSearch}
+                    />
+                    <CommandList>
+                      <CommandEmpty>
+                        {patients === undefined ? "Chargement..." : "Aucun patient trouvé."}
+                      </CommandEmpty>
+                      <CommandGroup>
+                        {matchingPatients.map((patient) => (
+                          <CommandItem
+                            key={patient._id}
+                            value={patient._id}
+                            onSelect={() => {
+                              setSelectedPatientId(patient._id);
+                              clearError("patient");
+                              setPatientPickerOpen(false);
+                              setPatientSearch("");
+                            }}
+                          >
+                            <span className="truncate">{patient.lastName} {patient.firstName}</span>
+                            <Check
+                              aria-hidden="true"
+                              className={cn("ml-auto", patient._id === selectedPatientId ? "opacity-100" : "opacity-0")}
+                            />
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
               <FieldError message={errors.patient} />
             </div>
           )}
