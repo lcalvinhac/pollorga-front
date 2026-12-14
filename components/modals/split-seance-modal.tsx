@@ -84,9 +84,9 @@ export const SplitSeanceModal = ({
             timeLabel="Nouvelle heure"
           />
           <div className="space-y-2">
-            <Label className="text-xs font-normal">Durée à reporter</Label>
+            <Label htmlFor="split-duration" className="text-xs font-normal">Durée à reporter</Label>
             <Select onValueChange={(value) => setDuration(Number(value))} value={duration?.toString() ?? ""}>
-              <SelectTrigger>
+              <SelectTrigger id="split-duration">
                 <SelectValue placeholder="Sélectionner la durée à reporter" />
               </SelectTrigger>
               <SelectContent>
