@@ -20,23 +20,38 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FieldError } from "@/components/field-error";
 
-const FIELDS = [
-    { name: "name", label: "Nom affiché", type: "text", placeholder: "Prénom Nom", hint: "Signe vos factures et vos e-mails." },
-    { name: "profession", label: "Profession", type: "text", placeholder: "Psychomotricien", hint: "Affichée sous votre nom sur les factures." },
-    { name: "contactEmail", label: "E-mail de contact", type: "email", placeholder: "vous@exemple.fr", hint: "Les patients qui répondent à un e-mail de facturation vous écrivent à cette adresse." },
-] as const satisfies readonly { name: keyof PractitionerFields; label: string; type: string; placeholder: string; hint: string }[];
+/** Valeurs du formulaire : un champ facultatif non renseigné vaut "". */
+type FormValues = Required<PractitionerFields>;
 
-const EMPTY_PROFILE: PractitionerFields = { name: "", profession: "", contactEmail: "" };
+const FIELDS = [
+    { name: "name", label: "Nom affiché", type: "text", required: true, maxLength: 100, placeholder: "Prénom Nom", hint: "Signe vos factures et vos e-mails." },
+    { name: "profession", label: "Profession", type: "text", required: true, maxLength: 100, placeholder: "Psychomotricien", hint: "Affichée sous votre nom sur les factures." },
+    { name: "contactEmail", label: "E-mail de contact", type: "email", required: true, maxLength: 100, placeholder: "vous@exemple.fr", hint: "Les patients qui répondent à un e-mail de facturation vous écrivent à cette adresse." },
+    { name: "siret", label: "SIRET (facultatif)", type: "text", required: false, maxLength: 20, placeholder: "123 456 789 00012", hint: "14 chiffres, imprimés sur vos factures." },
+    { name: "adeliOrRpps", label: "N° ADELI ou RPPS (facultatif)", type: "text", required: false, maxLength: 20, placeholder: "123456789", hint: "ADELI : 9 chiffres ; RPPS : 11 chiffres. Imprimé sur vos factures." },
+    { name: "address", label: "Adresse du cabinet (facultatif)", type: "text", required: false, maxLength: 200, placeholder: "12 rue de la Paix, 75002 Paris", hint: "Imprimée sur vos factures." },
+] as const satisfies readonly { name: keyof FormValues; label: string; type: string; required: boolean; maxLength: number; placeholder: string; hint: string }[];
+
+const EMPTY_PROFILE: FormValues = { name: "", profession: "", contactEmail: "", siret: "", adeliOrRpps: "", address: "" };
 
 /** Formulaire du profil praticien ; `profile` initialise les champs. */
 const PractitionerForm = ({ profile }: { profile: Doc<"practitioners"> | null }) => {
-    const [values, setValues] = useState<PractitionerFields>(
-        profile ? { name: profile.name, profession: profile.profession, contactEmail: profile.contactEmail } : EMPTY_PROFILE
+    const [values, setValues] = useState<FormValues>(
+        profile
+            ? {
+                  name: profile.name,
+                  profession: profile.profession,
+                  contactEmail: profile.contactEmail,
+                  siret: profile.siret ?? "",
+                  adeliOrRpps: profile.adeliOrRpps ?? "",
+                  address: profile.address ?? "",
+              }
+            : EMPTY_PROFILE
     );
     const [errors, setErrors] = useState<PractitionerFieldErrors>({});
     const upsert = useApiMutation(api.practitioners.upsert);
 
-    const handleChange = useCallback((field: keyof PractitionerFields, value: string) => {
+    const handleChange = useCallback((field: keyof FormValues, value: string) => {
         setValues((current) => ({ ...current, [field]: value }));
         // Un champ modifié efface son message d'erreur.
         setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
@@ -63,7 +78,7 @@ const PractitionerForm = ({ profile }: { profile: Doc<"practitioners"> | null })
 
     return (
         <form onSubmit={(e) => void handleSubmit(e)} noValidate className="flex flex-col gap-4">
-            {FIELDS.map(({ name, label, type, placeholder, hint }) => {
+            {FIELDS.map(({ name, label, type, required, maxLength, placeholder, hint }) => {
                 const errorId = `${name}-error`;
                 const hintId = `${name}-hint`;
                 return (
@@ -73,8 +88,8 @@ const PractitionerForm = ({ profile }: { profile: Doc<"practitioners"> | null })
                             id={name}
                             name={name}
                             type={type}
-                            required
-                            maxLength={100}
+                            required={required}
+                            maxLength={maxLength}
                             disabled={upsert.pending}
                             placeholder={placeholder}
                             value={values[name]}

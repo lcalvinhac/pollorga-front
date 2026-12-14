@@ -21,12 +21,18 @@ export const get = query({
   },
 });
 
+/** Valeur facultative sans espaces superflus, ou `undefined` si elle est absente ou vide. */
+const optional = (value: string | undefined) => value?.trim() || undefined;
+
 /** Crée ou met à jour le profil de l'utilisateur connecté. */
 export const upsert = mutation({
   args: {
     name: v.string(),
     profession: v.string(),
     contactEmail: v.string(),
+    siret: v.optional(v.string()),
+    adeliOrRpps: v.optional(v.string()),
+    address: v.optional(v.string()),
   },
   returns: v.id("practitioners"),
   handler: async (ctx, args) => {
@@ -35,9 +41,14 @@ export const upsert = mutation({
       name: args.name.trim(),
       profession: args.profession.trim(),
       contactEmail: args.contactEmail.trim(),
+      // Champs facultatifs : vides, ils valent `undefined`, ce qui les retire au `patch`.
+      siret: optional(args.siret),
+      adeliOrRpps: optional(args.adeliOrRpps),
+      address: optional(args.address),
     };
     const errors = validatePractitionerFields(fields);
-    const message = errors.name ?? errors.profession ?? errors.contactEmail;
+    const message =
+      errors.name ?? errors.profession ?? errors.contactEmail ?? errors.siret ?? errors.adeliOrRpps;
     if (message) {
       throw new ConvexError(message);
     }
