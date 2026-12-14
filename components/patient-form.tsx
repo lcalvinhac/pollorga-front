@@ -84,7 +84,7 @@ const PatientForm = ({
                     aria-invalid={!!errors.firstName}
                     aria-describedby={errors.firstName ? "firstName-error" : undefined}
                     value={patientInfo.firstName}
-                    placeholder="John"
+                    placeholder="Jeanne"
                     onChange={handleChange}
                 />
                 <FieldError id="firstName-error" message={errors.firstName} />
@@ -101,7 +101,7 @@ const PatientForm = ({
                     aria-invalid={!!errors.lastName}
                     aria-describedby={errors.lastName ? "lastName-error" : undefined}
                     value={patientInfo.lastName}
-                    placeholder="Doe"
+                    placeholder="Dupont"
                     onChange={handleChange}
                 />
                 <FieldError id="lastName-error" message={errors.lastName} />
@@ -119,7 +119,7 @@ const PatientForm = ({
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "email-error" : undefined}
                     value={patientInfo.email}
-                    placeholder="john.doe@example.com"
+                    placeholder="jeanne.dupont@exemple.fr"
                     onChange={handleChange}
                 />
                 <FieldError id="email-error" message={errors.email} />

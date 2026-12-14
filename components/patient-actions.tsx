@@ -68,7 +68,7 @@ export const PatientActions = ({
         {/* Ajouter une séance */}
         <SeanceModal
           patientId={id}
-          header="Ajouter une séance ?"
+          header="Ajouter une séance"
           description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
         >
           <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
