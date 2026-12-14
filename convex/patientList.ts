@@ -14,9 +14,12 @@ import { getSeanceNoteSummary, seanceNoteSummaryValidator } from "./lib/seanceNo
  * `today` (YYYY-MM-DD) et `now` (HH:MM) sont la date et l'heure locales du client : le serveur
  * est en UTC et `Date.now()` dans une query ne se met pas à jour avec le temps. Une séance
  * compte si `date < today`, ou si `date === today && time <= now` (U43).
+ *
+ * `now` est optionnel pour que le serveur puisse être déployé avant le frontend : un client
+ * qui ne l'envoie pas encore garde l'ancien comportement (toute séance du jour compte).
  */
 export const list = query({
-  args: { search: v.string(), today: v.string(), now: v.string() },
+  args: { search: v.string(), today: v.string(), now: v.optional(v.string()) },
   returns: v.array(
     v.object({
       ...doc(schema, "patients").fields,
@@ -42,9 +45,11 @@ export const list = query({
     if (!isValidDate(args.today)) {
       throw new ConvexError("Date invalide");
     }
-    if (!isValidTime(args.now)) {
+    if (args.now !== undefined && !isValidTime(args.now)) {
       throw new ConvexError("Heure invalide");
     }
+    // Sans `now`, "23:59" : toute heure valide lui est inférieure ou égale, donc toute séance du jour compte.
+    const now = args.now ?? "23:59";
 
     const patients = await ctx.db
       .query("patients")
@@ -72,7 +77,7 @@ export const list = query({
         for (const seance of seances) {
           if (last && seance.date < last.date) break;
           const started =
-            seance.date < args.today || (seance.date === args.today && seance.time <= args.now);
+            seance.date < args.today || (seance.date === args.today && seance.time <= now);
           if (started && (!last || seance.time > last.time)) last = seance;
         }
         let lastSeance = null;
