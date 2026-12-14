@@ -8,7 +8,7 @@ import { capitalize, cn, formatDate, isValidDate, minutesToTime, parseLocalDate 
 import Day, { type SlotSelectHandler } from "./day";
 import SeanceModal from "@/components/modals/seance-create-modal";
 import { useSeanceModal } from "@/store/use-seance-modal";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import useMediaQuery from "@/hooks/use-media-query";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -58,7 +58,6 @@ const dayOf = (date?: string | null): Date => {
 };
 
 const Agenda = () => {
-    const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const dateParam = searchParams.get('date');
@@ -92,7 +91,10 @@ const Agenda = () => {
     // sa semaine est affichée sur grand écran, lui seul sur téléphone.
     const selectedDay = useMemo(() => dayOf(dateParam), [dateParam]);
 
-    /** Remplace `?date=` dans l'URL (sans entrée d'historique) ; `null` le retire, la vue revient à aujourd'hui. */
+    /**
+     * Remplace `?date=` dans l'URL (sans entrée d'historique) ; `null` le retire, la vue revient à aujourd'hui.
+     * `history.replaceState` met à jour `useSearchParams` sans requête serveur, contrairement à `router.replace`.
+     */
     const showDay = (day: Date | null) => {
         const params = new URLSearchParams(searchParams.toString());
         if (day) {
@@ -101,7 +103,7 @@ const Agenda = () => {
             params.delete('date');
         }
         const query = params.toString();
-        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+        window.history.replaceState(null, '', query ? `${pathname}?${query}` : pathname);
     };
 
     const startOfWeek = useMemo(() => startOfISOWeek(selectedDay), [selectedDay]);

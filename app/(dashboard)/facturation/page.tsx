@@ -60,7 +60,8 @@ export default function BillingPage() {
   const showMonth = (month: YearMonth) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("month", formatMonthParam(month));
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    // history.replaceState met à jour useSearchParams sans requête serveur, contrairement à router.replace.
+    window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
   };
 
   // Jour local : les séances en paiement direct ne comptent comme encaissées qu'une fois passées.
