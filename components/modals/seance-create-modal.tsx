@@ -35,6 +35,8 @@ interface SeanceModalProps {
   description?: string;
   defaultDate?: string;  // Changed from Date to string
   defaultTime?: string;
+  /** Transmis à DialogContent : permet de rendre le focus à un autre élément que le déclencheur. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 const SeanceModal = ({
@@ -43,7 +45,8 @@ const SeanceModal = ({
   header,
   description,
   defaultDate,
-  defaultTime
+  defaultTime,
+  onCloseAutoFocus
 }: SeanceModalProps) => {
 
   const { isOpen, onClose, onOpen, seanceInfo, setSeanceInfo} = useSeanceModal();
@@ -56,14 +59,19 @@ const SeanceModal = ({
   const [recurrenceCount, setRecurrenceCount] = useState(10);
   const [errors, setErrors] = useState<SeanceFieldErrors>({});
 
-  // À chaque ouverture, repartir du créneau cliqué (le composant peut rester monté entre deux ouvertures).
+  // À chaque ouverture, repartir du créneau cliqué : patient (celui de la fiche, sinon aucun),
+  // date, heure, récurrence et erreurs. Le composant reste monté entre deux ouvertures dans
+  // l'agenda (un seul modal pour toute la grille). Type et durée sont remis à zéro par onClose du store.
   useEffect(() => {
     if (isOpen) {
+      setSelectedPatientId(patientId ?? "");
       setDate(defaultDate);
       setTime(defaultTime);
+      setIsRecurring(false);
+      setRecurrenceCount(10);
       setErrors({});
     }
-  }, [isOpen, defaultDate, defaultTime]);
+  }, [isOpen, patientId, defaultDate, defaultTime]);
 
   // Un champ modifié efface son message d'erreur.
   const clearError = (field: SeanceField) =>
@@ -183,7 +191,7 @@ const SeanceModal = ({
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{header}</DialogTitle>
