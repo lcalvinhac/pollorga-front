@@ -50,6 +50,11 @@ export default defineSchema({
       name: v.string(),
       profession: v.string(),
       contactEmail: v.string(),
+      // Étape 16.1 : identifiants imprimés sur les factures. Facultatifs, donc aucun document
+      // existant n'a besoin de migration ; un champ vidé est retiré du document.
+      siret: v.optional(v.string()),
+      adeliOrRpps: v.optional(v.string()),
+      address: v.optional(v.string()),
     })
     .index("by_user", ["userId"]),
 });
