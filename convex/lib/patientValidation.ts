@@ -8,14 +8,28 @@ export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const LAST_NAME_REQUIRED = "Veuillez renseigner le nom.";
 export const EMAIL_INVALID = "Adresse email invalide.";
 
-// `firstName` et `DoB` ne sont remplis que par les formulaires : le serveur vérifie `DoB` à part
-// (`assertValidDoB`) et ne vérifie pas `firstName`.
+/** Longueur maximale du prénom, du nom et de l'email (aussi le `maxLength` des champs). */
+export const PATIENT_TEXT_MAX_LENGTH = 120;
+const tooLong = (value: string) => value.length > PATIENT_TEXT_MAX_LENGTH;
+
+// `DoB` n'est rempli que par les formulaires : le serveur le vérifie à part (`assertValidDoB`).
+// Le serveur ne vérifie que la longueur de `firstName` ; le formulaire exige aussi qu'il soit rempli.
 export type PatientFieldErrors = Partial<Record<"firstName" | "lastName" | "email" | "DoB", string>>;
 
-/** Erreurs du nom et de l'email ; un objet vide si les deux sont valides. */
-export function validatePatientFields(fields: { lastName: string; email: string }): PatientFieldErrors {
+/** Erreurs du prénom, du nom et de l'email ; un objet vide s'ils sont valides. */
+export function validatePatientFields(
+    fields: { firstName: string; lastName: string; email: string },
+): PatientFieldErrors {
     const errors: PatientFieldErrors = {};
+    if (tooLong(fields.firstName)) {
+        errors.firstName = `Le prénom ne doit pas dépasser ${PATIENT_TEXT_MAX_LENGTH} caractères.`;
+    }
     if (!fields.lastName.trim()) errors.lastName = LAST_NAME_REQUIRED;
-    if (!EMAIL_PATTERN.test(fields.email)) errors.email = EMAIL_INVALID;
+    else if (tooLong(fields.lastName)) {
+        errors.lastName = `Le nom ne doit pas dépasser ${PATIENT_TEXT_MAX_LENGTH} caractères.`;
+    }
+    if (tooLong(fields.email)) {
+        errors.email = `L'email ne doit pas dépasser ${PATIENT_TEXT_MAX_LENGTH} caractères.`;
+    } else if (!EMAIL_PATTERN.test(fields.email)) errors.email = EMAIL_INVALID;
     return errors;
 }

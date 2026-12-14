@@ -57,10 +57,10 @@ function assertValidDoB(DoB: string) {
     }
 }
 
-// Nom non vide et email bien formé : refuser avec le message affiché sous le champ.
-function assertValidNameAndEmail(fields: { lastName: string; email: string }) {
+// Nom non vide, email bien formé, aucun des trois trop long : refuser avec le message affiché sous le champ.
+function assertValidNameAndEmail(fields: { firstName: string; lastName: string; email: string }) {
     const errors = validatePatientFields(fields);
-    const message = errors.lastName ?? errors.email;
+    const message = errors.firstName ?? errors.lastName ?? errors.email;
     if (message) {
         throw new ConvexError(message);
     }
