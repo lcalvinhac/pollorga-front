@@ -56,14 +56,18 @@ const SeanceModal = ({
   const [recurrenceCount, setRecurrenceCount] = useState(10);
   const [errors, setErrors] = useState<SeanceFieldErrors>({});
 
-  // À chaque ouverture, repartir du créneau cliqué (le composant peut rester monté entre deux ouvertures).
+  // À chaque ouverture, repartir du créneau cliqué et d'un formulaire vide : le composant
+  // reste monté entre deux ouvertures dans l'agenda (un seul modal pour toute la grille).
   useEffect(() => {
     if (isOpen) {
+      setSelectedPatientId(patientId ?? "");
       setDate(defaultDate);
       setTime(defaultTime);
+      setIsRecurring(false);
+      setRecurrenceCount(10);
       setErrors({});
     }
-  }, [isOpen, defaultDate, defaultTime]);
+  }, [isOpen, patientId, defaultDate, defaultTime]);
 
   // Un champ modifié efface son message d'erreur.
   const clearError = (field: SeanceField) =>

@@ -3,9 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, isSameDay, startOfISOWeek } from "date-fns";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { capitalize, cn, formatDate, parseLocalDate } from "@/lib/utils";
-import Day from "./day";
+import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
+import { capitalize, cn, formatDate, minutesToTime, parseLocalDate } from "@/lib/utils";
+import Day, { type SlotSelectHandler } from "./day";
+import SeanceModal from "@/components/modals/seance-create-modal";
+import { useSeanceModal } from "@/store/use-seance-modal";
 import { useSearchParams } from "next/navigation";
 import useMediaQuery from "@/hooks/use-media-query";
 import { useQuery } from "convex/react";
@@ -30,6 +32,24 @@ const PHONE_QUERY = "(max-width: 767.98px)";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
+/** Plage du TimePicker et de la grille : de 08:00 à 20:00. */
+const FIRST_SLOT_MINUTES = 8 * 60;
+const LAST_SLOT_MINUTES = 20 * 60;
+
+/**
+ * Créneau proposé par "Nouvelle séance" : aujourd'hui, au quart d'heure suivant.
+ * Avant 08:00, 08:00 ; après 20:00, pas d'heure (l'utilisateur la choisit).
+ */
+const nextQuarterHourSlot = (): { date: string; time?: string } => {
+    const now = new Date();
+    const minutes = Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 15) * 15;
+    const slot = Math.max(minutes, FIRST_SLOT_MINUTES);
+    return {
+        date: formatDate(now),
+        time: slot <= LAST_SLOT_MINUTES ? minutesToTime(slot) : undefined,
+    };
+};
+
 /** Jour de `date` (minuit, heure locale), ou aujourd'hui si `date` est absente ou invalide. */
 const dayOf = (date?: string | null): Date => {
     const parsed = date ? parseLocalDate(date) : new Date();
@@ -42,6 +62,16 @@ const Agenda = () => {
     const dateParam = searchParams.get('date');
 
     const isPhone = useMediaQuery(PHONE_QUERY);
+
+    // Un seul modal de création pour toute la grille : son ouverture est partagée
+    // (store global), un modal par créneau s'ouvrirait en même temps que celui-ci.
+    const { onOpen } = useSeanceModal();
+    const [slot, setSlot] = useState<{ date?: string; time?: string }>({});
+
+    const openSlot: SlotSelectHandler = (date, time) => {
+        setSlot({ date, time });
+        onOpen();
+    };
 
     // Jour sélectionné : sa semaine est affichée sur grand écran, lui seul sur téléphone.
     const [selectedDay, setSelectedDay] = useState(() => dayOf(dateParam));
@@ -105,7 +135,18 @@ const Agenda = () => {
                 <h1 className="text-2xl font-semibold tracking-tight">
                     {capitalize(formatWeekHeader())}
                 </h1>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <SeanceModal
+                        header="Ajouter une séance ?"
+                        description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
+                        defaultDate={slot.date}
+                        defaultTime={slot.time}
+                    >
+                        <Button onClick={() => setSlot(nextQuarterHourSlot())}>
+                            <CalendarPlus />
+                            Nouvelle séance
+                        </Button>
+                    </SeanceModal>
                     <Button variant="outline" onClick={goToToday}>
                         Aujourd&apos;hui
                     </Button>
@@ -159,6 +200,7 @@ const Agenda = () => {
                                 key={day.iso}
                                 day={day}
                                 seances={weekSeances?.filter((seance) => seance.date === day.iso)}
+                                onSlotSelect={openSlot}
                             />
                         ))}
                     </div>
