@@ -4,18 +4,18 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useState } from "react";
+import { useMemo } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Label, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts";
 import MonthNavigator from "./components/month-navigator";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/components/layout/page-header";
-import { cn, formatDate, toYearMonth } from "@/lib/utils";
+import { cn, formatDate, toYearMonth, type YearMonth } from "@/lib/utils";
 import { computeBillingStats, formatEuros, formatPercent } from "@/lib/billing";
 
 const chartConfig = {
@@ -33,11 +33,35 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
+const MONTH_PARAM_REGEX = /^(\d{4})-(\d{2})$/;
+
+/** Mois de `?month=YYYY-MM`, ou le mois courant si le paramètre est absent ou invalide. */
+const parseMonthParam = (value: string | null): YearMonth => {
+  const match = value ? MONTH_PARAM_REGEX.exec(value) : null;
+  if (!match) return toYearMonth();
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? { year, month } : toYearMonth();
+};
+
+const formatMonthParam = ({ year, month }: YearMonth): string =>
+  `${year}-${String(month).padStart(2, "0")}`;
+
 export default function BillingPage() {
 
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const monthParam = searchParams.get("month");
 
-  const [date, setDate] = useState(() => toYearMonth());
+  // Mois affiché, lu dans `?month=YYYY-MM` pour survivre à un rechargement.
+  const date = useMemo(() => parseMonthParam(monthParam), [monthParam]);
+
+  const showMonth = (month: YearMonth) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("month", formatMonthParam(month));
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   // Jour local : les séances en paiement direct ne comptent comme encaissées qu'une fois passées.
   const today = formatDate(new Date());
@@ -102,7 +126,7 @@ export default function BillingPage() {
         actions={
           <MonthNavigator
             currentDate={date}
-            onChange={(newDate) => setDate(newDate)}
+            onChange={showMonth}
           />
         }
       />

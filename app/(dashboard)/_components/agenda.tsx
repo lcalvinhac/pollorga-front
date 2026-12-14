@@ -1,14 +1,14 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { addDays, isSameDay, startOfISOWeek } from "date-fns";
 import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
-import { capitalize, cn, formatDate, minutesToTime, parseLocalDate } from "@/lib/utils";
+import { capitalize, cn, formatDate, isValidDate, minutesToTime, parseLocalDate } from "@/lib/utils";
 import Day, { type SlotSelectHandler } from "./day";
 import SeanceModal from "@/components/modals/seance-create-modal";
 import { useSeanceModal } from "@/store/use-seance-modal";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import useMediaQuery from "@/hooks/use-media-query";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -50,14 +50,16 @@ const nextQuarterHourSlot = (): { date: string; time?: string } => {
     };
 };
 
-/** Jour de `date` (minuit, heure locale), ou aujourd'hui si `date` est absente ou invalide. */
+/** Jour de `date` (minuit, heure locale), ou aujourd'hui si `date` est absente ou n'est pas un "YYYY-MM-DD" valide. */
 const dayOf = (date?: string | null): Date => {
-    const parsed = date ? parseLocalDate(date) : new Date();
-    const day = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-    return new Date(day.getFullYear(), day.getMonth(), day.getDate());
+    if (date && isValidDate(date)) return parseLocalDate(date);
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 };
 
 const Agenda = () => {
+    const router = useRouter();
+    const pathname = usePathname();
     const searchParams = useSearchParams();
     const dateParam = searchParams.get('date');
 
@@ -86,14 +88,21 @@ const Agenda = () => {
         }
     };
 
-    // Jour sélectionné : sa semaine est affichée sur grand écran, lui seul sur téléphone.
-    const [selectedDay, setSelectedDay] = useState(() => dayOf(dateParam));
+    // Jour sélectionné, lu dans `?date=YYYY-MM-DD` pour survivre à un rechargement :
+    // sa semaine est affichée sur grand écran, lui seul sur téléphone.
+    const selectedDay = useMemo(() => dayOf(dateParam), [dateParam]);
 
-    useEffect(() => {
-        if (dateParam) {
-            setSelectedDay(dayOf(dateParam));
+    /** Remplace `?date=` dans l'URL (sans entrée d'historique) ; `null` le retire, la vue revient à aujourd'hui. */
+    const showDay = (day: Date | null) => {
+        const params = new URLSearchParams(searchParams.toString());
+        if (day) {
+            params.set('date', formatDate(day));
+        } else {
+            params.delete('date');
         }
-    }, [dateParam]);
+        const query = params.toString();
+        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    };
 
     const startOfWeek = useMemo(() => startOfISOWeek(selectedDay), [selectedDay]);
     // 0 = lundi ... 6 = dimanche
@@ -118,15 +127,15 @@ const Agenda = () => {
     const step = isPhone ? 1 : 7;
 
     const next = () => {
-        setSelectedDay(prev => addDays(prev, step));
+        showDay(addDays(selectedDay, step));
     };
 
     const previous = () => {
-        setSelectedDay(prev => addDays(prev, -step));
+        showDay(addDays(selectedDay, -step));
     };
 
     const goToToday = () => {
-        setSelectedDay(dayOf());
+        showDay(null);
     };
 
     const formatWeekHeader = () => {
