@@ -244,16 +244,13 @@ export const update_date = mutation({
 export const monthly_seance_by_patient_id = query({
     args: {
         id: v.id("patients"),
-        month: v.optional(v.number()),
-        year: v.optional(v.number()),
+        month: v.number(),
+        year: v.number(),
     },
     returns: v.array(seanceDoc),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
-        const targetDate = new Date();
-        const year = args.year ?? targetDate.getFullYear();
-        const month = args.month ?? targetDate.getMonth() + 1;
-        const { start: startOfMonth, end: endOfMonth } = monthRange(year, month);
+        const { start: startOfMonth, end: endOfMonth } = monthRange(args.year, args.month);
         const seances = await ctx.db
             .query("seances")
             .withIndex("by_user_patient_date", (q) =>
