@@ -43,7 +43,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
                 >
                     <div className={cn(
                         "flex",
-                        heightInRems > 3 ? "flex-col gap-1" : "h-full items-center justify-between",
+                        heightInRems >= 3 ? "flex-col gap-1" : "h-full items-center justify-between",
                     )}>
                         <div>
                             {patient ? `${patient.firstName} ${patient.lastName}` : "Patient introuvable"}
