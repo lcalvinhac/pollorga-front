@@ -37,8 +37,31 @@ function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
     .join("");
 }
 
-/** `practitioner` : profil du compte connecté, lu côté serveur (jamais envoyé par le client). */
-export function generateInvoiceHtml(data: InvoiceData, practitioner: PractitionerProfile): string {
+/** Libellé d'un numéro ADELI (9 chiffres) ou RPPS (11 chiffres) ; format vérifié à l'enregistrement et à la lecture du profil (validatePractitionerFields). */
+function adeliOrRppsLabel(value: string): string {
+  return value.replace(/\s+/g, "").length === 9 ? "N° ADELI" : "N° RPPS";
+}
+
+/** Adresse et identifiants facultatifs du praticien (SIRET, ADELI/RPPS) : une ligne par valeur renseignée, échappée. */
+function renderPractitionerIdentifiers(practitioner: PractitionerProfile): string {
+  const lines: string[] = [];
+  if (practitioner.address) lines.push(escapeHtml(practitioner.address));
+  if (practitioner.siret) lines.push(`SIRET : ${escapeHtml(practitioner.siret)}`);
+  if (practitioner.adeliOrRpps) {
+    lines.push(`${adeliOrRppsLabel(practitioner.adeliOrRpps)} : ${escapeHtml(practitioner.adeliOrRpps)}`);
+  }
+  return lines.map((line) => `<p>${line}</p>`).join("\n            ");
+}
+
+/**
+ * `practitioner` : profil du compte connecté, lu côté serveur (jamais envoyé par le client).
+ * `invoiceNumber` : numéro attribué par api.invoices.issue, ou `null` pour l'aperçu (aucun numéro).
+ */
+export function generateInvoiceHtml(
+  data: InvoiceData,
+  practitioner: PractitionerProfile,
+  invoiceNumber: string | null,
+): string {
   const { seances } = data;
   const hasNewPatientRate = seances.some((seance) => seance.isNew);
   // Toute valeur venant du client est échappée avant d'entrer dans le HTML.
@@ -74,9 +97,15 @@ export function generateInvoiceHtml(data: InvoiceData, practitioner: Practitione
             <h1>${practitionerName}</h1>
             <p>${profession}</p>
             <p>📧 ${contactEmail}</p>
+            ${renderPractitionerIdentifiers(practitioner)}
           </div>
           <div class="invoice-details">
             <h2>FACTURE</h2>
+            ${
+              invoiceNumber === null
+                ? "<p>Aperçu : numéro attribué au téléchargement ou à l'envoi</p>"
+                : `<p>Facture n° ${escapeHtml(invoiceNumber)}</p>`
+            }
             <p>Date: ${today}</p>
             <p>Période: ${month}</p>
           </div>

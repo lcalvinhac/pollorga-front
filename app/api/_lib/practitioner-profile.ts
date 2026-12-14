@@ -5,7 +5,13 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { validatePractitionerFields } from "@/convex/lib/practitionerValidation";
 import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
 
-export type PractitionerProfile = Pick<Doc<"practitioners">, "name" | "profession" | "contactEmail">;
+export type PractitionerProfile = Pick<
+  Doc<"practitioners">,
+  "name" | "profession" | "contactEmail" | "siret" | "adeliOrRpps" | "address"
+>;
+
+/** Valeur facultative sans espaces superflus ; absente si vide. */
+const optionalTrimmed = (value: string | undefined) => value?.trim() || undefined;
 
 /**
  * Lit le profil praticien de l'utilisateur connecté (le jeton Convex porte son identité).
@@ -24,6 +30,9 @@ export async function readPractitionerProfile(
       name: profile.name.trim(),
       profession: profile.profession.trim(),
       contactEmail: profile.contactEmail.trim(),
+      siret: optionalTrimmed(profile.siret),
+      adeliOrRpps: optionalTrimmed(profile.adeliOrRpps),
+      address: optionalTrimmed(profile.address),
     },
   };
 }
