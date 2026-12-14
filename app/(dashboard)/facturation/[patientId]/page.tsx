@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
-import { formatMonth } from "@/lib/utils";
+import { formatMonth, parseLocalDate } from "@/lib/utils";
 import { compareSeanceDateTime } from "@/lib/seance";
 import { LoadingSpinner } from "@/components/auth/loading";
 import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
@@ -25,6 +25,14 @@ class PdfGenerationError extends Error {
     constructor(message: string) {
         super(message);
         this.name = "PdfGenerationError";
+    }
+}
+
+// Profil praticien absent ou incomplet au moment d'attribuer le numéro (téléchargement, envoi).
+class ProfileIncompleteError extends Error {
+    constructor() {
+        super(PROFILE_INCOMPLETE);
+        this.name = "ProfileIncompleteError";
     }
 }
 
@@ -93,7 +101,14 @@ const BillingPage = () => {
     // Même chose quand le profil praticien change (par ex. modifié dans un autre onglet).
     const newPatientKey = newPatientSeanceIds?.join(",");
     const practitionerKey = practitioner
-        ? [practitioner.name, practitioner.profession, practitioner.contactEmail].join("\n")
+        ? [
+              practitioner.name,
+              practitioner.profession,
+              practitioner.contactEmail,
+              practitioner.siret,
+              practitioner.adeliOrRpps,
+              practitioner.address,
+          ].join("\n")
         : practitioner;
     useEffect(() => {
         setInvoiceHTML(null);
@@ -127,17 +142,20 @@ const BillingPage = () => {
     const sendHeader = alreadyBilled ? "Envoyer un mail de relance ?" : "Envoyer la facture par email";
     const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées. " : ""}La facture sera envoyée à ${patient.email}. Continuer ?`;
 
-    const handlePreview = async () => {
-        if (selectedSeances.length === 0) {
-            toast.warning("Aucune séance sélectionnée!")
-            return;
-        }
-
+    // Requête vers /api/generate-invoice pour la sélection courante. Le mois facturé est celui
+    // de la première séance (toutes viennent du mois affiché par SeanceTable). `issue` : attribuer
+    // le numéro de facture ; l'aperçu ne l'attribue jamais.
+    const fetchInvoice = (issue: boolean) => {
         const sortedSeances = [...selectedSeances].sort(compareSeanceDateTime);
+        const period = parseLocalDate(sortedSeances[0]?.date ?? "");
 
         const invoiceData = {
-            firstName: patient?.firstName,
-            lastName: patient?.lastName,
+            patientId: patient._id,
+            year: period.getFullYear(),
+            month: period.getMonth() + 1,
+            issue,
+            firstName: patient.firstName,
+            lastName: patient.lastName,
             seances: sortedSeances.map((seance) => ({
                 date: seance.date,
                 type: seance.type,
@@ -146,14 +164,23 @@ const BillingPage = () => {
             }))
         }
 
+        return fetch("/api/generate-invoice", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(invoiceData)
+        });
+    };
+
+    const handlePreview = async () => {
+        if (selectedSeances.length === 0) {
+            toast.warning("Aucune séance sélectionnée!")
+            return;
+        }
+
         try {
-            const response = await fetch("/api/generate-invoice", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(invoiceData)
-            });
+            const response = await fetchInvoice(false);
 
             if (await isProfileIncomplete(response)) {
                 setInvoiceHTML(null);
@@ -172,15 +199,26 @@ const BillingPage = () => {
         }
     }
 
+    // `html` : l'aperçu courant, qui sert de clé au cache. Le PDF est rendu à partir de la
+    // facture numérotée (issue: true) : téléchargement et envoi impriment le même numéro.
     const getPdf = (html: string): Promise<RenderedPdf> => {
         if (pdfCache.current?.html === html) {
             return pdfCache.current.pdf;
         }
         const pdf = (async () => {
+            const invoiceResponse = await fetchInvoice(true);
+            if (await isProfileIncomplete(invoiceResponse)) {
+                throw new ProfileIncompleteError();
+            }
+            if (!invoiceResponse.ok) {
+                throw new Error("Impossible de générer la facture");
+            }
+            const { html: issuedHtml } = (await invoiceResponse.json()) as { html: string };
+
             const response = await fetch("/api/generate-pdf", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ htmlContent: html }),
+                body: JSON.stringify({ htmlContent: issuedHtml }),
             });
             if (!response.ok) {
                 // La route ne renvoie que des messages fixes (aucune donnée patient).
@@ -224,6 +262,10 @@ const BillingPage = () => {
             // Libère le blob une fois le téléchargement lancé.
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (error) {
+            if (error instanceof ProfileIncompleteError) {
+                showProfileIncomplete();
+                return;
+            }
             console.error("Le téléchargement a échoué", error);
             toast.error(error instanceof PdfGenerationError ? `Le téléchargement a échoué : ${error.message}` : "Le téléchargement a échoué");
         } finally {
@@ -282,6 +324,10 @@ const BillingPage = () => {
                 toast.warning("Email envoyé, mais les séances n'ont pas pu être marquées comme facturées. Ne renvoyez pas la facture : réessayez le marquage ou corrigez-le à la main.");
             }
         } catch (error) {
+            if (error instanceof ProfileIncompleteError) {
+                showProfileIncomplete();
+                return;
+            }
             console.error("Erreur lors de l'envoi:", error);
             toast.error(error instanceof PdfGenerationError ? `L'envoi de l'email a échoué : ${error.message}` : "L'envoi de l'email a échoué");
         } finally {

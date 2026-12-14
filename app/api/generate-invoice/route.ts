@@ -1,21 +1,39 @@
 import { auth } from "@clerk/nextjs/server";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { fetchMutation } from "convex/nextjs";
+import { ConvexError } from "convex/values";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { isSeanceType } from "@/convex/lib/seanceType";
 import { readPractitionerProfile } from "../_lib/practitioner-profile";
 import { generateInvoiceHtml, seanceRate, type InvoiceData, type InvoiceSeance } from "./invoice-template";
 
 const MAX_SEANCES = 100;
 const MAX_FIELD_LENGTH = 200;
+const CONVEX_ID_PATTERN = /^[a-z0-9]{1,64}$/;
+
+/** Facture d'un patient pour un mois (1 à 12) ; `issue` : attribuer le numéro (téléchargement, envoi). */
+type InvoiceRequest = {
+    data: InvoiceData;
+    patientId: Id<"patients">;
+    year: number;
+    month: number;
+    issue: boolean;
+};
 
 function isShortString(value: unknown): value is string {
     return typeof value === "string" && value.length > 0 && value.length <= MAX_FIELD_LENGTH;
 }
 
-function parseInvoiceData(body: unknown): InvoiceData | null {
+function parseInvoiceRequest(body: unknown): InvoiceRequest | null {
     if (!body || typeof body !== "object") return null;
-    const { firstName, lastName, seances } = body as Record<string, unknown>;
+    const { firstName, lastName, seances, patientId, year, month, issue } = body as Record<string, unknown>;
     if (!isShortString(firstName) || !isShortString(lastName)) return null;
+    if (typeof patientId !== "string" || !CONVEX_ID_PATTERN.test(patientId)) return null;
+    if (typeof year !== "number" || !Number.isInteger(year) || year < 2000 || year > 9999) return null;
+    if (typeof month !== "number" || !Number.isInteger(month) || month < 1 || month > 12) return null;
+    if (typeof issue !== "boolean") return null;
     if (!Array.isArray(seances) || seances.length === 0 || seances.length > MAX_SEANCES) return null;
 
     const parsed: InvoiceSeance[] = [];
@@ -29,8 +47,16 @@ function parseInvoiceData(body: unknown): InvoiceData | null {
 
     const [first, ...rest] = parsed;
     if (!first) return null;
+    // La période imprimée vient de la première séance : elle doit être le mois du numéro.
+    if (!first.date.startsWith(`${year}-${String(month).padStart(2, "0")}-`)) return null;
 
-    return { firstName, lastName, seances: [first, ...rest] };
+    return {
+        data: { firstName, lastName, seances: [first, ...rest] },
+        patientId: patientId as Id<"patients">,
+        year,
+        month,
+        issue,
+    };
 }
 
 export async function POST(request: NextRequest) {
@@ -47,10 +73,11 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
         }
 
-        const data = parseInvoiceData(body);
-        if (!data) {
+        const invoiceRequest = parseInvoiceRequest(body);
+        if (!invoiceRequest) {
             return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
         }
+        const { data } = invoiceRequest;
 
         const untariffed = data.seances.filter((seance) => seanceRate(seance) === null);
         if (untariffed.length > 0) {
@@ -76,7 +103,27 @@ export async function POST(request: NextRequest) {
             return practitioner.response;
         }
 
-        const html = generateInvoiceHtml(data, practitioner.profile);
+        // L'aperçu n'attribue aucun numéro ; le téléchargement et l'envoi l'attribuent (ou relisent
+        // celui déjà attribué pour ce patient et ce mois) avec l'identité de l'utilisateur connecté.
+        let invoiceNumber: string | null = null;
+        if (invoiceRequest.issue) {
+            try {
+                invoiceNumber = await fetchMutation(
+                    api.invoices.issue,
+                    { patientId: invoiceRequest.patientId, year: invoiceRequest.year, month: invoiceRequest.month },
+                    { token },
+                );
+            } catch (error) {
+                // ConvexError : patient absent ou d'un autre compte (getOwned). L'année et le mois sont déjà validés.
+                if (error instanceof ConvexError) {
+                    return NextResponse.json({ error: "Patient introuvable" }, { status: 404 });
+                }
+                console.error("generate-invoice: attribution du numéro échouée", error instanceof Error ? error.name : "unknown");
+                return NextResponse.json({ error: "Impossible de générer la facture" }, { status: 500 });
+            }
+        }
+
+        const html = generateInvoiceHtml(data, practitioner.profile, invoiceNumber);
 
         return NextResponse.json({ html });
     } catch (error) {
