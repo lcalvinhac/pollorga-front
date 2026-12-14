@@ -10,6 +10,7 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Label, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts";
 import MonthNavigator from "./components/month-navigator";
+import PractitionerProfileBanner from "./components/practitioner-profile-banner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
@@ -131,6 +132,8 @@ export default function BillingPage() {
           />
         }
       />
+
+      <PractitionerProfileBanner />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card className="flex flex-col gap-3 p-5">
