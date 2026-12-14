@@ -58,7 +58,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
                         <div className="font-mono text-[11px] opacity-90">
                             {seance.time}–{endTime}
                         </div>
-                        <div className="text-[10px] truncate opacity-80">
+                        <div className="text-[10px] truncate">
                             {seance.type}
                         </div>
                     </div>
