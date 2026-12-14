@@ -50,7 +50,7 @@ export const PatientActions = ({
 
   const onDelete = () => {
     removePatient.mutate({ id: id })
-      .then(() => toast.success("Patient supprimé!"))
+      .then(() => toast.success("Patient supprimé !"))
       .catch((error) => toast.error(convexErrorMessage(error, "La suppression du patient a échoué...")))
   }
 

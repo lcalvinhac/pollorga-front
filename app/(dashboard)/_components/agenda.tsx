@@ -161,6 +161,9 @@ const Agenda = () => {
         if (startOfWeek.getMonth() === endOfWeek.getMonth()) {
             return startOfWeek.toLocaleString("fr", { month: "long", year: "numeric"});
         }
+        if (startOfWeek.getFullYear() !== endOfWeek.getFullYear()) {
+            return `${startOfWeek.toLocaleString("fr", { month: "long", year: "numeric" })} - ${capitalize(endOfWeek.toLocaleString("fr", { month: "long", year: "numeric" }))}`;
+        }
         return `${startOfWeek.toLocaleString("fr", { month: "long" })} - ${endOfWeek.toLocaleString("fr", { month: "long", year: "numeric"})}`;
     };
 
