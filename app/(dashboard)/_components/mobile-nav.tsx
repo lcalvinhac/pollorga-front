@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
+import { SettingsIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavActive, menuData } from "./user-menu";
 
@@ -33,7 +34,11 @@ const MobileNav = () => {
         );
       })}
       <div className="flex min-w-16 justify-center">
-        <UserButton />
+        <UserButton>
+          <UserButton.MenuItems>
+            <UserButton.Link label="Paramètres" labelIcon={<SettingsIcon className="size-4" />} href="/settings" />
+          </UserButton.MenuItems>
+        </UserButton>
       </div>
     </nav>
   );
