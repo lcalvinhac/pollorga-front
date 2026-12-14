@@ -1,0 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { useQuery } from "convex/react";
+import { CircleAlertIcon } from "lucide-react";
+import { api } from "@/convex/_generated/api";
+
+/** Invite à remplir le profil praticien tant qu'il manque : les factures en ont besoin. */
+const PractitionerProfileBanner = () => {
+  const profile = useQuery(api.practitioners.get, {});
+
+  // `undefined` pendant le chargement : rien à afficher avant de savoir.
+  if (profile !== null) return null;
+
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 rounded-lg bg-gold-soft px-4 py-3 text-sm text-[hsl(38_70%_32%)]"
+    >
+      <CircleAlertIcon className="size-4 shrink-0" aria-hidden="true" />
+      <p className="flex-1">
+        Votre profil praticien n&apos;est pas rempli : il est nécessaire pour signer vos factures et vos e-mails.
+      </p>
+      <Link href="/settings" className="font-medium underline underline-offset-4 hover:opacity-80">
+        Compléter mon profil
+      </Link>
+    </div>
+  );
+};
+
+export default PractitionerProfileBanner;
