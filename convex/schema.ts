@@ -42,8 +42,9 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_user_patient", ["userId", "patientId"])
     .index("by_seance", ["seanceId"]),
-    // Profil du praticien (étape 12.1) : un document par compte Clerk, identité affichée
-    // sur les factures et les e-mails.
+    // Profil du praticien (étape 12.1) : un document par compte Clerk (garanti par
+    // practitioners.upsert et migratePractitioner, pas par l'index), identité destinée aux
+    // factures et aux e-mails (lue à partir de l'étape 12.3).
     practitioners: defineTable({
       userId: v.string(),
       name: v.string(),
