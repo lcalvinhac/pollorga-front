@@ -31,6 +31,8 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
                     "text-xs font-medium overflow-hidden",
                     "flex flex-col gap-1 cursor-pointer",
                     "transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-lift",
+                    // Sans cela, Chrome imprime sans les fonds : texte clair sur papier blanc.
+                    "print:[print-color-adjust:exact]",
                     isBilanType(seance.type)
                         ? "border-l-brand bg-brand text-white"
                         : "border-l-gold bg-primary text-primary-foreground",
@@ -43,9 +45,14 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
                 >
                     <div className={cn(
                         "flex",
-                        heightInRems > 3 ? "flex-col gap-1" : "h-full items-center justify-between",
+                        // 45 min (3rem, 40px utiles) : trois lignes serrées ; à partir d'1 h, espacées.
+                        heightInRems >= 4
+                            ? "flex-col gap-1"
+                            : heightInRems >= 3
+                                ? "flex-col gap-0.5 leading-none"
+                                : "h-full items-center justify-between",
                     )}>
-                        <div>
+                        <div className="min-w-0 truncate">
                             {patient ? `${patient.firstName} ${patient.lastName}` : "Patient introuvable"}
                         </div>
                         <div className="font-mono text-[11px] opacity-90">

@@ -13,7 +13,7 @@ const MobileNav = () => {
   return (
     <nav
       aria-label="Navigation principale"
-      className="lg:hidden fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-border bg-card"
+      className="lg:hidden print:hidden fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-border bg-card"
     >
       {menuData.map(({ href, label, icon: Icon }) => {
         const isActive = isNavActive(href, pathname);

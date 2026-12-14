@@ -154,12 +154,12 @@ const Agenda = () => {
     const today = new Date();
 
     return (
-        <div className="flex h-full min-h-0 flex-col gap-6">
+        <div className="flex h-full min-h-0 flex-col gap-6 print:h-auto">
             <header className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold tracking-tight">
                     {capitalize(formatWeekHeader())}
                 </h1>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 print:hidden">
                     <SeanceModal
                         header="Ajouter une séance ?"
                         description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
@@ -191,8 +191,8 @@ const Agenda = () => {
                     </div>
                 </div>
             </header>
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card">
-                <div className="relative flex flex-1 flex-col overflow-y-auto">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card print:overflow-visible">
+                <div className="relative flex flex-1 flex-col overflow-y-auto print:h-auto print:overflow-visible">
                     <div className={cn(gridColumns, "sticky top-0 z-10 border-b bg-card")}>
                         <div></div>
                         {shownDays.map((day) => {

@@ -22,7 +22,7 @@ const OrgSidebar = () => {
   };
 
   return (
-    <aside className="hidden lg:flex flex-col h-full w-64 shrink-0 border-r border-border bg-card">
+    <aside className="hidden lg:flex print:hidden flex-col h-full w-64 shrink-0 border-r border-border bg-card">
       <div className="flex flex-col gap-8 px-4 py-5">
         <Link href="/" className="flex items-center gap-3 rounded-md px-2 py-1 transition-opacity hover:opacity-80">
           <Image src="/logo.svg" alt="" width={36} height={36} priority />
