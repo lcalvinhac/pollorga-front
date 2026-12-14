@@ -277,6 +277,70 @@ export const monthly_seance_by_patient_id = query({
     }
 })
 
+/** Nombre de séances passées et à venir affichées sur la fiche patient. */
+const PATIENT_SEANCES_LIMIT = 10;
+
+/**
+ * Lit au plus `limit` séances dans l'ordre de l'index (par date), en terminant le dernier jour
+ * lu : l'index ne trie pas par heure, le tri final par heure doit voir tout ce jour-là.
+ */
+async function takeWholeDays(seances: AsyncIterable<Doc<"seances">>, limit: number) {
+    const taken: Doc<"seances">[] = [];
+    for await (const seance of seances) {
+        const last = taken[taken.length - 1];
+        if (taken.length >= limit && last && seance.date !== last.date) break;
+        taken.push(seance);
+    }
+    return taken;
+}
+
+/**
+ * Séances d'un patient pour sa fiche : les prochaines (à partir de `today`, inclus) dans l'ordre
+ * chronologique, et les passées de la plus récente à la plus ancienne. `today` vient du client,
+ * pour que la limite suive son fuseau horaire.
+ */
+export const list_by_patient = query({
+    args: {
+        patientId: v.id("patients"),
+        today: v.string(),
+    },
+    returns: v.object({
+        upcoming: v.array(seanceDoc),
+        past: v.array(seanceDoc),
+    }),
+    handler: async (ctx, args) => {
+        const userId = await requireUserId(ctx);
+        await getOwned(ctx, "patients", args.patientId, userId);
+        if (!isValidDate(args.today)) throw new ConvexError("Date invalide");
+
+        const [upcoming, past] = await Promise.all([
+            takeWholeDays(
+                ctx.db
+                    .query("seances")
+                    .withIndex("by_user_patient_date", (q) =>
+                        q.eq("userId", userId).eq("patientId", args.patientId).gte("date", args.today))
+                    .order("asc"),
+                PATIENT_SEANCES_LIMIT,
+            ),
+            takeWholeDays(
+                ctx.db
+                    .query("seances")
+                    .withIndex("by_user_patient_date", (q) =>
+                        q.eq("userId", userId).eq("patientId", args.patientId).lt("date", args.today))
+                    .order("desc"),
+                PATIENT_SEANCES_LIMIT,
+            ),
+        ]);
+
+        upcoming.sort(compareSeanceDateTime);
+        past.sort((a, b) => compareSeanceDateTime(b, a));
+        return {
+            upcoming: upcoming.slice(0, PATIENT_SEANCES_LIMIT),
+            past: past.slice(0, PATIENT_SEANCES_LIMIT),
+        };
+    }
+})
+
 export const split_seance = mutation({
     args: {
         id: v.id("seances"),

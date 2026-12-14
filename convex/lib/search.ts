@@ -14,10 +14,14 @@ export const normalizeSearch = (text: string) =>
     .replace(/\s+/g, " ")
     .toLowerCase();
 
-/** Filtre les patients sur le prénom, le nom, ou les deux dans un sens ou dans l'autre. */
+/**
+ * Filtre les patients sur le prénom, le nom, ou les deux dans un sens ou dans l'autre.
+ * Avec `includeEmail`, l'email est aussi recherché (liste des patients).
+ */
 export function filterPatientsBySearch(
   patients: Doc<"patients">[],
   rawSearch: string,
+  options: { includeEmail?: boolean } = {},
 ): Doc<"patients">[] {
   const search = normalizeSearch(rawSearch);
   if (search === "") {
@@ -31,7 +35,8 @@ export function filterPatientsBySearch(
       firstName.includes(search) ||
       lastName.includes(search) ||
       `${firstName} ${lastName}`.includes(search) ||
-      `${lastName} ${firstName}`.includes(search)
+      `${lastName} ${firstName}`.includes(search) ||
+      (options.includeEmail === true && normalizeSearch(patient.email).includes(search))
     );
   });
 }
