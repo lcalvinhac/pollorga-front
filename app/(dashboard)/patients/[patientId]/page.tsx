@@ -7,10 +7,12 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { usePatientModal } from "@/store/use-patient-modal";
 import { useQuery } from "convex/react";
-import { ClipboardPlus, Save, X } from "lucide-react";
+import { ArrowLeft, ClipboardPlus, Save, X } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import PatientNotes from "../components/patient-notes";
+import PatientSeances from "../components/patient-seances";
 import { calculateAge } from "@/lib/utils";
 import PatientStatus from "../../_components/patient-status";
 import { toast } from "sonner";
@@ -81,7 +83,15 @@ const PatientPage = () => {
     const age = calculateAge(patient.DoB);
 
     return (
-        <div className="grid h-full grid-cols-1 gap-6 overflow-y-auto p-8 lg:grid-cols-2">
+        <div className="grid h-full grid-cols-1 content-start gap-6 overflow-y-auto p-8 lg:grid-cols-2">
+            <div className="lg:col-span-2">
+                <Button variant="ghost" size="sm" asChild className="-ml-3">
+                    <Link href="/patients">
+                        <ArrowLeft />
+                        Patients
+                    </Link>
+                </Button>
+            </div>
             {/* Left Section */}
             <section className="flex flex-col gap-6 rounded-xl border bg-card p-8 shadow-card">
                 <div className="flex flex-col items-start gap-3">
@@ -120,7 +130,10 @@ const PatientPage = () => {
                 </div>
             </section>
             {/* Right Section */}
-            <PatientNotes patientId={patient?._id} />
+            <div className="flex min-h-0 flex-col gap-6">
+                <PatientSeances patientId={patient._id} />
+                <PatientNotes patientId={patient._id} />
+            </div>
         </div>
 
     )
