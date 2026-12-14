@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { capitalize, cn, formatDate, parseLocalDate } from "@/lib/utils";
 import Day from "./day";
 import { useSearchParams } from "next/navigation";
+import useMediaQuery from "@/hooks/use-media-query";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
@@ -19,27 +20,41 @@ export interface AgendaDay {
     iso: string;
 }
 
-/** Colonnes partagées par l'en-tête et la grille : gouttière des heures puis 7 jours de même largeur. */
-const GRID_COLUMNS = "grid grid-cols-[4rem_repeat(7,minmax(0,1fr))]";
+// Colonnes partagées par l'en-tête et la grille : gouttière des heures puis
+// un jour (téléphone) ou 7 jours de même largeur.
+const GRID_COLUMNS_DAY = "grid grid-cols-[4rem_minmax(0,1fr)]";
+const GRID_COLUMNS_WEEK = "grid grid-cols-[4rem_repeat(7,minmax(0,1fr))]";
 
-/** Lundi de la semaine de `date`, ou de la semaine courante si `date` est absente ou invalide. */
-const mondayOf = (date?: string | null): Date => {
+/** Sous le point de rupture `md` de Tailwind (768px), l'agenda n'affiche qu'un jour. */
+const PHONE_QUERY = "(max-width: 767.98px)";
+
+const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+/** Jour de `date` (minuit, heure locale), ou aujourd'hui si `date` est absente ou invalide. */
+const dayOf = (date?: string | null): Date => {
     const parsed = date ? parseLocalDate(date) : new Date();
     const day = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-    return startOfISOWeek(day);
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate());
 };
 
 const Agenda = () => {
     const searchParams = useSearchParams();
     const dateParam = searchParams.get('date');
 
-    const [startOfWeek, setStartOfWeek] = useState(() => mondayOf(dateParam));
+    const isPhone = useMediaQuery(PHONE_QUERY);
+
+    // Jour sélectionné : sa semaine est affichée sur grand écran, lui seul sur téléphone.
+    const [selectedDay, setSelectedDay] = useState(() => dayOf(dateParam));
 
     useEffect(() => {
         if (dateParam) {
-            setStartOfWeek(mondayOf(dateParam));
+            setSelectedDay(dayOf(dateParam));
         }
     }, [dateParam]);
+
+    const startOfWeek = useMemo(() => startOfISOWeek(selectedDay), [selectedDay]);
+    // 0 = lundi ... 6 = dimanche
+    const dayIndex = (selectedDay.getDay() + 6) % 7;
 
     const weekCalendar = useMemo<AgendaDay[]>(
         () => Array.from({ length: 7 }, (_, index) => {
@@ -55,19 +70,26 @@ const Agenda = () => {
         to: formatDate(addDays(startOfWeek, 6)),
     });
 
+    const shownDays = isPhone ? weekCalendar.slice(dayIndex, dayIndex + 1) : weekCalendar;
+    const gridColumns = isPhone ? GRID_COLUMNS_DAY : GRID_COLUMNS_WEEK;
+    const step = isPhone ? 1 : 7;
+
     const next = () => {
-        setStartOfWeek(prev => addDays(prev, 7));
+        setSelectedDay(prev => addDays(prev, step));
     };
 
     const previous = () => {
-        setStartOfWeek(prev => addDays(prev, -7));
+        setSelectedDay(prev => addDays(prev, -step));
     };
 
     const goToToday = () => {
-        setStartOfWeek(mondayOf());
+        setSelectedDay(dayOf());
     };
 
     const formatWeekHeader = () => {
+        if (isPhone) {
+            return selectedDay.toLocaleString("fr", { month: "long", year: "numeric" });
+        }
         const endOfWeek = addDays(startOfWeek, 6);
         if (startOfWeek.getMonth() === endOfWeek.getMonth()) {
             return startOfWeek.toLocaleString("fr", { month: "long", year: "numeric"});
@@ -88,11 +110,11 @@ const Agenda = () => {
                         Aujourd&apos;hui
                     </Button>
                     <div className="flex items-center rounded-md border border-input bg-card">
-                        <Button variant="ghost" size="icon" onClick={previous} aria-label="Semaine précédente" className="rounded-r-none">
+                        <Button variant="ghost" size="icon" onClick={previous} aria-label={isPhone ? "Jour précédent" : "Semaine précédente"} className="rounded-r-none">
                             <ChevronLeft />
                         </Button>
                         <span className="h-6 w-px bg-border" />
-                        <Button variant="ghost" size="icon" onClick={next} aria-label="Semaine suivante" className="rounded-l-none">
+                        <Button variant="ghost" size="icon" onClick={next} aria-label={isPhone ? "Jour suivant" : "Semaine suivante"} className="rounded-l-none">
                             <ChevronRight />
                         </Button>
                     </div>
@@ -100,14 +122,14 @@ const Agenda = () => {
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card">
                 <div className="relative flex flex-1 flex-col overflow-y-auto">
-                    <div className={cn(GRID_COLUMNS, "sticky top-0 z-10 border-b bg-card")}>
+                    <div className={cn(gridColumns, "sticky top-0 z-10 border-b bg-card")}>
                         <div></div>
-                        {weekCalendar.map((day, index) => {
+                        {shownDays.map((day) => {
                             const isToday = isSameDay(day.date, today);
                             return (
-                                <div className="flex items-baseline gap-2 border-l px-3 py-3" key={index}>
+                                <div className="flex items-baseline gap-2 border-l px-3 py-3" key={day.iso}>
                                     <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                        {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"][index]}
+                                        {WEEKDAYS[(day.date.getDay() + 6) % 7]}
                                     </span>
                                     <span className={isToday
                                         ? "inline-flex size-7 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular"
@@ -121,8 +143,8 @@ const Agenda = () => {
                     {/* Marge haute sur chaque colonne (et non sur le conteneur qui défile) :
                         le libellé 08:00 reste visible, l'en-tête collant reste en haut
                         et les bordures des jours vont jusqu'à l'en-tête.
-                        flex-1 : sur un grand écran, les colonnes descendent jusqu'en bas. */}
-                    <div className={cn(GRID_COLUMNS, "flex-1 *:pt-2")}>
+                        flex-1 : si l'écran est plus haut que la grille, les colonnes descendent jusqu'en bas. */}
+                    <div className={cn(gridColumns, "flex-1 *:pt-2")}>
                         <div className="flex flex-col pr-3 text-right">
                             {Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => (
                                 <div key={hour} className="h-16 relative">
@@ -132,9 +154,9 @@ const Agenda = () => {
                                 </div>
                             ))}
                         </div>
-                        {weekCalendar.map((day, index) => (
+                        {shownDays.map((day) => (
                             <Day
-                                key={index}
+                                key={day.iso}
                                 day={day}
                                 seances={weekSeances?.filter((seance) => seance.date === day.iso)}
                             />
