@@ -19,7 +19,6 @@ export default defineSchema({
         // Absent : séance non scindée (étape 5.5, voir convex/lib/split.ts).
         split: v.optional(splitValidator),
     })
-    .index("by_date", ["date"])
     .index("by_patient_by_date", ["patientId", "date"])
     .index("by_user_date", ["userId", "date"])
     .index("by_user_patient_date", ["userId", "patientId", "date"]),

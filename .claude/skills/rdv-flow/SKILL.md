@@ -11,7 +11,7 @@ Vocabulaire : un rendez-vous = une **séance** (table Convex `seances`). Types :
 
 ## Modèle de données (`convex/schema.ts`)
 
-- `seances` : `patientId`, `userId`, `date` (`YYYY-MM-DD`, string), `time` (`HH:mm`, string), `duration` (minutes, **number**, entier > 0 ; ancienne chaîne convertie à l'étape 5.4, voir `convex/migrateSeanceDuration.ts`), `type`, `isBilled`, `isPayed`, `split?` (`{ role: "original", partId }` ou `{ role: "part", originalId }`, absent si non scindée ; a remplacé `isSplitted`/`parentSeanceId`/`childSeanceId` à l'étape 5.5, voir `convex/lib/split.ts` ; `npx convex run migrateSeanceSplit:auditSeanceSplits` vérifie la cohérence des liens). Index : `by_date`, `by_patient_by_date`.
+- `seances` : `patientId`, `userId`, `date` (`YYYY-MM-DD`, string), `time` (`HH:mm`, string), `duration` (minutes, **number**, entier > 0 ; ancienne chaîne convertie à l'étape 5.4, voir `convex/migrateSeanceDuration.ts`), `type`, `isBilled`, `isPayed`, `split?` (`{ role: "original", partId }` ou `{ role: "part", originalId }`, absent si non scindée ; a remplacé `isSplitted`/`parentSeanceId`/`childSeanceId` à l'étape 5.5, voir `convex/lib/split.ts` ; `npx convex run migrateSeanceSplit:auditSeanceSplits` vérifie la cohérence des liens). Index : `by_patient_by_date`, `by_user_date`, `by_user_patient_date`.
 - `patients` : `firstName`, `lastName`, `email`, `DoB`, `status`, `directPayment`, `userId`.
 - `notes` : rattachées à `patientId` + `seanceId`.
 
