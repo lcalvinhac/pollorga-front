@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { getDaysInMonth } from "date-fns";
-import { capitalize, cn, parseLocalDate } from "@/lib/utils";
+import { NativeSelect } from "@/components/ui/native-select";
+import { capitalize, parseLocalDate } from "@/lib/utils";
 
 interface DateSelectProps {
     onChange: (date: Date | null) => void;
@@ -48,10 +49,7 @@ const partsFromValue = (value: string | undefined): DateParts | null => {
     return { day: date.getDate(), month: date.getMonth(), year: date.getFullYear() };
 };
 
-// Native lists (U51): Radix Select opened a scrollable list that axe flags
-// (scrollable-region-focusable) and hid <main> outside of dialogs (aria-hidden-focus).
-const selectClass = "flex h-10 shrink-0 rounded-md border border-input bg-white px-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
-const placeholderClass = "text-muted-foreground";
+// Keeps the options from inheriting the placeholder's grey.
 const optionClass = "text-foreground";
 
 /** Le jour existe dans le mois choisi (vrai tant que le jour ou le mois manque). */
@@ -109,8 +107,9 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
 
     return (
         <div className="flex flex-wrap gap-2" role="group" aria-labelledby={labelledBy}>
-            <select
-                className={cn(selectClass, "w-20", !selectedDay && placeholderClass)}
+            <NativeSelect
+                className="w-20"
+                placeholder="Jour"
                 value={selectedDay}
                 disabled={disabled}
                 onChange={(e) => handleDateChange(e.target.value, "day")}
@@ -118,37 +117,36 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
                 aria-invalid={showDayHint || undefined}
                 aria-describedby={showDayHint ? dayHintId : undefined}
             >
-                <option value="" disabled>Jour</option>
                 {days.map((day) => (
                     <option key={day} value={day} className={optionClass}>{day}</option>
                 ))}
-            </select>
+            </NativeSelect>
 
-            <select
-                className={cn(selectClass, "w-32", !selectedMonth && placeholderClass)}
+            <NativeSelect
+                className="w-32"
+                placeholder="Mois"
                 value={selectedMonth}
                 disabled={disabled}
                 onChange={(e) => handleDateChange(e.target.value, "month")}
                 aria-label="Mois"
             >
-                <option value="" disabled>Mois</option>
                 {MONTHS.map((month) => (
                     <option key={month} value={month} className={optionClass}>{capitalize(month)}</option>
                 ))}
-            </select>
+            </NativeSelect>
 
-            <select
-                className={cn(selectClass, "w-32", !selectedYear && placeholderClass)}
+            <NativeSelect
+                className="w-32"
+                placeholder="Année"
                 value={selectedYear}
                 disabled={disabled}
                 onChange={(e) => handleDateChange(e.target.value, "year")}
                 aria-label="Année"
             >
-                <option value="" disabled>Année</option>
                 {years.map((year) => (
                     <option key={year} value={year} className={optionClass}>{year}</option>
                 ))}
-            </select>
+            </NativeSelect>
 
             {showDayHint && (
                 <p id={dayHintId} className="w-full text-xs text-destructive">Choisissez le jour</p>
