@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { ChevronDown, Download, Eye, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApiMutation } from "@/hooks/use-api-mutation";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NativeSelect } from "@/components/ui/native-select";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { formatMonth, parseLocalDate } from "@/lib/utils";
 import { compareSeanceDateTime } from "@/lib/seance";
@@ -357,25 +357,30 @@ const BillingPage = () => {
                             <p className="text-sm text-muted-foreground">Sélectionnez les séances à inclure dans la facture.</p>
                         </div>
                         <div className="flex gap-2">
-                            <div className="min-w-[220px]">
-                                <Select
-                                    onValueChange={(value) => {
-                                        setSelectedPatientId(value);
-                                        router.push(`/facturation/${value}`);
+                            <div className="w-[220px]">
+                                <NativeSelect
+                                    aria-label="Patient"
+                                    placeholder="Sélectionner un patient..."
+                                    value={selectedPatientId ?? ""}
+                                    onChange={(e) => {
+                                        setSelectedPatientId(e.target.value);
+                                        router.push(`/facturation/${e.target.value}`);
                                     }}
-                                    value={selectedPatientId}
+                                    onKeyDown={(e) => {
+                                        // Liste fermée, une flèche change la valeur dans certains navigateurs, donc
+                                        // changerait de page : elle ouvre la liste, et seul le choix navigue.
+                                        if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey) return;
+                                        if (!("showPicker" in e.currentTarget)) return;
+                                        e.preventDefault();
+                                        e.currentTarget.showPicker();
+                                    }}
                                 >
-                                    <SelectTrigger aria-label="Patient">
-                                        <SelectValue placeholder="Sélectionner un patient..." />
-                                    </SelectTrigger>
-                                    <SelectContent className="">
-                                        {patients?.map((patient) => (
-                                            <SelectItem key={patient._id} value={patient._id}>
-                                                {patient.firstName} {patient.lastName}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                    {patients?.map((patient) => (
+                                        <option key={patient._id} value={patient._id} className="text-foreground">
+                                            {patient.firstName} {patient.lastName}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
                             </div>
                         </div>
                     </div>
