@@ -357,7 +357,7 @@ const BillingPage = () => {
                             <p className="text-sm text-muted-foreground">Sélectionnez les séances à inclure dans la facture.</p>
                         </div>
                         <div className="flex gap-2">
-                            <div className="min-w-[220px]">
+                            <div className="w-[220px]">
                                 <NativeSelect
                                     aria-label="Patient"
                                     placeholder="Sélectionner un patient..."
@@ -365,6 +365,14 @@ const BillingPage = () => {
                                     onChange={(e) => {
                                         setSelectedPatientId(e.target.value);
                                         router.push(`/facturation/${e.target.value}`);
+                                    }}
+                                    onKeyDown={(e) => {
+                                        // Liste fermée, une flèche change la valeur dans certains navigateurs, donc
+                                        // changerait de page : elle ouvre la liste, et seul le choix navigue.
+                                        if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey) return;
+                                        if (!("showPicker" in e.currentTarget)) return;
+                                        e.preventDefault();
+                                        e.currentTarget.showPicker();
                                     }}
                                 >
                                     {patients?.map((patient) => (
