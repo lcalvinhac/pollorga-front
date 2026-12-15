@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SeanceTable from "../components/seance-table";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,6 +68,16 @@ const BillingPage = () => {
     const params = useSearchParams();
     const patient = useQuery(api.patients.find_by_route_id, { id: patientId });
     const patients = useQuery(api.patients.get, { search: "" });
+    // Par nom puis prénom : patients.get renvoie l'ordre de création, inutilisable avec une longue liste.
+    const sortedPatients = useMemo(
+        () =>
+            patients &&
+            [...patients].sort(
+                (a, b) =>
+                    a.lastName.localeCompare(b.lastName, "fr") || a.firstName.localeCompare(b.firstName, "fr"),
+            ),
+        [patients],
+    );
     const markBilled = useApiMutation(api.seance.mark_billed);
     // Séances au tarif « nouveau patient » : règle unique côté Convex (voir lib/pricing.ts).
     const newPatientSeanceIds = useQuery(
@@ -375,9 +385,9 @@ const BillingPage = () => {
                                         e.currentTarget.showPicker();
                                     }}
                                 >
-                                    {patients?.map((patient) => (
+                                    {sortedPatients?.map((patient) => (
                                         <option key={patient._id} value={patient._id} className="text-foreground">
-                                            {patient.firstName} {patient.lastName}
+                                            {patient.lastName} {patient.firstName}
                                         </option>
                                     ))}
                                 </NativeSelect>
