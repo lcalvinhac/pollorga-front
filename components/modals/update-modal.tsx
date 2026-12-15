@@ -17,7 +17,12 @@ import { SeanceSlotFields } from "../seance-slot-fields";
 import { TimeSlotStatus } from "../time-slot-status";
 
 interface UpdateModalProps {
-  children: React.ReactNode;
+  /** Déclencheur de la modale. À omettre quand l'ouverture est pilotée par `open`. */
+  children?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Élément qui reprend le focus à la fermeture, quand il n'y a pas de déclencheur. */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
   onConfirm: (date: string, time: string) => void;
   disabled?: boolean;
   header: string;
@@ -30,6 +35,9 @@ interface UpdateModalProps {
 
 export const UpdateModal = ({
   children,
+  open: controlledOpen,
+  onOpenChange,
+  returnFocusRef,
   onConfirm,
   disabled,
   header,
@@ -38,20 +46,28 @@ export const UpdateModal = ({
   currentTime,
   duration,
 }: UpdateModalProps) => {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const [wasOpen, setWasOpen] = useState(open);
   const [date, setDate] = useState<string | undefined>(currentDate);
   const [time, setTime] = useState<string | undefined>(currentTime);
 
   // La séance déplacée ne compte pas comme un conflit avec son nouveau créneau.
   const timeSlot = useTimeSlotCheck({ enabled: open, date, time, duration, excludeId: seanceId });
 
-  const handleOpenChange = (next: boolean) => {
-    // À chaque ouverture, repartir du créneau actuel de la séance.
-    if (next) {
+  // À chaque ouverture, repartir du créneau actuel de la séance.
+  // Fait au rendu : Radix n'appelle pas `onOpenChange` quand le parent passe `open` à true.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
       setDate(currentDate);
       setTime(currentTime);
     }
-    setOpen(next);
+  }
+
+  const handleOpenChange = (next: boolean) => {
+    setInternalOpen(next);
+    onOpenChange?.(next);
   };
 
   const handleConfirm = () => {
@@ -60,10 +76,18 @@ export const UpdateModal = ({
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogTrigger asChild>
-        {children}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+      {children && (
+        <AlertDialogTrigger asChild>
+          {children}
+        </AlertDialogTrigger>
+      )}
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusRef?.current) return;
+          event.preventDefault();
+          returnFocusRef.current.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{header}</AlertDialogTitle>
         </AlertDialogHeader>

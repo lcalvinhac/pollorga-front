@@ -14,7 +14,12 @@ import {
 import { buttonVariants } from "@/components/ui/button"
 
 interface ConfirmModalProps {
-  children: React.ReactNode;
+  /** Déclencheur de la modale. À omettre quand l'ouverture est pilotée par `open`. */
+  children?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Élément qui reprend le focus à la fermeture, quand il n'y a pas de déclencheur. */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
   onConfirm: () => void;
   disabled?: boolean;
   header: string;
@@ -25,6 +30,9 @@ interface ConfirmModalProps {
 
 export const ConfirmModal = ({
   children,
+  open,
+  onOpenChange,
+  returnFocusRef,
   onConfirm,
   disabled,
   header,
@@ -38,11 +46,19 @@ export const ConfirmModal = ({
   }
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger disabled={disabled} asChild>
-        {children}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {children && (
+        <AlertDialogTrigger disabled={disabled} asChild>
+          {children}
+        </AlertDialogTrigger>
+      )}
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusRef?.current) return;
+          event.preventDefault();
+          returnFocusRef.current.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{header}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
