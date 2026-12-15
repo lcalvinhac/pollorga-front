@@ -1,6 +1,8 @@
 # pollorga-front: audit and upgrade plan
 
-Audit date: 2026-12-14 (late night). `ux-audit` of `main` at `a2aa1cc`, after phase 19. Its results are in 1.4 and 2.12. No code was modified during the audit.
+Audit date: 2026-12-15. `ux-audit` of `main` at `501d90d`, after phase 20. Its results are in 1.5 and 2.13. No code was modified during the audit.
+
+Previous `ux-audit`: 2026-12-14 (late night), of `main` at `a2aa1cc` after phase 19. Its results are in 1.4 and 2.12.
 
 Previous `ux-audit`: 2026-12-14 (night), of `main` at `eeaaa40` after phase 18. Its results are in 1.3 and 2.11.
 
@@ -80,6 +82,16 @@ U44 to U50 were checked in the browser. `tsc --noEmit` and `npm run lint` were n
 | `ux-audit` skill, persona `solo-practitioner` | Fail: 1 High, on the billing page's patient list, which no earlier run opened (axe "serious" `scrollable-region-focusable` and `aria-hidden-focus`, and the list overflows a 375 px viewport by 277 px). Phase 19's gates are cleared: across 103 axe runs (30 on routes, 73 with a menu, dialog, list or picker open, 21 of them on the native date lists), the only serious violations are on that list. Performance on `/agenda`: LCP 2.05-2.28 s, CLS 0, INP 56-72 ms. Report: `.audit/reports/2026-12-14-phase19-ux-audit.md`. Its findings are U56 to U59 in 2.12 |
 
 U51 to U55 were checked in the browser. `tsc --noEmit` and `npm run lint` were not rerun: phase 19's PRs ran them.
+
+### 1.5 `ux-audit` after phase 20 (2026-12-15, `main` at `501d90d`)
+
+| Check | Result |
+|---|---|
+| `npm run build` | exit 0, 13 routes (production build in a separate worktree, served on port 3001) |
+| Convex | not pushed: phase 20 changed no file under `convex/` |
+| `ux-audit` skill, persona `solo-practitioner` | Fail: 1 Critical (axe `label` on the patient page's inline note editor, which no earlier run opened) and 1 High (the billing page collapses below 1024 px, which the earlier layout checks did not detect). Phase 20's gate is cleared: axe is clean with the billing patient list focused and open. Across 115 axe runs (30 on routes, 85 with an overlay open or a state changed), the note editor is the only critical or serious violation. Performance on `/agenda`: LCP 2.12-2.37 s, CLS 0, INP 48-64 ms. Report: `.audit/reports/2026-12-15-phase20-ux-audit.md`. Its findings are U60 to U65 in 2.13 |
+
+U56 to U59 were checked in the browser. `tsc --noEmit` and `npm run lint` were not rerun.
 
 Impact: **H** means security, data loss or wrong money. **M** means a visible bug, performance cost or a class of bugs. **L** means hygiene.
 Effort: **S** is under half a day. **M** is one to two days. **L** is more than two days or needs a data migration.
@@ -362,6 +374,21 @@ U51 to U55 are fixed (see the report's "Phase 19 checks"). New UX findings (the 
 | U59 | After Escape in "Déplacer la séance", "Séance écourtée ?" or "Supprimer" opened from the séance menu, the menu stays open and focus is on its item. Since 19.4, the note dialog closes the menu and returns focus to the séance block. The three alert dialogs are still rendered inside `DropdownMenuContent`, with their menu item as trigger. | `app/(dashboard)/_components/seance-actions.tsx:158-190`, `components/modals/update-modal.tsx`, `components/modals/split-seance-modal.tsx`, `components/modals/confirm-modal.tsx` | L | M |
 
 The billing page's patient list was not opened by the earlier runs. U56 and U58 are not regressions: that code dates from before phase 18.
+
+### 2.13 `ux-audit` after phase 20 (main at `501d90d`)
+
+U56, U57 and U59 are fixed. U58 is fixed for the order, but typing on the closed list does not work (U62). New UX findings (the audit's own severity is in the report):
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| U60 | "Modifier la note" on the patient page opens a textarea with no accessible name (axe critical `label`). Focus falls to `<body>` when the editor opens and after "Annuler", and the séance date is hidden while editing. | `app/(dashboard)/patients/components/patient-notes.tsx:52-66` | M | S |
+| U61 | Below 1024 px, the billing page gives the preview card its 480 px minimum and squeezes the left column, whose scrollbar is hidden. At 375x667, 35 px of its 629 px are visible: no séance and no button shows. "Télécharger le PDF" also overflows the column by 51 px. | `app/(dashboard)/facturation/[patientId]/page.tsx:355,360,415` | M | S |
+| U62 | With the billing patient list focused but closed, the first letter typed changes the value and `router.push` runs at once: "Martin" opens "Michel Inès", and the séance selection is lost. End, Home, PageDown and ArrowRight do the same. Only ArrowUp and ArrowDown are guarded. Seen in Chrome on Linux. | `app/(dashboard)/facturation/[patientId]/page.tsx:375-386` | M | S |
+| U63 | In the patient row menu, Escape in "Ajouter une séance" or "Supprimer" leaves the menu open. Same cause as U59; 20.4 left this menu unchanged on purpose. | `components/patient-actions.tsx:69-78,131-143` | L | M |
+| U64 | Closing "Voir la note" in the patient list puts focus on `<body>`: this `NoteModal` gets no `returnFocusRef`. | `app/(dashboard)/_components/last-seance.tsx:66-72,76-84` | L | S |
+| U65 | Deleting a note is confirmed with "Confirmer" in the note dialog, and with a destructive "Supprimer" on the patient page. | `components/modals/note-modal.tsx:58-63` | L | S |
+
+U60 and U61 are not regressions of phase 20. The note editor did not change, and the phase 19 screenshot of the billing page at 375 px shows the same collapse.
 
 ## 3. Phased plan
 
@@ -706,6 +733,39 @@ These steps fix the findings of the `ux-audit` after phase 19 (see 2.12). 20.1 c
 
 After phase 20, run the `ux-audit` again in the same way: axe on each route, and with each menu, dialog, list and picker open, including the billing page's patient list.
 
+Done on 2026-12-15, on `main` at `501d90d`. U56, U57 and U59 are fixed, and U58 is fixed except for typing on the closed list (U62). The `ux-audit` still fails, on the inline note editor (U60) and on the billing page below 1024 px (U61), both older than phase 20. The results are in 1.5 and 2.13.
+
+### Phase 21: Note editor, billing page on a phone, remaining focus fixes
+
+These steps fix the findings of the `ux-audit` after phase 20 (see 2.13). 21.1 and 21.2 clear its hard gates, so do them first. None of them changes the schema.
+
+1. **Name the inline note editor and keep the focus.** In `app/(dashboard)/patients/components/patient-notes.tsx`:
+   - In the edit branch (`:53`), show the same `<h3>` date heading as in the read branch (`:70`) above the textarea.
+   - Give the `<Textarea>` `autoFocus` and an `aria-label`: `Note du ${formatDateToFrLocale(note.seanceDate)}`, or "Note d'une séance supprimée" when `seanceDate` is missing.
+   - Give focus back to the pencil when the editor closes, after "Annuler" and after a successful "Enregistrer". The pencil is unmounted while editing, so store the note id in a ref when closing, and focus the button from its `ref` callback when it mounts with that id.
+   - Fixes U60. Check by hand: axe with the editor open, at 1440 and 375 px, reports no `label` violation. With the keyboard, Enter on the pencil puts the caret in the text, and "Annuler" and "Enregistrer" both put focus back on that note's pencil. With several notes, the right pencil gets it.
+2. **One scrolling page on the billing page below `lg`.** In `app/(dashboard)/facturation/[patientId]/page.tsx`:
+   - Grid (`:355`): `grid grid-cols-1 gap-6 p-8 pb-24 lg:h-full lg:grid-cols-2 lg:pb-8`. The bottom padding keeps the end of the page clear of the fixed `MobileNav`.
+   - Left column (`:360`): `flex flex-col gap-8 no-scrollbar lg:min-h-0 lg:overflow-auto`.
+   - Send and download buttons (`:415`): `flex flex-col gap-4 sm:flex-row sm:items-center`. Do not use `flex-wrap`: both buttons are `w-full`, so they would stack on a laptop too.
+   - The preview card is now below the form on a phone. Put a ref on it (`:473`) and, once `handlePreview` has set the invoice, call `scrollIntoView({ block: "start" })`, with smooth scrolling only when reduced motion is not requested (as `agenda.tsx` does).
+   - Fixes U61. The audit tried equivalent CSS in the live page, but not these exact classes nor `pb-24`. Check by hand: at 375x667, 390x844 and 768x1024, the séances and all the buttons are visible by scrolling the page, nothing overflows sideways, and the end of the preview is not under the nav. "Prévisualiser la facture" brings the preview into view. At 1024 and 1440 px the two columns look as before.
+3. **Typing a surname on the closed patient list.** In the same file:
+   - In the `NativeSelect`'s `onChange` (`:375`), keep `setSelectedPatientId` and run `router.push` from a timer, 700 ms after the last change. Keep the timer in a ref, clear it on each change and on unmount, and do not navigate when the final choice is the current `patientId`.
+   - While `selectedPatientId !== patientId`, disable "Prévisualiser la facture", "Télécharger le PDF" and both send buttons: the list already names the next patient while the page still acts on the current one.
+   - Keep the ArrowUp and ArrowDown handler, which opens the list. Do not extend it to letters: the audit tried it, and the letter that opens the list is lost.
+   - Fixes U62 and completes U58. Cost: a choice made with the mouse also waits 700 ms. Check by hand: with the list focused and closed, "Martin" opens "Martin Lucas" and "Simon" opens "Simon Hugo", with one navigation each. Picking with the mouse still works, Back returns to the previous patient, and the invoice buttons are disabled during the wait. Try it in each browser you support.
+4. **The same end state in the patient row menu.** In `components/patient-actions.tsx`, follow the pattern of 20.4, with a `triggerRef` on `DropdownMenuTrigger` and no `e.preventDefault()` in the two items:
+   - "Supprimer": open `ConfirmModal` from local state, rendered after `</DropdownMenu>` with `open`, `onOpenChange` and `returnFocusRef={triggerRef}`.
+   - "Ajouter une séance": `SeanceModal` opens from a global store (`useSeanceModal`), so one mounted instance per row would open them all. Make its `children` optional in `components/modals/seance-create-modal.tsx` (no `DialogTrigger` without it, as in `ConfirmModal`). Render it after `</DropdownMenu>` only while a local flag is set: the item's `onSelect` sets the flag and calls the store's `onOpen`. In `onCloseAutoFocus`, call `event.preventDefault()`, focus `triggerRef` and clear the flag.
+   - Fixes U63. Check by hand: from a row menu with the keyboard, Escape in both dialogs leaves the menu closed and focus on that row's "Actions" button. Open "Ajouter une séance" on one row, close it, then open it on another: one dialog shows, for the right patient. Booking and deleting still work, and "Nouvelle séance" in the agenda is unchanged.
+5. **Note dialog: focus and wording.**
+   - In `app/(dashboard)/_components/last-seance.tsx`, put a ref on the "Voir la note" button and pass it to `<NoteModal>` as `returnFocusRef`.
+   - In `components/modals/note-modal.tsx:58-63`, add `confirmLabel="Supprimer"` and `destructive` to the `ConfirmModal`.
+   - Fixes U64 and U65. Check by hand: Escape in "Voir la note" puts focus back on that button. Deleting a note asks to confirm with a red "Supprimer", from the patient list and from the séance menu.
+
+After phase 21, run the `ux-audit` again in the same way, with two additions: axe with the inline note editor open, and a check for squeezed inner scroll areas on every route at 375x667 and 768x1024 (`scripts/s29.mjs` in the phase 20 evidence).
+
 ### Optional, but it would make phases 3 to 6 safer
 
 Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap detection. It needs no browser and no Convex. This is a proposal only. No test runner exists today, and adding one is a project decision.
@@ -730,3 +790,4 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phase 18 comes next: 18.1 to 18.3 clear the hard gates of the re-audit after phase 17. Its five steps are independent.
 - Phase 19 comes next: 19.1 to 19.3 clear the hard gates of the `ux-audit` after phase 18. Its five steps are independent. 19.2 and 19.5 both edit `seance-create-modal.tsx`, so merge them one after the other.
 - Phase 20 comes next: 20.1 clears the hard gate of the `ux-audit` after phase 19. 20.2 and 20.3 come after 20.1 (20.2 edits the same page, 20.3 uses its primitive). 20.4 is independent.
+- Phase 21 comes next: 21.1 and 21.2 clear the hard gates of the `ux-audit` after phase 20. 21.2 and 21.3 edit the same page, so merge them in that order. 21.1, 21.4 and 21.5 are independent.
