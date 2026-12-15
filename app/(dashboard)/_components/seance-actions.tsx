@@ -60,7 +60,10 @@ export const SeanceActions = ({
   const updateNote = useApiMutation(api.notes.update);
   const removeNote = useApiMutation(api.notes.remove);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
-  // NoteModal n'a pas de DialogTrigger : on lui indique où rendre le focus.
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [isSplitModalOpen, setIsSplitModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  // Les modales sont hors du menu, sans déclencheur : on leur indique où rendre le focus.
   const triggerRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
 
@@ -156,39 +159,28 @@ export const SeanceActions = ({
           </DropdownMenuItem>
 
           {/* Déplacer la séance */}
-          <UpdateModal header="Déplacer la séance" onConfirm={onUpdate} disabled={updateSeance.pending} seanceId={id} currentDate={date} currentTime={time} duration={duration}>
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-              <Shuffle className="h-4 w-4 mr-2"/>
-              Déplacer la séance
-            </DropdownMenuItem>
-          </UpdateModal>
+          <DropdownMenuItem onSelect={() => setIsUpdateModalOpen(true)}>
+            <Shuffle className="h-4 w-4 mr-2"/>
+            Déplacer la séance
+          </DropdownMenuItem>
 
           {/* Scinder la séance (une seule fois) */}
           {!isSplit && (
-            <SplitSeanceModal header="Déplacer la séance écourtée" onConfirm={onSplitSeance} disabled={splitSeance.pending} seanceId={id} originalDuration={duration}>
-              <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-3 cursor-pointer">
-                <ClockFading className="h-4 w-4 mr-2"/>
-                Séance écourtée ?
-              </DropdownMenuItem>
-            </SplitSeanceModal>
+            <DropdownMenuItem onSelect={() => setIsSplitModalOpen(true)} className="p-3 cursor-pointer">
+              <ClockFading className="h-4 w-4 mr-2"/>
+              Séance écourtée ?
+            </DropdownMenuItem>
           )}
 
           {/* Supprimer la séance */}
-          <ConfirmModal
-            header={patientName
-              ? `Supprimer la séance de ${patientName} du ${formatDateToFrLocale(date)} à ${time} ?`
-              : `Supprimer la séance du ${formatDateToFrLocale(date)} à ${time} ?`}
-            description="La séance sera définitivement supprimée."
-            confirmLabel="Supprimer"
-            destructive
-            onConfirm={onDelete}
+          <DropdownMenuItem
+            onSelect={() => setIsDeleteModalOpen(true)}
             disabled={removeSeance.pending}
+            className="text-destructive"
           >
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
-              <CalendarX2 className="h-4 w-4 mr-2"/>
-              Supprimer
-            </DropdownMenuItem>
-          </ConfirmModal>
+            <CalendarX2 className="h-4 w-4 mr-2"/>
+            Supprimer
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -201,6 +193,46 @@ export const SeanceActions = ({
         initialText={existingNote?.text}
         mode={existingNote ? "edit" : "create"}
         returnFocusRef={triggerRef}
+      />
+
+      <UpdateModal
+        open={isUpdateModalOpen}
+        onOpenChange={setIsUpdateModalOpen}
+        returnFocusRef={triggerRef}
+        header="Déplacer la séance"
+        onConfirm={onUpdate}
+        disabled={updateSeance.pending}
+        seanceId={id}
+        currentDate={date}
+        currentTime={time}
+        duration={duration}
+      />
+
+      {!isSplit && (
+        <SplitSeanceModal
+          open={isSplitModalOpen}
+          onOpenChange={setIsSplitModalOpen}
+          returnFocusRef={triggerRef}
+          header="Déplacer la séance écourtée"
+          onConfirm={onSplitSeance}
+          disabled={splitSeance.pending}
+          seanceId={id}
+          originalDuration={duration}
+        />
+      )}
+
+      <ConfirmModal
+        open={isDeleteModalOpen}
+        onOpenChange={setIsDeleteModalOpen}
+        returnFocusRef={triggerRef}
+        header={patientName
+          ? `Supprimer la séance de ${patientName} du ${formatDateToFrLocale(date)} à ${time} ?`
+          : `Supprimer la séance du ${formatDateToFrLocale(date)} à ${time} ?`}
+        description="La séance sera définitivement supprimée."
+        confirmLabel="Supprimer"
+        destructive
+        onConfirm={onDelete}
+        disabled={removeSeance.pending}
       />
     </>
   )
