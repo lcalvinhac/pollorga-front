@@ -324,6 +324,7 @@ const Agenda = () => {
                                 day={day}
                                 seances={weekSeances?.filter((seance) => seance.date === day.iso)}
                                 onSlotSelect={openSlot}
+                                isPhone={isPhone}
                             />
                         ))}
                     </div>

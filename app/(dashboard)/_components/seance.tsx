@@ -6,7 +6,11 @@ import type { AgendaSeance } from "./agenda";
 type SeanceProps = Pick<AgendaSeance, "_id" | "patientId" | "date" | "time" | "duration" | "type" | "patient" | "note"
     | "split">;
 
-const Seance = ({ seance }: { seance: SeanceProps }) => {
+/**
+ * `isPhone` : la colonne du jour prend toute la largeur, il n'y a de place ni à droite ni à gauche :
+ * le menu s'ouvre alors sous la séance (Radix le retourne au-dessus en bas de l'écran).
+ */
+const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: boolean }) => {
     const { patient } = seance;
     const patientName = patient ? `${patient.firstName} ${patient.lastName}` : null;
     const startMinutes = timeToMinutes(seance.time) - timeToMinutes("08:00");
@@ -18,7 +22,7 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
     return (
         <SeanceActions
             id={seance._id}
-            side="right"
+            side={isPhone ? "bottom" : "right"}
             date={seance.date}
             time={seance.time}
             duration={durationMinutes}
