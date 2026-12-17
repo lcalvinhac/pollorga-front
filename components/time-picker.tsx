@@ -36,7 +36,7 @@ const TimePicker = ({
                         </Button>
                 </DialogTrigger>
 
-                <DialogContent className="flex items-center justify-center shadow-lift">
+                <DialogContent className="flex items-center justify-center">
                     <DialogTitle className="sr-only">Choisir une heure</DialogTitle>
                     <div className="w-1/2 h-full flex flex-col items-center justify-center relative">
                         <div className="absolute top-0 w-full h-2/5 bg-gradient-to-b from-background to-transparent pointer-events-none"/>
