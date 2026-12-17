@@ -12,12 +12,41 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import PatientNotes from "../components/patient-notes";
 import PatientSeances from "../components/patient-seances";
-import { calculateAge } from "@/lib/utils";
+import { calculateAge, cn, formatDateToFrLocale } from "@/lib/utils";
 import PatientStatus from "../../_components/patient-status";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { NotFoundState } from "@/components/not-found-state";
 import type { PatientFieldErrors } from "@/convex/lib/patientValidation";
+import type { Doc } from "@/convex/_generated/dataModel";
+
+type PatientDetailsProps = {
+    patient: Pick<Doc<"patients">, "firstName" | "lastName" | "email" | "DoB" | "directPayment">;
+};
+
+// Lecture seule : valeurs en texte plein contraste, sans champs désactivés (T12, V9).
+const PatientDetails = ({ patient }: PatientDetailsProps) => {
+    const items = [
+        { label: "Prénom", value: patient.firstName, span: false },
+        { label: "Nom", value: patient.lastName, span: false },
+        { label: "E-mail", value: patient.email, span: true },
+        { label: "Date de naissance", value: patient.DoB ? formatDateToFrLocale(patient.DoB) : "", span: true },
+        { label: "Paiement direct", value: patient.directPayment ? "Oui" : "Non", span: true },
+    ];
+
+    return (
+        <dl className="my-4 grid grid-cols-2 gap-4">
+            {items.map(({ label, value, span }) => (
+                <div key={label} className={cn("flex min-w-0 flex-col gap-1", span && "col-span-2")}>
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className={cn("break-words text-sm", value ? "text-foreground" : "text-muted-foreground")}>
+                        {value || "Non renseigné"}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+};
 
 const PatientPage = () => {
     // L'id vient de l'URL : find_by_route_id renvoie null s'il est mal formé ou inconnu.
@@ -25,7 +54,7 @@ const PatientPage = () => {
     const patient = useQuery(api.patients.find_by_route_id, { id: patientId });
     const updatePatient = useApiMutation(api.patients.update);
     const { setPatientInfo, patientInfo } = usePatientModal();
-    const [disabled, setDisabled] = useState<boolean>(true);
+    const [editing, setEditing] = useState<boolean>(false);
     const [errors, setErrors] = useState<PatientFieldErrors>({});
 
     // Remplit le formulaire avec les valeurs enregistrées (chargement et "Annuler").
@@ -44,6 +73,11 @@ const PatientPage = () => {
     useEffect(() => {
         resetForm();
     }, [resetForm]);
+
+    // Le formulaire n'est monté qu'en édition : le focus va sur son premier champ à l'ouverture.
+    useEffect(() => {
+        if (editing) document.getElementById("firstName")?.focus();
+    }, [editing]);
 
     // Un champ modifié efface son message d'erreur.
     const clearError = useCallback((field: keyof PatientFieldErrors) =>
@@ -64,7 +98,7 @@ const PatientPage = () => {
                 ...patientInfo,
             });
             toast.success("Les informations du patient ont été mise à jour !")
-            setDisabled(true);
+            setEditing(false);
         } catch (error) {
             // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
             toast.error(
@@ -117,10 +151,14 @@ const PatientPage = () => {
                     </h1>
                     <PatientStatus status={patient.status} />
                 </div>
-                <PatientForm disabled={disabled} errors={errors} onFieldChange={clearError} />
+                {editing ? (
+                    <PatientForm disabled={false} errors={errors} onFieldChange={clearError} />
+                ) : (
+                    <PatientDetails patient={patient} />
+                )}
                 <div>
-                    {disabled ? (
-                        <Button onClick={() => setDisabled(!disabled)}>
+                    {!editing ? (
+                        <Button onClick={() => setEditing(true)}>
                             <ClipboardPlus />
                             Modifier les informations personnelles
                         </Button>
@@ -130,7 +168,7 @@ const PatientPage = () => {
                                 variant={"outline"}
                                 onClick={() => {
                                     resetForm();
-                                    setDisabled(true);
+                                    setEditing(false);
                                 }}
                             >
                                 <X />Annuler
