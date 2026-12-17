@@ -473,7 +473,7 @@ const BillingPage = () => {
                     {
                         isSendEnabled && (
                             <>
-                                <Textarea className="min-h-32 bg-card" placeholder="Rédigez un message…" aria-label="Message personnalisé" />
+                                <Textarea className="min-h-32" placeholder="Rédigez un message…" aria-label="Message personnalisé" />
                                 <ConfirmModal
                                     header={sendHeader}
                                     description={sendDescription}

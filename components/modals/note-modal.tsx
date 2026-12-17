@@ -78,7 +78,7 @@ export const NoteModal = ({
           placeholder="Écrivez votre note ici..."
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="min-h-[200px] bg-card"
+          className="min-h-[200px]"
         />
         <div className="flex justify-end gap-2">
           <Button variant="link" onClick={onClose}>

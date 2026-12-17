@@ -62,6 +62,7 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
                                 <h3 className="text-sm font-semibold tabular">{note.seanceDate ? formatDateToFrLocale(note.seanceDate) : "Séance supprimée"}</h3>
                                 <Textarea
                                     autoFocus
+                                    className="min-h-60"
                                     aria-label={note.seanceDate ? `Note du ${formatDateToFrLocale(note.seanceDate)}` : "Note d'une séance supprimée"}
                                     value={editText}
                                     onChange={(e) => setEditText(e.target.value)}

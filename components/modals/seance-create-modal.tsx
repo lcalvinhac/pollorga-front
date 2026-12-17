@@ -242,7 +242,7 @@ const SeanceModal = ({
                     aria-expanded={patientPickerOpen}
                     aria-invalid={!!errors.patient}
                     className={cn(
-                      "w-full justify-between font-normal",
+                      "w-full justify-between font-normal aria-[invalid=true]:border-destructive",
                       !selectedPatient && "text-muted-foreground"
                     )}
                   >
