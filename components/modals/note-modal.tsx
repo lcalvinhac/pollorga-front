@@ -60,6 +60,8 @@ export const NoteModal = ({
                   description="La note sera définitivement supprimée. Continuer ?"
                   onConfirm={onDelete}
                   disabled={disabled}
+                  confirmLabel="Supprimer"
+                  destructive
                 >
                   <Button
                     variant={"ghost"}
