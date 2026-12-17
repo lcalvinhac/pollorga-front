@@ -31,7 +31,7 @@ const PatientStatus = ({
     const config = statusConfig[status] || statusConfig.pending;
 
     return (
-        <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-medium ${config.textColor} ${config.bgColor}`}>
+        <span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${config.textColor} ${config.bgColor}`}>
             <span className={`size-1.5 rounded-full ${config.dotColor}`}/>
             {config.label}
         </span>

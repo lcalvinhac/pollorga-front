@@ -81,9 +81,9 @@ const PatientsList = () => {
             <TableHeader>
                 <TableRow className="hover:bg-transparent">
                     <TableHead>Nom</TableHead>
-                    <TableHead>Email</TableHead>
+                    <TableHead className="hidden md:table-cell">Email</TableHead>
                     <TableHead>Statut du suivi</TableHead>
-                    <TableHead>Dernier rdv.</TableHead>
+                    <TableHead className="hidden md:table-cell">Dernier rdv.</TableHead>
                     <TableHead>Facturation</TableHead>
                     <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
@@ -97,11 +97,11 @@ const PatientsList = () => {
                                     {patient.firstName} {patient.lastName}
                                 </button>
                             </TableCell>
-                            <TableCell className="text-muted-foreground">{patient.email}</TableCell>
+                            <TableCell className="hidden text-muted-foreground md:table-cell">{patient.email}</TableCell>
                             <TableCell>
                                 <PatientStatus status={patient.status} />
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden md:table-cell">
                                 <LastSeance lastSeance={patient.lastSeance} />
                             </TableCell>
                             <TableCell>
