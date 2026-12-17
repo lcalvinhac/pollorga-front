@@ -97,6 +97,8 @@ const BillingPage = () => {
     // envoi le réutilisent au lieu de relancer Chromium. La clé `html` (l'aperçu) invalide le
     // cache dès que l'aperçu change.
     const pdfCache = useRef<{ html: string; pdf: Promise<RenderedPdf> } | null>(null);
+    // Sous `lg`, l'aperçu est sous le formulaire : on l'amène à l'écran après « Prévisualiser ».
+    const previewRef = useRef<HTMLDivElement>(null);
 
     // Toute modification de la sélection (ou du changement de mois dans SeanceTable) rend
     // l'aperçu obsolète : on l'efface pour ne pas envoyer une facture qui ne correspond plus
@@ -204,6 +206,8 @@ const BillingPage = () => {
             }
             const { html } = (await response.json()) as { html: string };
             setInvoiceHTML(html);
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            previewRef.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
         } catch (error) {
             console.error("Error generating invoice:", error);
             toast.error("Erreur lors de la génération de la facture");
@@ -352,12 +356,12 @@ const BillingPage = () => {
     }
 
     return (
-        <div className="grid h-full grid-cols-1 gap-6 p-8 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 p-8 pb-24 lg:h-full lg:grid-cols-2 lg:pb-8">
             {isSending && (
                 <LoadingSpinner size={64} variant="fullscreen" text={"Envoi du mail en cours..."}/>
             )}
             {/* Left Section - Séance Selection */}
-            <div className="flex min-h-0 flex-col gap-8 overflow-auto no-scrollbar">
+            <div className="flex flex-col gap-8 no-scrollbar lg:min-h-0 lg:overflow-auto">
 
                 {/* SeanceTable */}
                 <div className="flex flex-col gap-3">
@@ -412,7 +416,7 @@ const BillingPage = () => {
                         </div>
                     </div>
                     {/* Download Button */}
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                         {!isSendEnabled && (
                             <ConfirmModal
                                 header={sendHeader}
@@ -470,7 +474,7 @@ const BillingPage = () => {
             </div>
 
             {/* Right Section - Invoice Preview */}
-            <div className="h-full min-h-[480px] overflow-y-auto rounded-xl border bg-card p-6 shadow-card">
+            <div ref={previewRef} className="h-full min-h-[480px] overflow-y-auto rounded-xl border bg-card p-6 shadow-card">
                 {
                 invoiceHTML ? (
                     // sandbox="" : pas de script, origine opaque, styles isolés de la page.
