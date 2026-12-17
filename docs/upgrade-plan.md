@@ -1,6 +1,8 @@
 # pollorga-front: audit and upgrade plan
 
-Audit date: 2026-12-15. `ux-audit` of `main` at `501d90d`, after phase 20. Its results are in 1.5 and 2.13. No code was modified during the audit.
+Latest audits: 2026-12-17, of `main` at `57d940a`, after phase 21. A visual audit (`ui-ux-pro-max`), a brand charter and a design-system audit, written up in `.audit/reports/2026-12-17-visual-audit.md`, `docs/brand-guidelines.md` and `docs/design-system.md`. Their results are in 1.6 and 2.14, and phases 22 to 26 fix them. No code was modified during these audits.
+
+Previous `ux-audit`: 2026-12-15, of `main` at `501d90d`, after phase 20. Its results are in 1.5 and 2.13.
 
 Previous `ux-audit`: 2026-12-14 (late night), of `main` at `a2aa1cc` after phase 19. Its results are in 1.4 and 2.12.
 
@@ -92,6 +94,21 @@ U51 to U55 were checked in the browser. `tsc --noEmit` and `npm run lint` were n
 | `ux-audit` skill, persona `solo-practitioner` | Fail: 1 Critical (axe `label` on the patient page's inline note editor, which no earlier run opened) and 1 High (the billing page collapses below 1024 px, which the earlier layout checks did not detect). Phase 20's gate is cleared: axe is clean with the billing patient list focused and open. Across 115 axe runs (30 on routes, 85 with an overlay open or a state changed), the note editor is the only critical or serious violation. Performance on `/agenda`: LCP 2.12-2.37 s, CLS 0, INP 48-64 ms. Report: `.audit/reports/2026-12-15-phase20-ux-audit.md`. Its findings are U60 to U65 in 2.13 |
 
 U56 to U59 were checked in the browser. `tsc --noEmit` and `npm run lint` were not rerun.
+
+### 1.6 Visual, brand and design-system audits after phase 21 (2026-12-17, `main` at `57d940a`)
+
+Prompts 1 to 3 of `docs/ui-upgrade-prompts.md`.
+
+| Check | Result |
+|---|---|
+| `npm run build` | exit 0, 13 routes (production build in a separate worktree, served on port 3001) |
+| Visual audit (`ui-ux-pro-max`), persona `solo-practitioner` | 7 routes at 375, 768 and 1440 px, in normal, empty, loading (throttled network) and error states, plus sign-in and three dialogs. 16 findings, V1 to V16. Report: `.audit/reports/2026-12-17-visual-audit.md`, evidence in `.audit/evidence/2026-12-17-visual/` |
+| Brand charter (`brand`) | Decisions: the palette is kept for now and reviewed with the logo; adjectives « rassurant, chaleureux, sobre »; the invoice and the email carry the practitioner's identity. 32 gaps, B1 to B32. `docs/brand-guidelines.md` |
+| Design system (`design-system`) | `validate-tokens.cjs` on `app/` and `components/`: 79 hits in the invoice and the email (allowed embedded CSS, off-palette colours), 3 false positives in `chart.tsx`. Contrast of every text and background pair, states of every primitive measured in the browser. 17 gaps, T1 to T17. `docs/design-system.md` |
+
+U60 to U65 (phase 21) were not rechecked. The `ux-audit` after phase 21 has not been run. `tsc --noEmit` and `npm run lint` were not rerun.
+
+The V, B and T numbers of 2.14 and of phases 22 to 26 are those of the visual audit report, `docs/brand-guidelines.md` and `docs/design-system.md`. They are not the older V, B and T codes of sections 2.2 to 2.8 (for example « V2, PR1 » in U25).
 
 Impact: **H** means security, data loss or wrong money. **M** means a visible bug, performance cost or a class of bugs. **L** means hygiene.
 Effort: **S** is under half a day. **M** is one to two days. **L** is more than two days or needs a data migration.
@@ -389,6 +406,43 @@ U56, U57 and U59 are fixed. U58 is fixed for the order, but typing on the closed
 | U65 | Deleting a note is confirmed with "Confirmer" in the note dialog, and with a destructive "Supprimer" on the patient page. | `components/modals/note-modal.tsx:58-63` | L | S |
 
 U60 and U61 are not regressions of phase 20. The note editor did not change, and the phase 19 screenshot of the billing page at 375 px shows the same collapse.
+
+### 2.14 Visual, brand and design-system audits after phase 21 (main at `57d940a`)
+
+The three documents overlap. Each row below is one problem, under the ID of the document that describes it best; the other IDs are listed so they can be closed together. The details, evidence and measurements are in the source documents.
+
+| # | Finding | Also | Where | Impact | Effort |
+|---|---|---|---|---|---|
+| T1 | `Input` and `Textarea` show no focus at all: `focus-visible:outline-none` beats the global outline and nothing replaces it (measured). | | `components/ui/input.tsx:11`, `textarea.tsx:12` | M | S |
+| T3 | Fields with `aria-invalid="true"` look the same as valid ones (measured); only the red line below says which field is wrong. | | `input.tsx`, `textarea.tsx`, `select.tsx:22`, `native-select.tsx:28` | M | S |
+| T2 | Five focus styles: global outline, 2 px ring with offset, 1 px ring on `:focus` (also on click), nothing. | | `select.tsx`, `native-select.tsx`, `checkbox.tsx`, `switch.tsx`, `dialog.tsx:47` | L | S |
+| V2 | At 375 px the séance menu opens 142 px off the left edge of the screen; its labels cannot be read. | | `_components/seance.tsx:21`, `seance-actions.tsx:129` | M | S |
+| V1 | `note.svg` is an 8 MB PNG in an SVG wrapper, shown at 96 px: 6 MB downloaded the first time an empty state shows. Off-brand 3D illustration. | B3 | `public/note.svg`, `empty-patients.tsx:7`, `no-patients-found.tsx:7` | M | S |
+| V4 | The billing chart counts a séance that is billed and paid twice (code reading; the test data had none), and has no legend. Empty month: blank card. | T17 | `facturation/page.tsx:110,115,200-265` | H | M |
+| V5 | KPI cards contradict each other: « 100 % » with 0 séance billed, « 298 € encaissés » next to a 476 € total. | | `facturation/page.tsx:150-197`, `lib/billing.ts:55` | M | S |
+| V3 | Agenda on a phone: 16 px slots (under the 24 px web minimum), header on three lines, 7 hours visible. | | `_components/agenda.tsx:245-283`, `day.tsx:31` | M | M |
+| T15 | Four badge implementations, the same colour for different statuses on one row, badges that wrap, a pill at 4.39:1. | V6, V7, B16, B19 | `patient-status.tsx`, `seance-status.tsx`, `patient-seances.tsx:25`, `seance-table.tsx:44` | M | M |
+| V8 | At 375 px the patient table hides status, billing and actions to the right, with no hint. | | `_components/patients-list.tsx:83-88,100,104` | M | S |
+| T12 | The patient page shows its data as disabled fields at 50 % opacity (3.09:1). | V9 | `components/patient-form.tsx:81-145`, `patients/[patientId]/page.tsx:28` | M | S |
+| T4 | Field borders and the off switch track are at 1.54:1, under the 3:1 of WCAG 1.4.11. Needs a visual decision. | B19, T13 | `app/globals.css:52` | L | S |
+| V11 | The loading state of every route is a spinner in `text-gray-200` on cream: only « Chargement… » is visible. | T6, B18 | `components/auth/loading.tsx:30` | L | S |
+| V10 | The home page says nothing about the day: three cards that repeat the navigation, with screenshots of the old interface in English. | B3 | `app/(dashboard)/page.tsx` | M | M |
+| V12 | Offline, the patient list stays on its skeletons with no message. | | `app/(dashboard)/layout.tsx` | L | M |
+| V13 | At 375 px « Mois actuel » overflows its card by 63 px. | | `facturation/components/seance-table.tsx:127` | L | S |
+| V14 | Séances of 30 min are unreadable in the week view; the type is in 10 px. | B17 | `_components/seance.tsx:47-66` | L | S |
+| T14 | Dialog buttons differ: « Annuler » as a link or a secondary button, « Enregistrer » secondary in the note dialog, `w-32` in the séance dialog, a 16x16 close cross. | V15 | `patient-create-modal.tsx:65`, `note-modal.tsx:84-91`, `seance-create-modal.tsx:402`, `dialog.tsx:47` | L | S |
+| T5 | The gold text colour is hard-coded in 4 places, because the palette has no text colour on gold. | B18 | `patient-status.tsx:22`, `seance-status.tsx:54`, `patient-actions.tsx:130`, `practitioner-profile-banner.tsx:18` | L | S |
+| T6 to T10 | Colours outside the tokens (`bg-white`, `text-white`, `dark:`), black 80 % dialog overlay, three dead or broken shadows and Tailwind default shadows, `rounded-xl` outside the `--radius` scale, `backgroundLight` alias, unused `confirm` button variant. | | `tailwind.config.ts`, `app/globals.css`, `components/ui/*` | L | S |
+| T11 | `Textarea` has no border, an inset grey shadow, `rounded-2xl` and a 240 px minimum height that every caller overrides. | | `components/ui/textarea.tsx:12` | L | S |
+| B4 to B15 | Interface wording and icons: « Paiement direct » and « Règlement direct » for one setting, « écourtée » and « scindée », email, mail and e-mail, 17 toasts with « ! », errors ending in « … », one agreement mistake, a « $ » receipt icon, a « plus » icon on « Modifier ». | | see `docs/brand-guidelines.md` §10 | L | S |
+| V16 | Sign-in: Clerk's default look, app name « pollorga » in lower case. | B2 | `providers/convex-client-provider.tsx:19`, Clerk dashboard | L | S |
+| T16 | The invoice uses violet, green and orange blocks, Segoe UI, emojis and English-style punctuation. | B20 to B25 | `app/api/generate-invoice/invoice-styles.ts`, `invoice-template.ts` | M | M |
+| T16 | The patient email has a violet gradient header, four emojis, a fake « Répondre à cet email » button and is signed « Votre praticien ». | B26 to B32 | `app/api/send/email-template.tsx`, `route.ts:123` | M | S |
+| B1 | Placeholder « Logoipsum » logo, and a palette taken from it. Same as U29. | | `public/logo.svg` | L | M |
+
+Not kept as separate rows: V6, V7, V9, V11, V14, V15 and V16 merged as listed; T13 (hover on fields) folded into T4; T17 (gold on a light track) needs no change once V4 adds a legend; « secondary » and « accent » sharing one value is documented, not a defect. Not kept for this persona: the `banner-design` and `slides` prompts (9 and 10), and a card layout for the patient list (hiding two columns is enough, see 22.3).
+
+To investigate, not planned: in the billing séance list, 14/12 at 17:00 is listed before 14/12 at 08:00 (`seance-table.tsx`, around the split séances grouping). Not a visual issue, and not reproduced on purpose.
 
 ## 3. Phased plan
 
@@ -766,6 +820,127 @@ These steps fix the findings of the `ux-audit` after phase 20 (see 2.13). 21.1 a
 
 After phase 21, run the `ux-audit` again in the same way, with two additions: axe with the inline note editor open, and a check for squeezed inner scroll areas on every route at 375x667 and 768x1024 (`scripts/s29.mjs` in the phase 20 evidence).
 
+Merged on 2026-12-17 (PRs #124 to #128, `main` at `57d940a`). The `ux-audit` after phase 21 has not been run yet. The visual, brand and design-system audits of the same day ran on this commit (see 1.6 and 2.14); they did not recheck U60 to U65.
+
+### Phases 22 to 26: visual consistency, brand and design system
+
+These phases fix the findings of 2.14, in the order asked by prompt 4 of `docs/ui-upgrade-prompts.md`: quick wins, then tokens and primitives, then screens, then the invoice and the email, then the assets. None of them changes the schema or adds a dependency.
+
+Every step follows `CLAUDE.md`, `front-conventions`, `docs/brand-guidelines.md` and `docs/design-system.md`. Primitives in `components/ui/` are extended, not duplicated. Tokens stay in `app/globals.css` and `tailwind.config.ts`: do not run `sync-brand-to-tokens.cjs`, `--persist`, `--force` or `shadcn init`. PRs that change the look include before and after screenshots at 375 and 1440 px, with test data only.
+
+One step needs a decision before it starts: **23.4** (the value of `--input`). The logo was chosen at prompt 5 (26.1, done). The others can start after review of this plan.
+
+### Phase 22: Quick wins
+
+Five independent steps, each a few lines.
+
+1. **Empty states without `note.svg`.** Done at prompt 5 (2026-12-17), in another way: `public/note.svg` was redrawn as an 867-byte vector illustration in the palette (patient cards), so `empty-patients.tsx` and `no-patients-found.tsx` are unchanged. Fixes V1 and B3 for the empty states. Checked at 375 and 1440 px with a search that matches no patient (`.audit/evidence/2026-12-17-logo/empty-search-*.png`). Nothing left to do in this step.
+2. **The séance menu stays on screen on a phone.** Pass `isPhone` from `agenda.tsx` (`:76`) to `Day`, then to `Seance`, and in `seance.tsx:21` use `side={isPhone ? "bottom" : "right"}`. Fixes V2. Check by hand: at 375 px, the menu of a séance opens below it and all six items can be read and tapped; with a séance at 19:30, Radix opens it above. At 1440 px it still opens to the right.
+3. **The patient list on a phone, badges on one line.** In `app/(dashboard)/_components/patients-list.tsx`, add `hidden md:table-cell` to the « Email » and « Dernier rdv. » heads (`:84`, `:86`) and to their cells (`:100` and the last-séance cell). Add `whitespace-nowrap` to the badge in `patient-status.tsx:34` and in `seance-status.tsx:62`. Fixes V8 and the wrap of V6 (23.6 replaces both badges later and keeps `whitespace-nowrap`). Check by hand: at 375 px, name, status, billing and the « Actions » button fit without sideways scrolling. At 1440 px, « En attente » and « Aucune séance » are on one line, and more rows fit on the screen.
+4. **« Mois actuel » stays in its card.** In `app/(dashboard)/facturation/components/seance-table.tsx:127`, make the row `flex w-full flex-wrap items-center justify-between gap-2 mb-4`. Fixes V13. Check by hand: at 375 px, on a month other than the current one, the button wraps under the month navigator, inside the card.
+5. **A visible loading spinner.** In `components/auth/loading.tsx:30`, replace `text-gray-200 animate-spin dark:text-gray-600 fill-background` with `text-border animate-spin fill-brand`. Fixes V11 and part of T6. Check by hand: with the network throttled in DevTools, every route shows a blue arc turning on a light track while it loads.
+
+### Phase 23: Tokens and primitives
+
+23.1 goes first: it fixes keyboard focus and errors. 23.2 and 23.3 come after it, because they edit the same primitives.
+
+1. **Focus and error states of the fields, one `Textarea`.**
+   - Focus: remove `focus-visible:outline-none` from `input.tsx:11` and `textarea.tsx:12`, and remove the `outline-none`, `focus:ring-*`, `focus-visible:ring-*` and `ring-offset-*` classes from `select.tsx:22` (trigger), `native-select.tsx:28`, `checkbox.tsx:16`, `switch.tsx:14` and the close button of `dialog.tsx:47`. They all fall back on the global `:focus-visible` outline of `app/globals.css`, like `Button`.
+   - Error: add `aria-[invalid=true]:border-destructive` to `Input`, `Textarea`, `SelectTrigger` and `NativeSelect`, and to the patient picker button in `components/modals/seance-create-modal.tsx:245`, which already sets `aria-invalid`.
+   - `Textarea`: same base as `Input`: `flex min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-base md:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50`, without `shadow-inset` and `rounded-2xl`. Drop the `bg-card` overrides of its three callers; keep their heights.
+   - Fixes T1, T2, T3 and T11. Check by hand: tab through `/settings`, the patient form in edit mode and the « Nouvelle séance » dialog: every field, list, checkbox and switch shows the same 2 px blue outline, and a mouse click on a list shows none. A SIRET of « 12 » turns its border red; submitting the séance dialog empty turns the patient, type and duration borders red. The note fields (patient page, note dialog, custom mail) have a border and the same focus.
+2. **Token clean-up.**
+   - `app/globals.css`: add `--gold-foreground: 38 70% 32%;` next to `--gold-soft`; remove `--background-light`.
+   - `tailwind.config.ts`: add `gold.foreground`; remove `backgroundLight`; remove the `inset`, `right-md` and `bottom-md` shadows (unused after 23.1); add `xl: 'calc(var(--radius) + 2px)'` to `borderRadius`.
+   - Replace `text-[hsl(38_70%_32%)]` with `text-gold-foreground` in `patient-status.tsx:22`, `seance-status.tsx:54`, `patient-actions.tsx:130` and `practitioner-profile-banner.tsx:18`. Replace `from-backgroundLight` with `from-background` in `components/time-picker.tsx:42-43`.
+   - Remove the `confirm` variant from `button.tsx:23` (no caller).
+   - Fixes T5, T9 and T10. Expected visual change: none. Check by hand: the « En attente » badge, the profile banner, the time picker fade and the cards look the same as before at 1440 px.
+3. **Primitives on tokens only.** `bg-white` → `bg-card` in `input.tsx`, `select.tsx`, `native-select.tsx`, `checkbox.tsx` and the switch thumb; `text-white` → `text-primary-foreground` in `_components/seance.tsx:39`; overlay `bg-black/80` → `bg-foreground/50` in `dialog.tsx:24` and `alert-dialog.tsx:21`; `shadow-md`, `shadow-lg` and `shadow-xl` → `shadow-lift` on the menus, popover, select list, chart tooltip, switch thumb and time picker; remove `shadow-sm` from the fields. Fixes T6, T7 and T8. Check by hand: dialogs darken the page in navy and the agenda stays faintly visible behind them; menus and lists float with the same shadow as hovered cards; the bilan block text is cream.
+4. **Field borders at 3:1 (decision).** Change `--input` in `app/globals.css:52` to `47 10% 55%` (3.09:1 on white). It also draws the border of `outline` buttons and checkboxes. If it looks too hard, keep `--input` and give the fields only `border-foreground/40`. Add `hover:border-foreground/40` to the fields in either case. Fixes T4 and T13. Check by hand: look at `/settings`, the patient form, the séance dialog, the billing page and the agenda header at 1440 and 375 px before merging; the off switch on `/facturation` is clearly visible.
+5. **The patient page in read mode.** In `app/(dashboard)/patients/[patientId]/page.tsx`, render `PatientForm` only in edit mode. In read mode, show a `<dl>` with « Prénom », « Nom », « E-mail », « Date de naissance » (`formatDateToFrLocale`) and « Paiement direct » (« Oui » or « Non »), labels in `text-xs text-muted-foreground`, values in `text-sm text-foreground`. « Modifier les informations personnelles » switches to the form, as today. Fixes T12 and V9. A `readOnly` input would not work: `<select>` and the checkbox have no read-only state. Check by hand: values read at full contrast; long names and emails wrap at 375 px; edit, save and cancel still work, and focus goes to the first field when the form opens.
+6. **One badge primitive.**
+   - Add `components/ui/badge.tsx` with `cva`, like `button.tsx`: base `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium`; variants `info` (`text-brand bg-brand-soft`), `warning` (`text-gold-foreground bg-gold-soft`), `success`, `danger` (`text-destructive bg-destructive-soft`), `neutral` (`text-foreground/80 bg-muted`); an optional `dot`; `asChild` with `Slot`.
+   - One meaning per colour (charter §2): blue = in progress, gold = waiting for the practitioner, green = done, red = late, neutral = nothing to do. Follow-up status: « Actif » `info`, « En attente » `warning`, « Terminé » `success`, with a dot. Billing status: « À facturer » `warning`, « En cours » and « Paiement partiel » `info`, « Payé » `success`, « En retard » `danger`, « Aucune séance » `neutral`, without a dot. « Facturée » in the séance lists: `neutral`.
+   - Use it in `patient-status.tsx`, `seance-status.tsx` (`asChild` on the existing `button`, with an `ArrowRight` of `size-3` shown on hover instead of the 1 px lift), `patient-seances.tsx:25` and `seance-table.tsx:44`.
+   - Fixes T15, V7 and B16, and the 4.39:1 pill. Check by hand: on `/patients` at 1440 px, no row shows the same colour for two different meanings; badges stay on one line; the billing badge still opens the billing page and shows its arrow on hover and focus.
+7. **Dialog buttons.** « Annuler » in `variant="link"` in `patient-create-modal.tsx:65`; « Enregistrer » without variant (navy) and both buttons in a `DialogFooter` in `note-modal.tsx:84-91`; remove `className="w-32"` from « Enregistrer » in `seance-create-modal.tsx:402`; close cross of `dialog.tsx:47` given a 40x40 hit area (`flex size-10 items-center justify-center -m-3`). Fixes T14 and V15. Check by hand: at 375 and 1440 px, the patient, séance and note dialogs end the same way: « Enregistrer » in navy, « Annuler » as a link, full width on a phone.
+
+### Phase 24: Screens
+
+24.1 and 24.2 edit the agenda in that order. 24.3 comes after 22.2 and 23.3 (same file). 24.5 comes after 24.4. 24.7 touches many files, so merge it last in the phase.
+
+1. **Agenda header on one line on a phone.** In `app/(dashboard)/_components/agenda.tsx:245-283`, put the week or day arrows next to the title in one group, and the two buttons in the other. Below `sm`, « Nouvelle séance » keeps its `CalendarPlus` icon and wraps its label in `<span className="hidden sm:inline">`, with `aria-label="Nouvelle séance"` on the button. Part of V3. Check by hand: at 375 px, the header takes two rows at most and the grid shows more hours than the 7.3 measured; at 768 and 1440 px it looks as before.
+2. **Half-hour slots on a phone.** In `app/(dashboard)/_components/day.tsx`, when `isPhone` (from 22.2) is true, render two slot buttons per hour (`:00` and `:30`, `h-8`) instead of four of `h-4`. Keep the grid scale of 1rem per quarter hour, which `seance.tsx` and `agenda.tsx` (`offsetOfMinutes`) rely on. Do not change the scale itself. Rest of V3. Check by hand: at 375 px, tapping 10:30 opens « Nouvelle séance » at 10:30; quarter-hour times are still available from the time picker; séance blocks sit at the same place as before.
+3. **Short séances readable in the week.** In `_components/seance.tsx`, below 3rem, show one line: the patient's name and the start time, truncated. Give the button an `aria-label` with the name, the time range and the type. Use `text-xs` instead of `text-[11px]` and `text-[10px]`. Fixes V14 and B17. Check by hand: at 768 and 1440 px, a 30 min séance reads « Chloé N'Diaye 18:30 », a 45 min séance shows its type, and a screen reader announces the full details.
+4. **Billing chart and cards that agree.**
+   - In `lib/billing.ts`, add to `BillingStats`: `amountTotal` (sum of `total`), `billedUnpaid` (`max(billed - paid, 0)`) and `toBill` (`total - max(billed, paid)`). Base `paymentProgress` on `total`.
+   - In `app/(dashboard)/facturation/page.tsx:110`, chart segments: `payedSeances = paid`, `billedSeances = billedUnpaid`, `unbilledSeances = toBill`; same numbers in `chartLabel` (`:115`). Centre: the `toBill` count and « à facturer ». Below the ring, a legend of three rows: dot, « Payées », « Facturées, en attente », « À facturer », and the count. When `total` is 0, show « Aucune séance ce mois-ci » instead of the ring.
+   - Cards: « Séances du mois » shows `amountTotal` « au total » and the amount « encaissés »; « Séances payées » reads « 3 sur 7 séances payées ».
+   - Fixes V4, V5 and T17. Check by hand with test data: mark a patient's month as paid after billing it; the ring, the legend and the cards add up to the table, and no séance counts twice. A month without séances shows the sentence.
+5. **A home page that helps between two séances.** Add `app/(dashboard)/_components/today-overview.tsx` (client): today's séances from `api.agenda.week` with `from` and `to` set to today (`formatDate`), sorted by time, each with time, patient and type, linking to `/agenda`; « Aucune séance aujourd'hui » when empty; `Skeleton` rows while loading. Next to it, « N séances à facturer ce mois-ci » from `api.seance.get_monthly_billing` and `toBill` (24.4), linking to `/facturation`. In `app/(dashboard)/page.tsx`, put it under the header, and keep the three cards below it, smaller. Their images were redrawn at prompt 5 as vector diagrams of the current screens (about 3 KB each, no text, no patient name), so they can stay; drop them only if the page no longer fits in one screen at 375 px. Fixes V10. Check by hand: with séances today, the next ones are listed in order; with none, the sentence shows; at 375 px the page fits in about one screen.
+6. **Say when the connection is lost.** Add `app/(dashboard)/_components/connection-banner.tsx` (client): `useConvex()` then, every 2 s, `client.connectionState()`; when `hasEverConnected` is true and `isWebSocketConnected` has been false for 3 s, show a `role="status"` bar « Connexion perdue. Reconnexion en cours… » above the content, in `bg-gold-soft text-gold-foreground`. Mount it in `app/(dashboard)/layout.tsx`. Fields checked in `convex` 1.21.0 (`browser/sync/client.d.ts:72`). Fixes V12. Check by hand: in DevTools, go offline on `/patients`: the bar shows within about 5 s and goes away once back online, without a reload.
+7. **Interface wording and icons.** Apply `docs/brand-guidelines.md` §5 to §7. Fixes B4 to B15:
+   - « Règlement direct » → « Paiement direct » (`patient-form.tsx:150`).
+   - « Séance scindée avec succès ! » → « Séance écourtée » (`seance-actions.tsx:118`).
+   - « email » → « e-mail » in visible text: « Envoyer par e-mail », « Envoyer un e-mail personnalisé », the toasts (`facturation/[patientId]/page.tsx:349,448,470`).
+   - No « ! » in the 17 toasts (`grep -rn "toast\." app components`); errors without the trailing « … » and with an action (« Réessayez. »), for example « La génération de la facture a échoué. Réessayez. » (`:226`).
+   - « ont été mise à jour » → « ont été mises à jour » (`patients/[patientId]/page.tsx:66`).
+   - « Dernier rdv. » → « Dernière séance » (`patients-list.tsx:86`).
+   - Three dots → « … » in « Vérification… », « Chargement… » and the « Sélectionner un … » placeholders.
+   - « Informations personnelles » → « Ajouter un patient » (`patient-create-modal.tsx:60`); « Nouvelle séance » → « Ajouter une séance » on the agenda button and its `aria-label` from 24.1 (`agenda.tsx:270`), to match the dialog title.
+   - Icons: `ReceiptIcon` → `ReceiptEuro` (`user-menu.tsx:12`), `HandCoins` → `ReceiptEuro` (`seance-actions.tsx:142`), `ClipboardPlus` → `Pencil` (`patients/[patientId]/page.tsx:124`), `Shuffle` → `CalendarClock` (`seance-actions.tsx:163`).
+   - Check by hand: walk the four sections at 1440 px and trigger one toast of each kind (add, edit, delete, error by going offline). No « ! », no « email », and the billing icon shows « € ».
+8. **Sign-in in the app's look.** In `providers/convex-client-provider.tsx:19`, pass `appearance={{ variables: { colorPrimary: "#1D2734", colorText: "#1D2734", fontFamily: "var(--font-sans)", borderRadius: "0.625rem" } }}` to `ClerkProvider`. In the Clerk dashboard (manual), rename the application « Pollorga ». Fixes V16 and B2. Check by hand: `/sign-in` shows a navy « Continuer » button without gradient, in Hanken Grotesk, and « pour continuer vers Pollorga ». Check the sign-in by code and by password still work.
+
+### Phase 25: Invoice and email
+
+The two steps are independent. Do not send a real email: check the email by rendering the template to HTML, or with a test address on the Resend test domain.
+
+1. **The invoice in the practitioner's identity and the palette.** In `app/api/generate-invoice/invoice-styles.ts`, declare the palette as constants at the top and replace every colour with the table of T16 in `docs/design-system.md`; font stack `"Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`; remove the table shadow and `tr:hover`; the total is the only highlighted element (bold, larger, navy). In `invoice-template.ts`: no 📧 or 💳; a non-breaking space before every « : » (« Date : », « Période : », « Sous-total : »); « Facture » and « Nouveau patient » in sentence case; amounts as `1 234 €`; an optional footer line « Facture établie avec Pollorga » in 12 px secondary text. Fixes T16 (invoice), B20 to B25. Check by hand: preview and download an invoice with test data; it prints on one A4 page, in navy, blue and cream, with no emoji and no violet.
+2. **The patient email.** In `app/api/send/email-template.tsx`: a plain header on white with « Votre facture de décembre 2026 » in navy (no gradient, no shadow); one text block; the custom message as a quote with a left border in `#E0DDD2`; « Pour toute question, répondez simplement à cet e-mail. » instead of the fake button; no emoji; signed with the practitioner's name and profession (add a `profession` prop, passed from `practitioner.profession` in `app/api/send/route.ts:124`). Subject `Votre facture de ${date}` (`route.ts:123`). Fixes T16 (email), B26 to B32. Check by hand: render the template with and without a custom message, at 375 and 600 px wide; the text reads in the practitioner's voice and nothing looks clickable that is not a link.
+
+### Phase 26: Assets
+
+Prompt 5 of `docs/ui-upgrade-prompts.md` decides these. They wait for its proposals and your choice.
+
+1. **Logo and favicon.** Done at prompt 5 (2026-12-17). Monogram « P » chosen from three hand-written SVG options (`.audit/evidence/2026-12-17-logo/preview.png`). `public/logo.svg`, `app/icon.svg`, `app/favicon.ico` (16, 32 and 48 px) and `app/apple-icon.png` (180 px); Next.js emits the three `<link>` tags (checked on `/sign-in`). The logo uses only navy, cream and gold, so the provisional palette stays (charter §4). Fixes B1 and U29. The bottom navigation at 375 px has no logo, as before; not changed.
+2. **Illustrations.** Done at prompt 5. `note.svg` (8 MB bitmap) and the three home images (bitmap screenshots of the old brown interface; `facturation.svg` in English, `agenda.svg` showing a real name on every séance) were redrawn as one vector series in the palette, without text: 0.9 to 3.5 KB each, same file names, no code change. Checked on the home page and the empty search state at 375 and 1440 px (`.audit/evidence/2026-12-17-logo/`).
+
+### Better not to do
+
+- **No component token layer** (`--button-bg` and so on), no token generator, no `sync-brand-to-tokens.cjs`: the primitives already read the semantic tokens, and the gaps came from classes that bypassed them (`docs/design-system.md`).
+- **No palette or font from the plugin's `--design-system`**: its turquoise and Cormorant Garamond came from a landing-page reading of the product.
+- **No dark theme.** Remove stray `dark:` classes instead (22.5).
+- **No 44 px minimum on every button.** It would loosen the laptop screens, where the persona does most of the work. Phone-only fixes are in 22.2, 24.1 and 24.2.
+- **No change to the agenda's grid scale** (1rem per quarter hour): positions, scrolling and the creation scroll depend on it (24.2).
+- **No card layout for the patient list**, and no other chart library: hiding two columns (22.3) and fixing the numbers (24.4) are enough.
+- **No custom sign-in page.** Clerk's `appearance` variables are enough (24.8).
+- **No Pollorga logo on the invoice or the email**, and no offline mode or service worker: a banner is enough (24.6).
+- **Prompts 9 and 10** (`banner-design`, `slides`) do not change the application.
+
+### Files shared by several steps
+
+| File | Steps, in merge order |
+|---|---|
+| `app/(dashboard)/_components/seance.tsx` | 22.2, 23.3, 24.3 |
+| `app/(dashboard)/_components/agenda.tsx` | 22.2, 24.1, 24.7 |
+| `app/(dashboard)/_components/day.tsx` | 22.2, 24.2 |
+| `app/(dashboard)/_components/patient-status.tsx`, `seance-status.tsx` | 22.3, 23.2, 23.6 |
+| `app/(dashboard)/_components/patients-list.tsx` | 22.3, 24.7 |
+| `components/ui/input.tsx`, `select.tsx`, `native-select.tsx`, `checkbox.tsx`, `switch.tsx` | 23.1, 23.3, 23.4 |
+| `components/ui/dialog.tsx` | 23.1, 23.3, 23.7 |
+| `components/ui/textarea.tsx` | 23.1 (then 23.2 removes `shadow-inset`) |
+| `app/globals.css`, `tailwind.config.ts` | 23.2, 23.4 |
+| `components/modals/seance-create-modal.tsx` | 23.1, 23.7 |
+| `components/patient-actions.tsx` | 23.2 |
+| `app/(dashboard)/_components/seance-actions.tsx` | 24.7 |
+| `app/(dashboard)/facturation/page.tsx`, `lib/billing.ts` | 24.4, then 24.5 reads `toBill` |
+| `app/(dashboard)/facturation/[patientId]/page.tsx` | 24.7 |
+| `app/(dashboard)/patients/[patientId]/page.tsx` | 23.5, 24.7 |
+| `app/(dashboard)/layout.tsx` | 24.6 |
+
+After phase 24, run the `ux-audit` again in the same way as after phase 21, and rerun the visual audit's measurements (`.audit/evidence/2026-12-17-visual/scripts/sweep.mjs`, `measure.mjs` and `ds-states.mjs`).
+
 ### Optional, but it would make phases 3 to 6 safer
 
 Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap detection. It needs no browser and no Convex. This is a proposal only. No test runner exists today, and adding one is a project decision.
@@ -791,3 +966,9 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phase 19 comes next: 19.1 to 19.3 clear the hard gates of the `ux-audit` after phase 18. Its five steps are independent. 19.2 and 19.5 both edit `seance-create-modal.tsx`, so merge them one after the other.
 - Phase 20 comes next: 20.1 clears the hard gate of the `ux-audit` after phase 19. 20.2 and 20.3 come after 20.1 (20.2 edits the same page, 20.3 uses its primitive). 20.4 is independent.
 - Phase 21 comes next: 21.1 and 21.2 clear the hard gates of the `ux-audit` after phase 20. 21.2 and 21.3 edit the same page, so merge them in that order. 21.1, 21.4 and 21.5 are independent.
+- Phase 22 comes next. Its five steps are independent and can run in parallel.
+- Phase 23 starts with 23.1, then 23.2 and 23.3 in that order. 23.4 waits for the decision on `--input` and comes after 23.3. 23.5, 23.6 and 23.7 can follow in parallel, 23.6 after 23.2 (it uses `text-gold-foreground`) and 23.7 after 23.3.
+- Phase 24 can start after 23.3. 24.1 then 24.2; 24.3 after 22.2 and 23.3; 24.5 after 24.4; 24.6 and 24.8 are independent; 24.7 goes last.
+- Phase 25 can run in parallel with phases 23 and 24: it touches only `app/api/`.
+- Phase 26 waits for prompt 5 and your choice of logo.
+- See « Files shared by several steps » under phase 26 before running steps in parallel.
