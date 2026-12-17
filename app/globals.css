@@ -22,7 +22,6 @@ body,
   /* Pollorga tokens, from the logo: navy #1D2633, cream #EDEBDE, blue #306A9F, gold #DEB038, red #AC2828 */
   :root {
     --background: 48 33% 95%;          /* page ground, warm cream #F6F4EC */
-    --background-light: 48 33% 95%;    /* alias kept for older classes */
     --foreground: 215 28% 16%;         /* ink, logo navy #1D2633 */
 
     --card: 0 0% 100%;
@@ -43,6 +42,7 @@ body,
     --brand-soft: 209 54% 94%;
     --gold: 43 72% 55%;                /* logo gold #DEB038 */
     --gold-soft: 43 72% 92%;
+    --gold-foreground: 38 70% 32%;     /* text on gold-soft (4.89:1) */
     --success: 152 45% 30%;
     --success-soft: 150 40% 92%;
 

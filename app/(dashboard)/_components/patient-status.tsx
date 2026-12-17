@@ -19,7 +19,7 @@ const statusConfig: Record<PatientStatusValue, { label: string; textColor: strin
     },
     pending: {
         label: "En attente",
-        textColor: "text-[hsl(38_70%_32%)]",
+        textColor: "text-gold-foreground",
         bgColor: "bg-gold-soft",
         dotColor: "bg-gold"
     }

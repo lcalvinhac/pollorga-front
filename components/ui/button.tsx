@@ -20,7 +20,6 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/70",
         ghost: "hover:bg-accent hover:text-accent-foreground hover:translate-y-0",
         link: "text-brand underline-offset-4 decoration-1 hover:underline hover:translate-y-0 active:scale-100",
-        confirm: "bg-primary text-primary-foreground shadow-card hover:bg-primary/90 hover:shadow-lift"
       },
       size: {
         default: "h-10 px-4",

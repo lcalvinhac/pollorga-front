@@ -51,7 +51,7 @@ const SeanceStatus = ({ patientId, billing }: SeanceStatusProps) => {
     const colorStyles = {
         blue: "text-brand bg-brand-soft",
         green: "text-success bg-success-soft",
-        orange: "text-[hsl(38_70%_32%)] bg-gold-soft",
+        orange: "text-gold-foreground bg-gold-soft",
         red: "text-destructive bg-destructive-soft",
         gray: "text-foreground/80 bg-muted"
     };

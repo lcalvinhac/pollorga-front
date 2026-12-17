@@ -39,8 +39,8 @@ const TimePicker = ({
                 <DialogContent className="flex items-center justify-center shadow-xl">
                     <DialogTitle className="sr-only">Choisir une heure</DialogTitle>
                     <div className="w-1/2 h-full flex flex-col items-center justify-center relative">
-                        <div className="absolute top-0 w-full h-2/5 bg-gradient-to-b from-backgroundLight to-transparent pointer-events-none"/>
-                        <div className="absolute bottom-0 w-full h-2/5 bg-gradient-to-t from-backgroundLight to-transparent pointer-events-none"/>
+                        <div className="absolute top-0 w-full h-2/5 bg-gradient-to-b from-background to-transparent pointer-events-none"/>
+                        <div className="absolute bottom-0 w-full h-2/5 bg-gradient-to-t from-background to-transparent pointer-events-none"/>
 
                         <div className="overflow-y-auto h-80 w-full flex flex-col items-center no-scrollbar snap-y snap-mandatory">
                             {times.map((time, index) => (

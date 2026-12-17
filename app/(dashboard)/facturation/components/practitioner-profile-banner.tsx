@@ -15,7 +15,7 @@ const PractitionerProfileBanner = () => {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-3 rounded-lg bg-gold-soft px-4 py-3 text-sm text-[hsl(38_70%_32%)]"
+      className="flex flex-wrap items-center gap-3 rounded-lg bg-gold-soft px-4 py-3 text-sm text-gold-foreground"
     >
       <CircleAlertIcon className="size-4 shrink-0" aria-hidden="true" />
       <p className="flex-1">
