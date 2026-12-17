@@ -6,7 +6,7 @@ import type { AgendaSeance } from "./agenda";
 type SeanceProps = Pick<AgendaSeance, "_id" | "patientId" | "date" | "time" | "duration" | "type" | "patient" | "note"
     | "split">;
 
-const Seance = ({ seance }: { seance: SeanceProps }) => {
+const Seance = ({ seance, isPhone }: { seance: SeanceProps; isPhone: boolean }) => {
     const { patient } = seance;
     const patientName = patient ? `${patient.firstName} ${patient.lastName}` : null;
     const startMinutes = timeToMinutes(seance.time) - timeToMinutes("08:00");
@@ -18,7 +18,8 @@ const Seance = ({ seance }: { seance: SeanceProps }) => {
     return (
         <SeanceActions
             id={seance._id}
-            side="right"
+            // À droite, le menu sort de l'écran sur un téléphone (colonne unique).
+            side={isPhone ? "bottom" : "right"}
             date={seance.date}
             time={seance.time}
             duration={durationMinutes}

@@ -12,6 +12,7 @@ interface DayProps {
     day: AgendaDay;
     seances: AgendaSeance[] | undefined;
     onSlotSelect: SlotSelectHandler;
+    isPhone: boolean;
 }
 
 const formatTime = (hour: number, minute: number): string =>
@@ -63,6 +64,7 @@ const Day = ({
     day,
     seances,
     onSlotSelect,
+    isPhone,
 }: DayProps) => {
     const hours = Array.from({ length: 13 }, (_, i) => i + 8);
     // "lundi 14 décembre", repris dans le nom accessible de chaque créneau.
@@ -75,7 +77,7 @@ const Day = ({
                     <Hour key={hour} hour={hour} day={day} dayLabel={dayLabel} onSlotSelect={onSlotSelect} />
                 ))}
                 {seances?.map((seance) => (
-                    <Seance key={seance._id} seance={seance} />
+                    <Seance key={seance._id} seance={seance} isPhone={isPhone} />
                 ))}
             </div>
         </div>
