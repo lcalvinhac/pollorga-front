@@ -399,7 +399,7 @@ const SeanceModal = ({
             <DialogClose asChild>
                 <Button variant={"link"}>Annuler</Button>
             </DialogClose>
-            <Button disabled={addSeance.pending || timeSlot.status === "conflict"} type="submit" className="w-32">
+            <Button disabled={addSeance.pending || timeSlot.status === "conflict"} type="submit">
                 Enregistrer
             </Button>
           </DialogFooter>
