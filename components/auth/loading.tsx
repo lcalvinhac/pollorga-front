@@ -27,7 +27,7 @@ export const LoadingSpinner = ({
       <div role="status" style={{ width: size, height: size }} className="flex-shrink-0">
         <svg
           aria-hidden="true"
-          className={cn("h-full w-full text-gray-200 animate-spin dark:text-gray-600 fill-background", className)}
+          className={cn("h-full w-full text-border animate-spin fill-brand", className)}
           viewBox="0 0 100 101"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
