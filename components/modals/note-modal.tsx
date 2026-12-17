@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useEffect, useState } from "react";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
@@ -80,14 +80,14 @@ export const NoteModal = ({
           onChange={(e) => setText(e.target.value)}
           className="min-h-[200px]"
         />
-        <div className="flex justify-end gap-2">
+        <DialogFooter>
           <Button variant="link" onClick={onClose}>
             Annuler
           </Button>
-          <Button variant={"secondary"} onClick={handleSubmit} disabled={disabled || !text}>
+          <Button onClick={handleSubmit} disabled={disabled || !text}>
             Enregistrer
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

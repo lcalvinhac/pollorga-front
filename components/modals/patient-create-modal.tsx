@@ -62,7 +62,7 @@ const PatientCreateModal = () => {
                     <PatientForm disabled={!isOpen} errors={errors} onFieldChange={clearError} />
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button variant={"secondary"}>Annuler</Button>
+                            <Button variant={"link"}>Annuler</Button>
                         </DialogClose>
                         <Button disabled={createPatient.pending} type="submit">
                             Enregistrer
