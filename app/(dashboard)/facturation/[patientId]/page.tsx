@@ -99,6 +99,14 @@ const BillingPage = () => {
     const pdfCache = useRef<{ html: string; pdf: Promise<RenderedPdf> } | null>(null);
     // Sous `lg`, l'aperçu est sous le formulaire : on l'amène à l'écran après « Prévisualiser ».
     const previewRef = useRef<HTMLDivElement>(null);
+    // Liste fermée, chaque lettre tapée change la valeur : on navigue 700 ms après le dernier
+    // changement, pour qu'un nom tapé en entier ne passe pas par les patients intermédiaires.
+    const navigateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(() => () => {
+        if (navigateTimer.current) clearTimeout(navigateTimer.current);
+    }, []);
+    // Pendant l'attente, la liste nomme déjà le patient suivant mais la page agit encore sur l'actuel.
+    const isSwitchingPatient = selectedPatientId !== patientId;
 
     // Toute modification de la sélection (ou du changement de mois dans SeanceTable) rend
     // l'aperçu obsolète : on l'efface pour ne pas envoyer une facture qui ne correspond plus
@@ -377,8 +385,13 @@ const BillingPage = () => {
                                     placeholder="Sélectionner un patient..."
                                     value={selectedPatientId ?? ""}
                                     onChange={(e) => {
-                                        setSelectedPatientId(e.target.value);
-                                        router.push(`/facturation/${e.target.value}`);
+                                        const nextId = e.target.value;
+                                        setSelectedPatientId(nextId);
+                                        if (navigateTimer.current) clearTimeout(navigateTimer.current);
+                                        navigateTimer.current = setTimeout(() => {
+                                            navigateTimer.current = null;
+                                            if (nextId !== patientId) router.push(`/facturation/${nextId}`);
+                                        }, 700);
                                     }}
                                     onKeyDown={(e) => {
                                         // Liste fermée, une flèche change la valeur dans certains navigateurs, donc
@@ -409,7 +422,7 @@ const BillingPage = () => {
 
                         {/* Preview Button */}
                         <div className="flex items-center justify-end border-t pt-4">
-                            <Button variant="secondary" onClick={handlePreview} disabled={newPatientSeanceIds === undefined}>
+                            <Button variant="secondary" onClick={handlePreview} disabled={newPatientSeanceIds === undefined || isSwitchingPatient}>
                                 <Eye />
                                 Prévisualiser la facture
                             </Button>
@@ -422,7 +435,7 @@ const BillingPage = () => {
                                 header={sendHeader}
                                 description={sendDescription}
                                 onConfirm={handleSendEmail}
-                                disabled={!invoiceHTML || !patient.email}
+                                disabled={!invoiceHTML || !patient.email || isSwitchingPatient}
                             >
                                 <Button className="w-full">
                                     <Send />
@@ -430,7 +443,7 @@ const BillingPage = () => {
                                 </Button>
                             </ConfirmModal>
                         )}
-                        <Button variant="outline" className="w-full" onClick={handleDownload} disabled={isDownloading}>
+                        <Button variant="outline" className="w-full" onClick={handleDownload} disabled={isDownloading || isSwitchingPatient}>
                             <Download />
                             {isDownloading ? "Génération du PDF…" : "Télécharger le PDF"}
                         </Button>
@@ -459,7 +472,7 @@ const BillingPage = () => {
                                     header={sendHeader}
                                     description={sendDescription}
                                     onConfirm={handleSendEmail}
-                                    disabled={!invoiceHTML || !patient.email}
+                                    disabled={!invoiceHTML || !patient.email || isSwitchingPatient}
                                 >
                                     <Button type="button" className="self-start">
                                         <Send />
