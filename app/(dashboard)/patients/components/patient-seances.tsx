@@ -1,4 +1,5 @@
 import { api } from "@/convex/_generated/api";
+import { Badge } from "@/components/ui/badge";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { isBilanType } from "@/lib/seance";
 import { cn, formatDate, formatDateToFrLocale } from "@/lib/utils";
@@ -22,7 +23,7 @@ const SeanceRow = ({ seance }: { seance: Doc<"seances"> }) => (
             )} />
             <span className="font-medium">{seance.type}</span>
             {seance.isBilled && (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Facturée</span>
+                <Badge variant="neutral">Facturée</Badge>
             )}
             <span className="ml-auto flex gap-2 font-mono text-xs tabular">
                 <span>{formatDateToFrLocale(seance.date)}</span>

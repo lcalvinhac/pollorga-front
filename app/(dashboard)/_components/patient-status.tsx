@@ -1,28 +1,14 @@
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import type { PatientStatus as PatientStatusValue } from "@/convex/lib/patientStatus";
 
 interface PatientStatusProps {
     status: PatientStatusValue;
 }
 
-const statusConfig: Record<PatientStatusValue, { label: string; textColor: string; bgColor: string; dotColor: string }> = {
-    active: {
-        label: "Actif",
-        textColor: "text-brand",
-        bgColor: "bg-brand-soft",
-        dotColor: "bg-brand"
-    },
-    completed: {
-        label: "Terminé",
-        textColor: "text-success",
-        bgColor: "bg-success-soft",
-        dotColor: "bg-success"
-    },
-    pending: {
-        label: "En attente",
-        textColor: "text-gold-foreground",
-        bgColor: "bg-gold-soft",
-        dotColor: "bg-gold"
-    }
+const statusConfig: Record<PatientStatusValue, { label: string; variant: NonNullable<BadgeProps["variant"]> }> = {
+    active: { label: "Actif", variant: "info" },
+    completed: { label: "Terminé", variant: "success" },
+    pending: { label: "En attente", variant: "warning" }
 };
 
 const PatientStatus = ({
@@ -31,10 +17,9 @@ const PatientStatus = ({
     const config = statusConfig[status] || statusConfig.pending;
 
     return (
-        <span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${config.textColor} ${config.bgColor}`}>
-            <span className={`size-1.5 rounded-full ${config.dotColor}`}/>
+        <Badge variant={config.variant} dot>
             {config.label}
-        </span>
+        </Badge>
     )
 }
 
