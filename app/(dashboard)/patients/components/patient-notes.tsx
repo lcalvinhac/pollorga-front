@@ -4,7 +4,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "convex/react";
 import { Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
@@ -19,6 +19,14 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
 
     const [editingNote, setEditingNote] = useState<Id<"notes"> | null>(null);
     const [editText, setEditText] = useState("");
+    // The pencil is unmounted while its note is edited: remember which one gets
+    // the focus back, and focus it when it mounts again.
+    const refocusNoteId = useRef<Id<"notes"> | null>(null);
+
+    const closeEditor = (id: Id<"notes">) => {
+        refocusNoteId.current = id;
+        setEditingNote(null);
+    };
 
     const updateNote = useApiMutation(api.notes.update);
     const deleteNote = useApiMutation(api.notes.remove);
@@ -26,7 +34,7 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
     const handleUpdateNote = (id: Id<"notes">) => {
         if (!editText.trim()) return;
         updateNote.mutate({ id, text: editText })
-            .then(() => setEditingNote(null))
+            .then(() => closeEditor(id))
             .catch(() => toast.error("La note n'a pas pu être mise à jour..."));
     };
 
@@ -51,12 +59,15 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
                     <article key={note._id} className="rounded-xl border bg-card p-5 shadow-card">
                         {editingNote === note._id ? (
                             <div className="flex flex-col gap-2">
+                                <h3 className="text-sm font-semibold tabular">{note.seanceDate ? formatDateToFrLocale(note.seanceDate) : "Séance supprimée"}</h3>
                                 <Textarea
+                                    autoFocus
+                                    aria-label={note.seanceDate ? `Note du ${formatDateToFrLocale(note.seanceDate)}` : "Note d'une séance supprimée"}
                                     value={editText}
                                     onChange={(e) => setEditText(e.target.value)}
                                 />
                                 <div className="flex gap-2 justify-end">
-                                    <Button variant="outline" onClick={() => setEditingNote(null)}>
+                                    <Button variant="outline" onClick={() => closeEditor(note._id)}>
                                         Annuler
                                     </Button>
                                     <Button onClick={() => handleUpdateNote(note._id)}>
@@ -70,10 +81,17 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
                                     <h3 className="text-sm font-semibold tabular">{note.seanceDate ? formatDateToFrLocale(note.seanceDate) : "Séance supprimée"}</h3>
                                     <div className="flex gap-1">
                                         <Button
+                                            ref={(button) => {
+                                                if (button && refocusNoteId.current === note._id) {
+                                                    refocusNoteId.current = null;
+                                                    button.focus();
+                                                }
+                                            }}
                                             variant="ghost"
                                             size="icon"
                                             aria-label="Modifier la note"
                                             onClick={() => {
+                                                refocusNoteId.current = null;
                                                 setEditingNote(note._id);
                                                 setEditText(note.text);
                                             }}
