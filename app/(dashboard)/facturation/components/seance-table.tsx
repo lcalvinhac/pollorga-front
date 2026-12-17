@@ -29,7 +29,7 @@ const SeanceRow = ({ seance, isSelected, onSelect }: {
             aria-pressed={isSelected}
             className={cn(
                 "flex h-11 w-full shrink-0 select-none items-center gap-3 rounded-lg border bg-card px-4 text-left text-sm",
-                "transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-input",
+                "transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-foreground/20",
                 isSelected && "border-brand bg-brand-soft hover:border-brand",
                 seance.isBilled && "text-muted-foreground"
             )}
