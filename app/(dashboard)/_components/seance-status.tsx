@@ -2,6 +2,8 @@ import type { Id } from "@/convex/_generated/dataModel";
 import type { PatientRow } from "./patients-list";
 import { useRouter } from "next/navigation";
 import { parseLocalDate } from "@/lib/utils";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { ArrowRight } from "lucide-react";
 
 type Billing = PatientRow["billing"];
 
@@ -10,10 +12,10 @@ interface SeanceStatusProps {
     billing: Billing;
 }
 
-type ColorType = "blue" | "green" | "orange" | "red" | "gray";
+type BadgeVariant = NonNullable<BadgeProps["variant"]>;
 
-const calculateBillingStatus = (billing: Billing): { text: string, color: ColorType } => {
-    if (billing.count === 0) return { text: "Aucune séance", color: "gray" };
+const calculateBillingStatus = (billing: Billing): { text: string, variant: BadgeVariant } => {
+    if (billing.count === 0) return { text: "Aucune séance", variant: "neutral" };
 
     const allBilled = billing.billedCount === billing.count;
     const allPayed = billing.payedCount === billing.count;
@@ -28,19 +30,19 @@ const calculateBillingStatus = (billing: Billing): { text: string, color: ColorT
         && parseLocalDate(billing.oldestUnpaidBilledDate) < oneMonthAgo;
 
     if (hasOverdue) {
-        return { text: "En retard", color: "red" };
+        return { text: "En retard", variant: "danger" };
     }
     if (allBilled && allPayed) {
-        return { text: "Payé", color: "green" };
+        return { text: "Payé", variant: "success" };
     }
     if (allBilled && somePayed) {
-        return { text: "Paiement partiel", color: "orange" };
+        return { text: "Paiement partiel", variant: "info" };
     }
     if (noBilledOrPayed) {
-        return { text: "À facturer", color: "blue" };
+        return { text: "À facturer", variant: "warning" };
     }
 
-    return { text: "En cours", color: "gray" };
+    return { text: "En cours", variant: "info" };
 };
 
 const SeanceStatus = ({ patientId, billing }: SeanceStatusProps) => {
@@ -48,22 +50,17 @@ const SeanceStatus = ({ patientId, billing }: SeanceStatusProps) => {
 
     const status = calculateBillingStatus(billing);
 
-    const colorStyles = {
-        blue: "text-brand bg-brand-soft",
-        green: "text-success bg-success-soft",
-        orange: "text-gold-foreground bg-gold-soft",
-        red: "text-destructive bg-destructive-soft",
-        gray: "text-foreground/80 bg-muted"
-    };
-
     return (
-        <button
-            type="button"
-            className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium transition-[filter,transform] duration-150 hover:-translate-y-px hover:brightness-95 ${colorStyles[status.color]}`}
-            onClick={() => router.push(`/facturation/${patientId}`)}
-        >
-            {status.text}
-        </button>
+        <Badge variant={status.variant} asChild>
+            <button
+                type="button"
+                className="group"
+                onClick={() => router.push(`/facturation/${patientId}`)}
+            >
+                {status.text}
+                <ArrowRight aria-hidden="true" className="hidden size-3 group-hover:block group-focus-visible:block" />
+            </button>
+        </Badge>
     )
 }
 
