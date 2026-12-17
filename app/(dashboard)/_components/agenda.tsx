@@ -240,6 +240,21 @@ const Agenda = () => {
         container.scrollTo({ top: Math.max(0, scrollTop), behavior: reduceMotion ? "auto" : "smooth" });
     };
 
+    // Flèches rendues à deux endroits : à côté du titre au téléphone, en bout d'en-tête
+    // à partir de md, où le titre change de largeur d'une semaine à l'autre et les
+    // déplacerait sous le curseur. Une seule des deux est affichée (l'autre est en display: none).
+    const navArrows = (className: string) => (
+        <div className={cn("flex shrink-0 items-center rounded-md border border-input bg-card", className)}>
+            <Button variant="ghost" size="icon" onClick={previous} aria-label={isPhone ? "Jour précédent" : "Semaine précédente"} className="rounded-r-none">
+                <ChevronLeft />
+            </Button>
+            <span className="h-6 w-px bg-border" />
+            <Button variant="ghost" size="icon" onClick={next} aria-label={isPhone ? "Jour suivant" : "Semaine suivante"} className="rounded-l-none">
+                <ChevronRight />
+            </Button>
+        </div>
+    );
+
     return (
         <div className="flex h-full min-h-0 flex-col gap-6 print:h-auto">
             <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -247,15 +262,7 @@ const Agenda = () => {
                     <h1 className="text-2xl font-semibold tracking-tight">
                         {capitalize(formatWeekHeader())}
                     </h1>
-                    <div className="flex shrink-0 items-center rounded-md border border-input bg-card print:hidden">
-                        <Button variant="ghost" size="icon" onClick={previous} aria-label={isPhone ? "Jour précédent" : "Semaine précédente"} className="rounded-r-none">
-                            <ChevronLeft />
-                        </Button>
-                        <span className="h-6 w-px bg-border" />
-                        <Button variant="ghost" size="icon" onClick={next} aria-label={isPhone ? "Jour suivant" : "Semaine suivante"} className="rounded-l-none">
-                            <ChevronRight />
-                        </Button>
-                    </div>
+                    {navArrows("md:hidden print:hidden")}
                 </div>
                 <div className="flex items-center gap-2 print:hidden">
                     <SeanceModal
@@ -285,6 +292,7 @@ const Agenda = () => {
                     <Button variant="outline" onClick={goToToday}>
                         Aujourd&apos;hui
                     </Button>
+                    {navArrows("hidden md:flex")}
                 </div>
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card print:overflow-visible">
