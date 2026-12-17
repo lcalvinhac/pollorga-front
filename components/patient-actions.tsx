@@ -127,7 +127,7 @@ export const PatientActions = ({
                   className="p-3 cursor-pointer"
                 >
                   <div className="flex justify-center flex-1">
-                    <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-[hsl(38_70%_32%)] bg-gold-soft w-full" >
+                    <div className="rounded-sm flex justify-center items-center px-3 py-1 gap-2 text-sm text-gold-foreground bg-gold-soft w-full" >
                       <div className="h-[0.375rem] rounded-full aspect-square bg-gold" />
                       En attente
                     </div>

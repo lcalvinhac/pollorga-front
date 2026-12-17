@@ -17,12 +17,8 @@ export default {
 		boxShadow: {
 			card: "0 1px 2px 0 rgba(29, 38, 51, 0.04), 0 1px 3px 0 rgba(29, 38, 51, 0.06)",
 			lift: "0 4px 12px -2px rgba(29, 38, 51, 0.10), 0 2px 4px -2px rgba(29, 38, 51, 0.06)",
-			inset: "inset -2px 2px 2px 0 rgba(186, 186, 186, 0.25), inset 2px -2px 2px 0 rgba(186, 186, 186, 0.25) ",
-			"right-md": "2px 0 2px 0 rgba(217, 217, 217, 0.5);",
-			"bottom-md": "0 2px 2px 0 rgba(217, 217, 217, 0.5);"
 		},
   		colors: {
-			backgroundLight: 'hsl(var(--background-light))',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
@@ -60,7 +56,8 @@ export default {
   			},
   			gold: {
   				DEFAULT: 'hsl(var(--gold))',
-  				soft: 'hsl(var(--gold-soft))'
+  				soft: 'hsl(var(--gold-soft))',
+  				foreground: 'hsl(var(--gold-foreground))'
   			},
   			success: {
   				DEFAULT: 'hsl(var(--success))',
@@ -78,6 +75,7 @@ export default {
   			}
   		},
   		borderRadius: {
+  			xl: 'calc(var(--radius) + 2px)',
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'
