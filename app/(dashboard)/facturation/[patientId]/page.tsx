@@ -60,6 +60,9 @@ function decodePdf(base64: string): Uint8Array<ArrayBuffer> {
     return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
+// Délai entre le dernier changement du sélecteur patient et la navigation (voir son onChange).
+const PATIENT_SWITCH_DELAY_MS = 700;
+
 const BillingPage = () => {
     const router = useRouter();
     // L'id vient de l'URL : find_by_route_id renvoie null s'il est mal formé ou inconnu,
@@ -99,13 +102,15 @@ const BillingPage = () => {
     const pdfCache = useRef<{ html: string; pdf: Promise<RenderedPdf> } | null>(null);
     // Sous `lg`, l'aperçu est sous le formulaire : on l'amène à l'écran après « Prévisualiser ».
     const previewRef = useRef<HTMLDivElement>(null);
-    // Liste fermée, chaque lettre tapée change la valeur : on navigue 700 ms après le dernier
-    // changement, pour qu'un nom tapé en entier ne passe pas par les patients intermédiaires.
+    // Liste fermée, chaque lettre tapée change la valeur : on navigue PATIENT_SWITCH_DELAY_MS après
+    // le dernier changement, pour qu'un nom tapé en entier ne passe pas par les patients
+    // intermédiaires. Le délai vaut aussi pour un choix à la souris (onChange du sélecteur patient).
     const navigateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     useEffect(() => () => {
         if (navigateTimer.current) clearTimeout(navigateTimer.current);
     }, []);
-    // Pendant l'attente, la liste nomme déjà le patient suivant mais la page agit encore sur l'actuel.
+    // Entre le choix et l'arrivée sur la nouvelle page (délai + navigation), la liste nomme déjà le
+    // patient suivant mais la page agit encore sur l'actuel.
     const isSwitchingPatient = selectedPatientId !== patientId;
 
     // Toute modification de la sélection (ou du changement de mois dans SeanceTable) rend
@@ -391,11 +396,12 @@ const BillingPage = () => {
                                         navigateTimer.current = setTimeout(() => {
                                             navigateTimer.current = null;
                                             if (nextId !== patientId) router.push(`/facturation/${nextId}`);
-                                        }, 700);
+                                        }, PATIENT_SWITCH_DELAY_MS);
                                     }}
                                     onKeyDown={(e) => {
-                                        // Liste fermée, une flèche change la valeur dans certains navigateurs, donc
-                                        // changerait de page : elle ouvre la liste, et seul le choix navigue.
+                                        // Liste fermée, une flèche change la valeur dans certains navigateurs : on
+                                        // parcourrait les patients et la page changerait après le délai. Elle ouvre
+                                        // donc la liste pour choisir.
                                         if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey) return;
                                         if (!("showPicker" in e.currentTarget)) return;
                                         e.preventDefault();
