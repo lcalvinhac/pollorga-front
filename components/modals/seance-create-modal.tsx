@@ -34,7 +34,8 @@ type SeanceField = "patient" | "type" | "duration" | "date" | "time" | "recurren
 type SeanceFieldErrors = Partial<Record<SeanceField, string>>;
 
 interface SeanceModalProps {
-  children: React.ReactNode;
+  /** Déclencheur de la modale. À omettre quand l'ouverture passe par `onOpen` du store. */
+  children?: React.ReactNode;
   patientId?: Id<"patients">;
   header: string;
   description?: string;
@@ -215,9 +216,11 @@ const SeanceModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open: boolean) => (open ? onOpen(): onClose())}>
-      <DialogTrigger asChild>
-        {children}
-      </DialogTrigger>
+      {children && (
+        <DialogTrigger asChild>
+          {children}
+        </DialogTrigger>
+      )}
       <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <DialogHeader>
