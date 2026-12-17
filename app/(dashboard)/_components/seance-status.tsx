@@ -59,7 +59,7 @@ const SeanceStatus = ({ patientId, billing }: SeanceStatusProps) => {
     return (
         <button
             type="button"
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-[filter,transform] duration-150 hover:-translate-y-px hover:brightness-95 ${colorStyles[status.color]}`}
+            className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium transition-[filter,transform] duration-150 hover:-translate-y-px hover:brightness-95 ${colorStyles[status.color]}`}
             onClick={() => router.push(`/facturation/${patientId}`)}
         >
             {status.text}
