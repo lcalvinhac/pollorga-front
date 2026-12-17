@@ -1,6 +1,6 @@
 import { api } from "@/convex/_generated/api";
 import type { PatientRow } from "./patients-list";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { NoteModal } from "@/components/modals/note-modal";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ const LastSeance = ({ lastSeance }: LastSeanceProps) => {
     const updateNote = useApiMutation(api.notes.update);
     const removeNote = useApiMutation(api.notes.remove);
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+    const noteButtonRef = useRef<HTMLButtonElement>(null);
 
     const handleNoteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -64,6 +65,7 @@ const LastSeance = ({ lastSeance }: LastSeanceProps) => {
                 </button>
                 {note && (
                     <button
+                        ref={noteButtonRef}
                         type="button"
                         className="text-xs text-brand underline-offset-4 hover:underline"
                         onClick={handleNoteClick}
@@ -81,6 +83,7 @@ const LastSeance = ({ lastSeance }: LastSeanceProps) => {
                     initialText={note.text}
                     mode="edit"
                     onDelete={onRemoveNote}
+                    returnFocusRef={noteButtonRef}
                 />
             )}
         </div>
