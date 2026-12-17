@@ -242,11 +242,22 @@ const Agenda = () => {
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-6 print:h-auto">
-            <header className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    {capitalize(formatWeekHeader())}
-                </h1>
-                <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <div className="flex min-w-0 items-center gap-3">
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        {capitalize(formatWeekHeader())}
+                    </h1>
+                    <div className="flex shrink-0 items-center rounded-md border border-input bg-card print:hidden">
+                        <Button variant="ghost" size="icon" onClick={previous} aria-label={isPhone ? "Jour précédent" : "Semaine précédente"} className="rounded-r-none">
+                            <ChevronLeft />
+                        </Button>
+                        <span className="h-6 w-px bg-border" />
+                        <Button variant="ghost" size="icon" onClick={next} aria-label={isPhone ? "Jour suivant" : "Semaine suivante"} className="rounded-l-none">
+                            <ChevronRight />
+                        </Button>
+                    </div>
+                </div>
+                <div className="flex items-center gap-2 print:hidden">
                     <SeanceModal
                         header="Ajouter une séance"
                         description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
@@ -256,6 +267,7 @@ const Agenda = () => {
                         onCreated={scrollSeanceIntoView}
                     >
                         <Button
+                            aria-label="Nouvelle séance"
                             onClick={() => {
                                 slotTriggerRef.current = null;
                                 // Sur une autre semaine (ou un autre jour au téléphone), propose
@@ -267,21 +279,12 @@ const Agenda = () => {
                             }}
                         >
                             <CalendarPlus />
-                            Nouvelle séance
+                            <span className="hidden sm:inline">Nouvelle séance</span>
                         </Button>
                     </SeanceModal>
                     <Button variant="outline" onClick={goToToday}>
                         Aujourd&apos;hui
                     </Button>
-                    <div className="flex items-center rounded-md border border-input bg-card">
-                        <Button variant="ghost" size="icon" onClick={previous} aria-label={isPhone ? "Jour précédent" : "Semaine précédente"} className="rounded-r-none">
-                            <ChevronLeft />
-                        </Button>
-                        <span className="h-6 w-px bg-border" />
-                        <Button variant="ghost" size="icon" onClick={next} aria-label={isPhone ? "Jour suivant" : "Semaine suivante"} className="rounded-l-none">
-                            <ChevronRight />
-                        </Button>
-                    </div>
                 </div>
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card print:overflow-visible">
