@@ -40,7 +40,7 @@ const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: bo
                     // Sans cela, Chrome imprime sans les fonds : texte clair sur papier blanc.
                     "print:[print-color-adjust:exact]",
                     isBilanType(seance.type)
-                        ? "border-l-brand bg-brand text-white"
+                        ? "border-l-brand bg-brand text-primary-foreground"
                         : "border-l-gold bg-primary text-primary-foreground",
                 )}
                 style={{
