@@ -124,7 +124,7 @@ const SeanceTable = ({
 
     return (
         <div className="flex flex-col h-full">
-            <div className="flex items-center mb-4 justify-between w-full">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 mb-4">
                 <MonthNavigator currentDate={currentDate} onChange={setCurrentDate} />
                 {!isCurrentMonth && (
                     <Button variant="outline" onClick={goToCurrentMonth}>
