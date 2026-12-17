@@ -14,7 +14,7 @@ const SeanceRow = ({ seance }: { seance: Doc<"seances"> }) => (
     <li>
         <Link
             href={`/agenda?date=${seance.date}`}
-            className="flex h-11 items-center gap-3 rounded-lg border bg-card px-4 text-sm transition-colors hover:border-input hover:bg-accent"
+            className="flex h-11 items-center gap-3 rounded-lg border bg-card px-4 text-sm transition-colors hover:border-foreground/20 hover:bg-accent"
         >
             <span className={cn(
                 "size-2 shrink-0 rounded-full",

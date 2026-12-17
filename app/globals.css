@@ -51,7 +51,7 @@ body,
     --destructive-soft: 0 62% 95%;
 
     --border: 47 18% 85%;
-    --input: 47 14% 80%;
+    --input: 47 10% 55%;               /* 3.09:1 on card (WCAG 1.4.11): field, checkbox and outline borders, off switch */
     --ring: 209 54% 41%;
 
     --chart-1: 209 54% 41%;

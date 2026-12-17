@@ -25,7 +25,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
         ref={ref}
         value={value}
         className={cn(
-          "flex h-10 w-full appearance-none items-center rounded-md border border-input bg-card py-2 pl-3 pr-8 text-sm aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-10 w-full appearance-none items-center rounded-md border border-input bg-card py-2 pl-3 pr-8 text-sm hover:border-foreground/60 aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
           placeholder !== undefined && value === "" && "text-muted-foreground"
         )}
         {...props}
