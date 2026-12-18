@@ -474,6 +474,26 @@ Status on 2026-12-18 (1.7): every row above is fixed, except V8, which is only p
 
 Not kept: 364 slot buttons as tab stops on the week view, and Clerk's English « Open user menu » label (generic for this persona, self-critique).
 
+### 2.16 RGPD and CNIL compliance of patient data (issue #80, 2026-12-18, `main` at `4e3b109`)
+
+Issue #80 lists the CNIL obligations for health data. Patients (name, email, date of birth), séances and above all the free-text séance notes are health data. This section compares the issue with the code; it is a technical gap analysis, not legal advice. The documents of phase 28 are to be validated by a lawyer or a DPO.
+
+Already in place, to keep: per-account isolation (`requireUserId` and `getOwned` in `convex/lib/auth.ts` on every public function, migrations as `internalMutation`); `app/api/*` routes check `auth()`, validate their inputs and log only `error.name`; PDFs are not stored and `invoices` holds only ids and numbers; deleting a patient deletes its séances and notes (`convex/lib/triggers.ts`); test data is synthetic (« Audit A », « Audit B » on the dev instance).
+
+| # | Requirement (#80) | Gap | Where | Impact | Effort |
+|---|---|---|---|---|---|
+| G1 | HDS hosting in the EEA, no extraterritorial law | Convex Cloud, Vercel, Clerk and Resend are American companies; none is known to be HDS certified (to verify on the official list) | infrastructure | H | L |
+| G2 | Strong authentication (MFA) | MFA is not enforced | Clerk dashboard | H | S |
+| G3 | Tamper-proof traceability | No access log: nothing records who viewed, changed or exported which record | `convex/` | H | M |
+| G4 | Right of access and portability, reversibility | No patient export and no account export | `convex/`, patient page, Settings | H | M |
+| G5 | Security, need to know | Séance notes are stored in plain text and readable by anyone with access to the Convex dashboard | `convex/notes.ts`, `convex/schema.ts:35-43` | H | M |
+| G6 | Minimisation | `DoB` is required but only displayed, and absent from invoices | `convex/schema.ts:29`, `convex/patients.ts:54-58`, `components/patient-form.tsx` | M | S |
+| G7 | Retention periods | No account deletion (the data stays when the Clerk account goes), no retention rule | `convex/`, Settings | M | M |
+| G8 | Security measures | No HTTP security headers | `next.config.ts` | M | S |
+| G9 | Security measures | The Clerk issuer is the hardcoded dev domain | `convex/auth.config.js:4` | M | S |
+| G10 | Information, formalities, DPA, support access | No processing register, privacy policy, sub-processor list, patient notice, support access procedure or AIPD | `docs/` | H | M |
+| G11 | Anonymised test environments | The rule "no production copy in dev or preview" is not written down | `CLAUDE.md` | M | S |
+
 ## 3. Phased plan
 
 Each step is meant to be one small pull request that can be merged on its own. Every step ends with `npm run lint`, `npm run build` and `tsc --noEmit`. After phase 2, `npm run lint` also covers `convex/` and the other folders. The repo has no automated tests, so each step lists what to check by hand.
@@ -991,6 +1011,58 @@ After phase 24, run the `ux-audit` again in the same way as after phase 21, and 
 
 Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap detection. It needs no browser and no Convex. This is a proposal only. No test runner exists today, and adding one is a project decision.
 
+### Phases 28 to 33: RGPD and CNIL compliance (issue #80)
+
+These phases close the gaps of 2.16. Phases 28 to 32 change only this repo and can ship on the current stack; phase 33 moves the app to an HDS host in the EEA and is a **prerequisite for real patient data**. Every new Convex function uses `requireUserId` and `getOwned` (`convex/lib/auth.ts`), and logs carry ids only, never patient content.
+
+### Phase 28: Documents and configuration (no schema change)
+
+1. **Compliance documents.** Create `docs/rgpd/` in French, each file headed « Brouillon : à valider par un juriste / DPO »: `registre-traitements.md` (processing « dossier patient, agenda, facturation »: purpose, legal basis art. 9.2.h RGPD, categories of data and of persons, recipients, retention); `sous-traitants.md` (Convex, Vercel, Clerk, Resend: location, data touched, transfer guarantees, HDS status, G1); `conservation.md` (patient record 20 years after the last séance, per the CNIL framework for practices, profession to confirm; invoices 10 years, kept by the practitioner since Pollorga does not store them; access log 1 year; account data deleted on account deletion, after an export is offered); `politique-confidentialite.md`; `notice-patient.md` (template the practitioner gives to patients); `procedure-acces-support.md` (no permanent access; ticket, practitioner consent and log entry for each access; list of the members of the Convex production deployment); `aipd.md` (skeleton of the impact assessment). Fixes G10. Check by hand: every document of the list exists and is referenced from `docs/rgpd/README.md`.
+2. **MFA and session timeout.** First read the current Clerk docs (Context7): how to require a second factor for every user, how to set an inactivity timeout, and whether the session token exposes the MFA status (so Convex could refuse a session without it). Set both on the production instance, then document the settings (not the keys) in `CLAUDE.md`. If the token exposes the status, add the check in `requireUserId`. Fixes G2. Check by hand: a new account must enroll a second factor before reaching `/`; an idle session is signed out after the chosen delay.
+3. **Clerk issuer from the environment.** In `convex/auth.config.js`, `domain: process.env.CLERK_JWT_ISSUER_DOMAIN`; set the variable on the dev and prod Convex deployments (`npx convex env set`) and document its name, not its value, in `CLAUDE.md`. Fixes G9. Check by hand: `npx convex dev` deploys, and signing in still loads the patients.
+4. **Security headers.** In `next.config.ts`, `headers()` for every route: `Strict-Transport-Security: max-age=63072000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and a `Content-Security-Policy-Report-Only` that allows Clerk, the Convex URL (https and wss) and `img.clerk.com`. Switch it to `Content-Security-Policy` once a walkthrough shows no report. Fixes G8. Check by hand: `curl -I` on `npm run start` shows the headers; sign-in, agenda, billing, PDF preview and sending work with no CSP report in the console.
+5. **Health data rule in `CLAUDE.md`.** Add a rule: never copy production data to dev or a preview; test data comes only from synthetic seeds; `npx convex export` of production only within the reversibility procedure (`docs/rgpd/procedure-acces-support.md`). Fixes G11.
+
+### Phase 29: Access log
+
+1. **`accessLogs` table.** In `convex/schema.ts`: `userId`, `actorId` (the `identity.subject` that acted), `action` (`"view" | "create" | "update" | "delete" | "export" | "send"`), `entity` (`"patient" | "seance" | "note" | "invoice" | "account"`), `entityId: v.optional(v.string())`, `at: v.number()`; indexes `by_user_at` and `by_at`. Validators in `convex/lib/accessLog.ts`, like `lib/seanceType.ts`. New table: no migration. Fixes G3 partly.
+2. **Log every write.** `convex/lib/audit.ts` (no query or mutation, like `lib/auth.ts`): `logAccess(ctx, userId, action, entity, entityId?)`. Call it in the mutations of `patients.ts`, `seance.ts`, `notes.ts`, `invoices.ts` and `practitioners.ts`. Ids only. Fixes G3 partly. Check by hand: creating a patient, a séance and a note adds three rows in the dashboard, with no name or text.
+3. **Log reads and sends.** Queries cannot write, so add `audit.recordView` (mutation, `getOwned` on the patient), called once on mount of `app/(dashboard)/patients/[patientId]/page.tsx` and `app/(dashboard)/facturation/[patientId]/page.tsx`. `app/api/send` and `app/api/generate-invoice` record `send` and `export` through `audit.recordSend` / `audit.recordExport` after their own checks. Fixes G3 partly. Check by hand: opening a patient adds one `view`; sending an invoice adds one `send`; another account's patient id is refused.
+4. **No way to alter the log.** No public function updates or deletes `accessLogs`; only the internal purge of 32.1 deletes rows. Say so in a comment on the table. Phase 33 ships the log to write-once storage.
+5. **« Journal d'accès » in Settings.** A paginated query `audit.list` (own `userId` only, newest first, through `by_user_at`) and a section in `app/(dashboard)/settings/page.tsx`: date, action, entity, patient name resolved at read time (« Patient supprimé » when absent). Fixes G3. Check by hand: the section lists the actions above; « Audit B » sees none of « Audit A »'s rows.
+
+### Phase 30: Patient rights and minimisation
+
+1. **Patient export.** `exports.patient` (query, `getOwned`): the patient, the séances, the notes (decrypted after phase 31) and the invoice numbers. On the patient page, « Exporter les données » downloads `patient-<nom>-<date>.json` and calls `audit.recordExport`. Fixes G4 partly. Check by hand: the file holds every séance and note of the patient; another account's id is refused.
+2. **Account export.** `exports.account`: profile, patients, séances, notes and invoices of the account, from Settings, logged `export` on `account`. Read the Convex limits on documents read per query first; if a large account (« Audit A », 503 patients) exceeds them, page through the tables. Fixes G4. Check by hand: « Audit A »'s export completes and its counts match the lists.
+3. **Account deletion.** In Settings, « Supprimer mon compte et mes données »: a confirmation dialog that offers the export first and says invoices must be kept 10 years by the practitioner. An internal mutation deletes every document of the `userId` in every table, in batches (scheduled when a batch is full); then a new route `app/api/account/delete` (`auth()`, then deletes the Clerk user through the Clerk backend client, API to check in the docs). Keep the order: data first, Clerk user last. Fixes G7 partly. Check by hand: after deleting a test account, no table holds a document with its `userId`, and the user is gone from Clerk.
+4. **Optional date of birth.** `DoB: v.optional(v.string())` in `convex/schema.ts`; in `convex/patients.ts`, `assertValidDoB` runs only when a value is given and an emptied field removes it; the form no longer requires it, and the patient page shows nothing when it is absent. Widening the type: existing documents stay valid, no migration (as for `practitioners.siret`). Fixes G6. Check by hand: a patient without a date of birth can be created and edited; existing patients are unchanged.
+5. **Public privacy page.** `app/confidentialite/page.tsx` renders the policy of 28.1; add `/confidentialite` to `createRouteMatcher` in `middleware.ts`; link it from the sign-in page and the sidebar. Check by hand: signed out, `/confidentialite` opens without a redirect.
+
+### Phase 31: Note encryption
+
+1. **Encryption helper.** `convex/lib/crypto.ts`, without imports: `encryptNote(text)` and `decryptNote({ ciphertext, iv, keyVersion })`, AES-256-GCM through Web Crypto (available in the default Convex runtime), key `NOTES_ENCRYPTION_KEY` (Convex env var, 32 bytes in base64, documented in `CLAUDE.md` without its value). A missing key throws. Fixes G5 partly.
+2. **Schema, first step.** In `notes`, add `ciphertext`, `iv` and `keyVersion` as optional and make `text` optional. `notes.add` and `notes.update` write only the encrypted fields; `get_patient_notes`, `convex/lib/seanceNote.ts` and the exports decrypt, and fall back to `text` for notes not yet migrated. Check by hand: a new note shows only `ciphertext` in the dashboard and reads normally in the app.
+3. **Migration.** `convex/migrateNoteEncryption.ts`, as `migrateSeanceDuration.ts`: `auditNoteEncryption` (internalQuery, counts plain-text notes) and `backfillNoteEncryption` (internalMutation, in batches, encrypts and removes `text`). Run it on dev, then on prod. Check by hand: the audit reports 0 plain-text notes, and every note still reads the same.
+4. **Schema, second step.** Once the audit reports 0 on prod: `ciphertext`, `iv` and `keyVersion` required, `text` removed, and the fallback deleted. Fixes G5.
+5. **Key procedure.** In `docs/rgpd/procedure-acces-support.md`: where the key is backed up outside Convex, who holds it, and how to rotate it (new `keyVersion`, backfill, then remove the old key). Notes are not searched (`convex/lib/search.ts` covers patients only), so search is unaffected.
+
+### Phase 32: Retention
+
+1. **Log purge.** `convex/crons.ts`, a daily job that calls `internal.audit.purgeOldLogs`: deletes the rows older than one year through `by_at`, in batches, rescheduling itself while rows remain. Fixes G7. Check by hand: with a row dated 13 months ago (dev only), the run deletes it and keeps the others.
+2. **Patient deletion wording.** No automatic purge of patient records: the practitioner is the controller. The patient deletion dialog says that the deletion is final and reminds them of the retention period (`docs/rgpd/conservation.md`).
+
+### Phase 33: HDS hosting (separate project, before real patient data)
+
+These steps need choices outside the repo (host, contracts). Write a dedicated plan once the host is chosen. Fixes G1.
+
+1. **Host.** Choose a host on the official HDS certificate list (esante.gouv.fr), in the EEA, whose certified scope covers every service used (compute, database, backups).
+2. **Convex.** Self-host the open-source Convex backend (Docker image and Postgres, see the `self-hosted` docs of `convex-backend`) at that host, backups included; move the data with `npx convex export` and `npx convex import`, under the procedure of 28.1.
+3. **Next.js.** Deploy the app at the same host. Off Vercel, the PDF route needs `puppeteer` or a system Chromium (rule 6 of `CLAUDE.md`); keep the `VERCEL` branch only for previews without data.
+4. **Email.** Replace Resend with a provider hosted in the EU, and keep error monitoring and logs in the EU.
+5. **Authentication.** Clerk holds only practitioner identities: decide to keep it (with a DPA) or replace it; target Pro Santé Connect (e-CPS) for health professionals.
+6. **Contracts and log storage.** Signed DPA with each sub-processor, `docs/rgpd/sous-traitants.md` updated, access log copied to write-once storage.
+
 ## 4. Suggested order and parallelism
 
 - Phase 1 goes first and in full. Steps 1.2 to 1.6 can be done in parallel after 1.1.
@@ -1018,3 +1090,5 @@ Add Vitest for the pure helpers in `lib/`: pricing, date ranges and overlap dete
 - Phase 25 can run in parallel with phases 23 and 24: it touches only `app/api/`.
 - Phase 26 waits for prompt 5 and your choice of logo.
 - See « Files shared by several steps » under phase 26 before running steps in parallel.
+- Phases 28 to 32 (RGPD, issue #80) can start now. 28.1 goes first, since later steps refer to its documents; 28.2 to 28.5 are independent. Phase 29 goes in order, and 30.1 and 30.2 come after 29.3 (they log exports). 31.2 comes after 31.1, 31.3 after 31.2 is deployed, 31.4 only after the audit of 31.3 reports 0 on prod. 32.1 comes after 29.1.
+- Phase 33 is planned on its own once an HDS host is chosen. No real patient data before it is done.
