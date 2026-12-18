@@ -115,13 +115,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Adresse email du patient invalide" }, { status: 422 });
   }
 
+  // `formatMonth` renvoie le mois avec une majuscule ("Décembre") ; en milieu de phrase, il s'écrit en minuscules.
+  const month = body.date.toLocaleLowerCase("fr-FR");
+
   try {
     const { data, error } = await resend.emails.send({
       from: billingSender(practitioner.name),
       replyTo: practitioner.contactEmail,
       to: [email],
-      subject: `Votre facture - ${body.date}`,
-      react: EmailTemplate({ date: body.date, message: body.message, practitionerName: practitioner.name }),
+      subject: `Votre facture de ${month}`,
+      react: EmailTemplate({
+        date: month,
+        message: body.message,
+        practitionerName: practitioner.name,
+        profession: practitioner.profession,
+      }),
       attachments: [
         {
           filename: `facture_${body.date}.pdf`,
