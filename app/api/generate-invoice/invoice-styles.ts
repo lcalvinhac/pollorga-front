@@ -1,13 +1,13 @@
 /**
  * Palette de la facture (docs/design-system.md, T16) : hex de la palette Pollorga, en constantes
  * car Tailwind et les variables CSS de l'app ne sont pas disponibles dans ce HTML embarqué.
+ * Mise en page d'impression A4 sans aplat de couleur : lisible imprimée en noir et blanc.
  */
-const TEXT_COLOR = "#1D2734"; // marine : texte, titres, total
+const TEXT_COLOR = "#1D2734"; // marine : texte, titres, total, filets du tableau et du total
 const SECONDARY_TEXT_COLOR = "#676D74"; // texte secondaire
 const BORDER_COLOR = "#E0DDD2"; // traits, bordures
-const BLOCK_BACKGROUND = "#F6F5EE"; // fonds de blocs (crème)
 const ACCENT_COLOR = "#306AA1"; // accent unique : filet d'en-tête
-const BADGE_TEXT_COLOR = "#8B6118"; // badge « Nouveau patient » (texte or foncé)
+const BADGE_TEXT_COLOR = "#8B6118"; // badge « Nouveau patient » (texte et contour or foncé)
 const BADGE_BACKGROUND = "#F9F1DC"; // badge « Nouveau patient » (fond or clair)
 const PAGE_BACKGROUND = "#FFFFFF";
 
@@ -15,6 +15,11 @@ const FONT_STACK = `"Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`;
 
 /** Feuille de style embarquée dans le HTML de la facture (Tailwind n'y est pas disponible). */
 export const INVOICE_CSS = `
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -23,16 +28,15 @@ export const INVOICE_CSS = `
 
 body {
   font-family: ${FONT_STACK};
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
-  line-height: 1.6;
+  line-height: 1.5;
   color: ${TEXT_COLOR};
   background: ${PAGE_BACKGROUND};
 }
 
+/* Les marges de page viennent de @page : pas de largeur maximale ni de padding ici. */
 .invoice-container {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 40px 20px;
   background: ${PAGE_BACKGROUND};
 }
 
@@ -40,69 +44,81 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 30px;
+  gap: 24px;
+  padding-bottom: 18px;
   border-bottom: 2px solid ${ACCENT_COLOR};
-  padding-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .practitioner-info h1 {
   color: ${TEXT_COLOR};
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 600;
-  margin-bottom: 5px;
+  margin: 0 0 4px;
 }
 
 .practitioner-info p {
   color: ${SECONDARY_TEXT_COLOR};
-  font-size: 14px;
+  font-size: 13px;
 }
 
+/* Au plus la moitié de la largeur : la ligne d'aperçu, longue, ne comprime pas le nom du praticien. */
 .invoice-details {
+  max-width: 50%;
   text-align: right;
 }
 
 .invoice-details h2 {
   color: ${TEXT_COLOR};
-  font-size: 24px;
-  font-weight: 600;
-  margin-bottom: 10px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 2px;
 }
 
 .invoice-details p {
   color: ${SECONDARY_TEXT_COLOR};
-  font-size: 14px;
+  font-size: 13px;
+}
+
+.invoice-details p.invoice-number {
+  color: ${TEXT_COLOR};
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
 }
 
 .patient-info {
-  background: ${BLOCK_BACKGROUND};
   border: 1px solid ${BORDER_COLOR};
-  border-radius: 8px;
-  padding: 16px 20px;
+  border-radius: 0;
+  padding: 14px 18px;
   margin-bottom: 24px;
 }
 
 .patient-info h3 {
   color: ${TEXT_COLOR};
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
-  margin-bottom: 10px;
+  margin: 0 0 4px;
 }
 
 .patient-info p {
   color: ${SECONDARY_TEXT_COLOR};
-  font-size: 16px;
+  font-size: 14px;
 }
 
+/* Contour en plus du fond : le badge reste visible imprimé en noir et blanc. */
 .new-patient-badge {
   display: inline-block;
-  background: ${BADGE_BACKGROUND};
+  border: 1px solid ${BADGE_TEXT_COLOR};
   color: ${BADGE_TEXT_COLOR};
-  padding: 2px 10px;
-  border-radius: 20px;
+  background: ${BADGE_BACKGROUND};
+  padding: 1px 8px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  margin-left: 10px;
-  vertical-align: middle;
+  margin-left: 8px;
+  vertical-align: 2px;
 }
 
 .seances-table {
@@ -111,23 +127,28 @@ body {
   margin-bottom: 24px;
 }
 
+/* En-tête répété en haut de chaque page quand le tableau passe sur plusieurs pages. */
+.seances-table thead {
+  display: table-header-group;
+}
+
 .seances-table th {
-  background: ${BLOCK_BACKGROUND};
   color: ${TEXT_COLOR};
-  padding: 10px 15px;
+  padding: 8px 12px;
   text-align: left;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  border-bottom: 1px solid ${BORDER_COLOR};
+  border-bottom: 1.5px solid ${TEXT_COLOR};
 }
 
 .seances-table td {
-  padding: 8px 15px;
+  padding: 7px 12px;
   border-bottom: 1px solid ${BORDER_COLOR};
 }
 
-.seances-table th:last-child,
-.seances-table td:last-child {
+/* Durée et Tarif alignés à droite. */
+.seances-table th:nth-child(n+3),
+.seances-table td:nth-child(n+3) {
   text-align: right;
 }
 
@@ -136,64 +157,63 @@ body {
 }
 
 .total-section {
-  border: 1px solid ${BORDER_COLOR};
-  border-radius: 8px;
-  padding: 16px 20px;
-  margin-bottom: 24px;
+  break-inside: avoid;
+  margin: 0 0 24px auto;
+  width: 55%;
 }
 
 .total-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  padding: 4px 0;
   color: ${SECONDARY_TEXT_COLOR};
 }
 
 .total-row:last-child {
-  margin-bottom: 0;
+  margin-top: 6px;
   padding-top: 10px;
-  border-top: 1px solid ${BORDER_COLOR};
-  font-size: 20px;
-  font-weight: 700;
+  border-top: 2px solid ${TEXT_COLOR};
   color: ${TEXT_COLOR};
+  font-size: 22px;
+  font-weight: 700;
 }
 
 .payment-info {
-  background: ${BLOCK_BACKGROUND};
-  border: 1px solid ${BORDER_COLOR};
-  border-radius: 8px;
-  padding: 16px 20px;
-  margin-bottom: 20px;
+  break-inside: avoid;
+  border-top: 1px solid ${BORDER_COLOR};
+  padding-top: 14px;
+  margin-bottom: 24px;
 }
 
 .payment-info h4 {
   color: ${TEXT_COLOR};
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  margin-bottom: 10px;
+  margin: 0 0 6px;
 }
 
 .payment-info p {
   color: ${SECONDARY_TEXT_COLOR};
-  font-size: 14px;
-  margin-bottom: 5px;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.payment-info strong {
+  color: ${TEXT_COLOR};
+  font-weight: 600;
 }
 
 .footer {
+  break-inside: avoid;
   text-align: center;
   color: ${SECONDARY_TEXT_COLOR};
   font-size: 12px;
   border-top: 1px solid ${BORDER_COLOR};
-  padding-top: 20px;
+  padding-top: 14px;
 }
 
 .footer-mention {
-  margin-top: 8px;
-}
-
-@media print {
-  body { background: ${PAGE_BACKGROUND}; }
-  .invoice-container { padding: 20px; }
+  margin-top: 6px;
 }
 `;
