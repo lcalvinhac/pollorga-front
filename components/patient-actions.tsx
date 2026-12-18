@@ -53,14 +53,14 @@ export const PatientActions = ({
 
   const onUpdateStatus = (status: PatientStatus) => {
     updatePatientStatus.mutate({ id, status })
-      .then(() => toast.success("Statut du patient mis à jour !"))
-      .catch((error) => toast.error(convexErrorMessage(error, "Impossible de mettre à jour le statut du patient...")))
+      .then(() => toast.success("Statut du patient mis à jour"))
+      .catch((error) => toast.error(convexErrorMessage(error, "Le statut du patient n'a pas pu être mis à jour. Réessayez.")))
   }
 
   const onDelete = () => {
     removePatient.mutate({ id: id })
-      .then(() => toast.success("Patient supprimé !"))
-      .catch((error) => toast.error(convexErrorMessage(error, "La suppression du patient a échoué...")))
+      .then(() => toast.success("Patient supprimé"))
+      .catch((error) => toast.error(convexErrorMessage(error, "Le patient n'a pas pu être supprimé. Réessayez.")))
   }
 
   return (

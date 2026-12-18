@@ -37,7 +37,7 @@ const FIRST_SLOT_MINUTES = 8 * 60;
 const LAST_SLOT_MINUTES = 20 * 60;
 
 /**
- * Créneau proposé par "Nouvelle séance" quand aujourd'hui est affiché : aujourd'hui, au quart d'heure suivant.
+ * Créneau proposé par « Ajouter une séance » quand aujourd'hui est affiché : aujourd'hui, au quart d'heure suivant.
  * Avant 08:00, 08:00 ; après 20:00, pas d'heure (l'utilisateur la choisit).
  */
 const nextQuarterHourSlot = (): { date: string; time?: string } => {
@@ -80,7 +80,7 @@ const Agenda = () => {
     const { onOpen } = useSeanceModal();
     const [slot, setSlot] = useState<{ date?: string; time?: string }>({});
     // Créneau qui a ouvert le modal : le focus y revient à la fermeture
-    // (par défaut, Radix le rend au déclencheur du Dialog, le bouton "Nouvelle séance").
+    // (par défaut, Radix le rend au déclencheur du Dialog, le bouton « Ajouter une séance »).
     const slotTriggerRef = useRef<HTMLElement | null>(null);
 
     const openSlot: SlotSelectHandler = (date, time, trigger) => {
@@ -274,7 +274,7 @@ const Agenda = () => {
                         onCreated={scrollSeanceIntoView}
                     >
                         <Button
-                            aria-label="Nouvelle séance"
+                            aria-label="Ajouter une séance"
                             onClick={() => {
                                 slotTriggerRef.current = null;
                                 // Sur une autre semaine (ou un autre jour au téléphone), propose
@@ -286,7 +286,7 @@ const Agenda = () => {
                             }}
                         >
                             <CalendarPlus />
-                            <span className="hidden sm:inline">Nouvelle séance</span>
+                            <span className="hidden sm:inline">Ajouter une séance</span>
                         </Button>
                     </SeanceModal>
                     <Button variant="outline" onClick={goToToday}>

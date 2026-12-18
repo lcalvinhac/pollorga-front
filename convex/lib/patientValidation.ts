@@ -6,7 +6,7 @@
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const LAST_NAME_REQUIRED = "Veuillez renseigner le nom.";
-export const EMAIL_INVALID = "Adresse email invalide.";
+export const EMAIL_INVALID = "Adresse e-mail invalide.";
 
 /** Longueur maximale du prénom, du nom et de l'email (aussi le `maxLength` des champs). */
 export const PATIENT_TEXT_MAX_LENGTH = 120;

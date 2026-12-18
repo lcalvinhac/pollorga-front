@@ -40,14 +40,14 @@ const PatientCreateModal = () => {
         try {
 
             await createPatient.mutate({ ...patientInfo })
-            toast.success("Patient ajouté !")
+            toast.success("Patient ajouté")
             onClose()
             reset()
 
         } catch (error) {
             // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
             toast.error(
-                convexErrorMessage(error, "Le patient n'a pas pu être ajouté...")
+                convexErrorMessage(error, "Le patient n'a pas pu être ajouté. Réessayez.")
             )
         }
     }
@@ -57,7 +57,7 @@ const PatientCreateModal = () => {
             <DialogContent>
                 <form onSubmit={handleSubmit} noValidate className="flex flex-col">
                     <DialogTitle>
-                        Informations personnelles
+                        Ajouter un patient
                     </DialogTitle>
                     <PatientForm disabled={!isOpen} errors={errors} onFieldChange={clearError} />
                     <DialogFooter>

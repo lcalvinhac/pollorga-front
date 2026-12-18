@@ -20,7 +20,7 @@ export const TimeSlotStatus = ({ timeSlot }: TimeSlotStatusProps) => {
         </div>
       )}
       {timeSlot.status === "checking" && (
-        <div className="text-muted-foreground">Vérification...</div>
+        <div className="text-muted-foreground">Vérification…</div>
       )}
       {timeSlot.status === "error" && (
         <div>Impossible de vérifier la disponibilité du créneau, réessayez.</div>

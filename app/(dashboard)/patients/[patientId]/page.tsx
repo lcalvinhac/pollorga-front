@@ -6,7 +6,7 @@ import { api } from "@/convex/_generated/api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { usePatientModal } from "@/store/use-patient-modal";
 import { useQuery } from "convex/react";
-import { ArrowLeft, ClipboardPlus, Save, X } from "lucide-react";
+import { ArrowLeft, Pencil, Save, X } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -97,12 +97,12 @@ const PatientPage = () => {
                 id: patient._id,
                 ...patientInfo,
             });
-            toast.success("Les informations du patient ont été mise à jour !")
+            toast.success("Les informations du patient ont été mises à jour")
             setEditing(false);
         } catch (error) {
             // Pas de log de l'erreur brute : une erreur de validation recopie les données du patient.
             toast.error(
-                convexErrorMessage(error, "Les informations du patient n'ont pas pu être mises à jour...")
+                convexErrorMessage(error, "Les informations du patient n'ont pas pu être mises à jour. Réessayez.")
             );
         }
     };
@@ -159,7 +159,7 @@ const PatientPage = () => {
                 <div>
                     {!editing ? (
                         <Button onClick={() => setEditing(true)}>
-                            <ClipboardPlus />
+                            <Pencil />
                             Modifier les informations personnelles
                         </Button>
                     ) : (

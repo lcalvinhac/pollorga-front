@@ -75,7 +75,7 @@ export const NoteModal = ({
             </DialogTitle>
         </DialogHeader>
         <Textarea
-          placeholder="Écrivez votre note ici..."
+          placeholder="Écrivez votre note ici…"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="min-h-[200px]"
