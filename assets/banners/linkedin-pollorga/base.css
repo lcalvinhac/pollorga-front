@@ -1,0 +1,84 @@
+/* Bannière LinkedIn Pollorga : direction « Crème », retenue le 2026-12-18.
+   Couleurs et polices : docs/brand-guidelines.md (§2, §3). Aucune couleur hors palette. */
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-weight: 100 900;
+  font-style: normal;
+  src: url("fonts/hanken-grotesk-latin.woff2") format("woff2");
+}
+
+:root {
+  --ink: #1d2734;        /* foreground, primary */
+  --cream: #f6f5ee;      /* background */
+  --card: #ffffff;
+  --calm: #eae7dc;       /* secondary */
+  --muted-fg: #676d74;
+  --brand: #306aa1;
+  --brand-soft: #e7f0f8;
+  --gold: #dfb03a;       /* jamais en texte */
+  --border: #e0ddd2;
+  --input: #d3d0c5;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { background: #888; }
+
+body {
+  font-family: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "kern";
+}
+
+.banner {
+  position: relative;
+  width: 1584px;
+  height: 396px;
+  overflow: hidden;
+}
+
+.lockup {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.lockup svg { display: block; flex: none; }
+.lockup span {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.icon {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* Repères de prévisualisation (?guides dans l'URL) : jamais dans l'export.
+   Zone de la photo de profil sur un profil vu sur ordinateur : estimation, LinkedIn ne publie pas de gabarit exact. */
+.guides .banner::after {
+  content: "";
+  position: absolute;
+  left: 48px;
+  top: 200px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  border: 3px dashed #d00;
+  background: rgba(221, 0, 0, 0.08);
+  pointer-events: none;
+}
+.guides .banner::before {
+  content: "";
+  position: absolute;
+  inset: 40px 80px;
+  border: 1px dashed rgba(221, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 10;
+}

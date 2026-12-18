@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pollorga, bannière LinkedIn : Crème</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .banner {
+    background: var(--cream);
+    color: var(--ink);
+  }
+  /* Filet or vertical : seul accent, comme le liseré d'une séance de suivi */
+  .rule {
+    position: absolute;
+    left: 560px;
+    top: 92px;
+    width: 4px;
+    height: 212px;
+    border-radius: 2px;
+    background: var(--gold);
+  }
+  .content {
+    position: absolute;
+    left: 604px;
+    top: 0;
+    bottom: 0;
+    right: 96px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+  }
+  .lockup span { font-size: 30px; }
+  h1 {
+    font-size: 54px;
+    line-height: 1.08;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .features {
+    display: flex;
+    gap: 36px;
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--muted-fg);
+  }
+  .features li {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .features .icon { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="banner" id="banner">
+  <div class="rule" aria-hidden="true"></div>
+  <div class="content">
+    <div class="lockup">
+      <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1D2734"/><path d="M24 48V18h10a10 10 0 0 1 0 20H24" fill="none" stroke="#F6F5EE" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="28" r="3.5" fill="#DFB03A"/></svg>
+      <span>Pollorga</span>
+    </div>
+    <h1>Agenda, patientèle et facturation,<br>pour les praticiens en libéral.</h1>
+    <ul class="features">
+      <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>Séances de suivi et de bilan</li>
+      <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 12h5"/><path d="M16 9.5a4 4 0 1 0 0 5.2"/></svg>Factures envoyées par e-mail</li>
+    </ul>
+  </div>
+</div>
+<script>if (location.search.includes("guides")) document.documentElement.classList.add("guides");</script>
+</body>
+</html>
