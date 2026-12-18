@@ -205,12 +205,12 @@ const SeanceModal = ({
         }
       }
 
-      toast.success(dates.length > 1 ? `${dates.length} séances ajoutées !` : "Séance ajoutée !");
+      toast.success(dates.length > 1 ? `${dates.length} séances ajoutées` : "Séance ajoutée");
       onClose();
       onCreated?.({ date, time, duration });
     } catch (error) {
       console.error(error);
-      toast.error(`Erreur lors de la création des séances : ${errorMessage(error)}`);
+      toast.error(`Les séances n'ont pas pu être ajoutées : ${errorMessage(error)}`);
     }
   };
 
@@ -249,7 +249,7 @@ const SeanceModal = ({
                     <span className="truncate">
                       {selectedPatient
                         ? `${selectedPatient.firstName} ${selectedPatient.lastName}`
-                        : "Sélectionner un patient..."}
+                        : "Sélectionner un patient…"}
                     </span>
                     <ChevronsUpDown className="opacity-50" aria-hidden="true" />
                   </Button>
@@ -257,13 +257,13 @@ const SeanceModal = ({
                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" aria-label="Rechercher un patient">
                   <Command shouldFilter={false}>
                     <CommandInput
-                      placeholder="Rechercher un patient..."
+                      placeholder="Rechercher un patient…"
                       value={patientSearch}
                       onValueChange={setPatientSearch}
                     />
                     <CommandList>
                       <CommandEmpty>
-                        {patients === undefined ? "Chargement..." : "Aucun patient trouvé."}
+                        {patients === undefined ? "Chargement…" : "Aucun patient trouvé."}
                       </CommandEmpty>
                       <CommandGroup>
                         {matchingPatients.map((patient) => (
@@ -298,7 +298,7 @@ const SeanceModal = ({
             <Label htmlFor="seance-type" className="text-xs font-normal">Type de séance</Label>
             <Select onValueChange={handleTypeChange} value={seanceInfo.type}>
               <SelectTrigger id="seance-type" aria-invalid={!!errors.type}>
-                <SelectValue placeholder="Sélectionner un type..."/>
+                <SelectValue placeholder="Sélectionner un type…"/>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="Suivi">Séance de suivi</SelectItem>
@@ -369,7 +369,7 @@ const SeanceModal = ({
                   <Label htmlFor="recurrence-frequency" className="text-xs font-normal">Fréquence</Label>
                   <Select onValueChange={handleRecurrenceFrequencyChange} value={seanceInfo.recurrenceFrequency ?? ""}>
                     <SelectTrigger id="recurrence-frequency" aria-invalid={!!errors.recurrenceFrequency}>
-                      <SelectValue placeholder="Sélectionner la fréquence..." />
+                      <SelectValue placeholder="Sélectionner la fréquence…" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="weekly">Hebdomadaire</SelectItem>

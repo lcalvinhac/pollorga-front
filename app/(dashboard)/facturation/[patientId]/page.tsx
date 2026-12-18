@@ -164,8 +164,8 @@ const BillingPage = () => {
     }
 
     // Les deux chemins d'envoi passent par la même confirmation, qui affiche le destinataire
-    // (désactivée tant qu'il n'y a ni aperçu ni adresse email).
-    const sendHeader = alreadyBilled ? "Envoyer un mail de relance ?" : "Envoyer la facture par email";
+    // (désactivée tant qu'il n'y a ni aperçu ni adresse e-mail).
+    const sendHeader = alreadyBilled ? "Envoyer une relance par e-mail ?" : "Envoyer la facture par e-mail";
     const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées. " : ""}La facture sera envoyée à ${patient.email}. Continuer ?`;
 
     // Requête vers /api/generate-invoice pour la sélection courante. Le mois facturé est celui
@@ -201,7 +201,7 @@ const BillingPage = () => {
 
     const handlePreview = async () => {
         if (selectedSeances.length === 0) {
-            toast.warning("Aucune séance sélectionnée !")
+            toast.warning("Sélectionnez au moins une séance");
             return;
         }
 
@@ -223,7 +223,7 @@ const BillingPage = () => {
             previewRef.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
         } catch (error) {
             console.error("Error generating invoice:", error);
-            toast.error("Erreur lors de la génération de la facture");
+            toast.error("La génération de la facture a échoué. Réessayez.");
         }
     }
 
@@ -277,7 +277,7 @@ const BillingPage = () => {
 
     const handleDownload = async () => {
         if (!invoiceHTML) {
-            toast.warning("Veuillez générer la facture pour pouvoir la télécharger !");
+            toast.warning("Prévisualisez la facture avant de la télécharger");
             return;
         }
 
@@ -300,7 +300,7 @@ const BillingPage = () => {
                 return;
             }
             console.error("Le téléchargement a échoué", error);
-            toast.error(error instanceof PdfGenerationError ? `Le téléchargement a échoué : ${error.message}` : "Le téléchargement a échoué");
+            toast.error(error instanceof PdfGenerationError ? `Le téléchargement a échoué : ${error.message}` : "Le téléchargement a échoué. Réessayez.");
         } finally {
             setIsDownloading(false);
         }
@@ -311,12 +311,12 @@ const BillingPage = () => {
 
         const firstSeance = selectedSeances[0];
         if (!firstSeance) {
-            toast.warning("Aucune séance sélectionnée !");
+            toast.warning("Sélectionnez au moins une séance");
             setIsSending(false);
             return;
         }
         if (!invoiceHTML || !patient?.email) {
-            toast.warning("Veuillez générer la facture et vérifier l'email du patient");
+            toast.warning("Prévisualisez la facture et vérifiez l'e-mail du patient");
             setIsSending(false);
             return;
         }
@@ -346,7 +346,7 @@ const BillingPage = () => {
                 throw new Error(error.error || emailResponse.statusText);
             }
 
-            toast.success("Email envoyé avec succès !");
+            toast.success(`Facture envoyée à ${patient.firstName} ${patient.lastName}`);
             setIsSendEnabled(false);
 
             // Une seule mutation (transaction) : toutes les séances sont marquées ou aucune.
@@ -354,7 +354,7 @@ const BillingPage = () => {
                 await markBilled.mutate({ ids: selectedSeances.map((seance) => seance._id) });
             } catch (error) {
                 console.error("Marquage facturé échoué:", error);
-                toast.warning("Email envoyé, mais les séances n'ont pas pu être marquées comme facturées. Ne renvoyez pas la facture : réessayez le marquage ou corrigez-le à la main.");
+                toast.warning("E-mail envoyé, mais les séances n'ont pas pu être marquées comme facturées. Ne renvoyez pas la facture : réessayez le marquage ou corrigez-le à la main.");
             }
         } catch (error) {
             if (error instanceof ProfileIncompleteError) {
@@ -362,7 +362,7 @@ const BillingPage = () => {
                 return;
             }
             console.error("Erreur lors de l'envoi:", error);
-            toast.error(error instanceof PdfGenerationError ? `L'envoi de l'email a échoué : ${error.message}` : "L'envoi de l'email a échoué");
+            toast.error(error instanceof PdfGenerationError ? `L'envoi de l'e-mail a échoué : ${error.message}` : "L'envoi de l'e-mail a échoué. Réessayez.");
         } finally {
             setIsSending(false);
         }
@@ -371,7 +371,7 @@ const BillingPage = () => {
     return (
         <div className="grid grid-cols-1 gap-6 p-8 pb-24 lg:h-full lg:grid-cols-2 lg:pb-8">
             {isSending && (
-                <LoadingSpinner size={64} variant="fullscreen" text={"Envoi du mail en cours..."}/>
+                <LoadingSpinner size={64} variant="fullscreen" text="Envoi de l'e-mail en cours…"/>
             )}
             {/* Left Section - Séance Selection */}
             <div className="flex flex-col gap-8 no-scrollbar lg:min-h-0 lg:overflow-auto">
@@ -387,7 +387,7 @@ const BillingPage = () => {
                             <div className="w-[220px]">
                                 <NativeSelect
                                     aria-label="Patient"
-                                    placeholder="Sélectionner un patient..."
+                                    placeholder="Sélectionner un patient…"
                                     value={selectedPatientId ?? ""}
                                     onChange={(e) => {
                                         const nextId = e.target.value;
@@ -445,7 +445,7 @@ const BillingPage = () => {
                             >
                                 <Button className="w-full">
                                     <Send />
-                                    Envoyer par email
+                                    Envoyer par e-mail
                                 </Button>
                             </ConfirmModal>
                         )}
@@ -467,7 +467,7 @@ const BillingPage = () => {
                             className="flex items-center gap-2 text-lg font-semibold transition-colors hover:text-brand"
                         >
                             <ChevronDown className={cn("size-5 transition-transform duration-200", isSendEnabled && "rotate-180")} />
-                            Envoyer un mail personnalisé
+                            Envoyer un e-mail personnalisé
                         </button>
                     </h2>
                     {

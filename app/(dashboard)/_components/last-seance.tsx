@@ -29,10 +29,10 @@ const LastSeance = ({ lastSeance }: LastSeanceProps) => {
 
         removeNote.mutate({ id: note._id })
             .then(() => {
-                toast.success("Note supprimée !");
+                toast.success("Note supprimée");
                 setIsNoteModalOpen(false);
             })
-            .catch(() => toast.error("La note n'a pas pu être supprimée..."));
+            .catch(() => toast.error("La note n'a pas pu être supprimée. Réessayez."));
     };
 
     const onUpdateNote = (text: string) => {
@@ -40,10 +40,10 @@ const LastSeance = ({ lastSeance }: LastSeanceProps) => {
 
         updateNote.mutate({ id: note._id, text })
             .then(() => {
-                toast.success("Note mise à jour !");
+                toast.success("Note modifiée");
                 setIsNoteModalOpen(false);
             })
-            .catch(() => toast.error("La note n'a pas pu être mise à jour..."));
+            .catch(() => toast.error("La note n'a pas pu être modifiée. Réessayez."));
     };
 
     // La date est déjà au format YYYY-MM-DD : pas de conversion (toISOString() décale en UTC).

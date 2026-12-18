@@ -35,13 +35,13 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
         if (!editText.trim()) return;
         updateNote.mutate({ id, text: editText })
             .then(() => closeEditor(id))
-            .catch(() => toast.error("La note n'a pas pu être mise à jour..."));
+            .catch(() => toast.error("La note n'a pas pu être modifiée. Réessayez."));
     };
 
     const handleDeleteNote = (id: Id<"notes">) => {
         deleteNote.mutate({ id })
             .then(() => toast.success("Note supprimée"))
-            .catch(() => toast.error("La note n'a pas pu être supprimée..."));
+            .catch(() => toast.error("La note n'a pas pu être supprimée. Réessayez."));
     };
 
     if (!notes) return null;

@@ -81,9 +81,9 @@ const PatientsList = () => {
             <TableHeader>
                 <TableRow className="hover:bg-transparent">
                     <TableHead>Nom</TableHead>
-                    <TableHead className="hidden md:table-cell">Email</TableHead>
+                    <TableHead className="hidden md:table-cell">E-mail</TableHead>
                     <TableHead>Statut du suivi</TableHead>
-                    <TableHead className="hidden md:table-cell">Dernier rdv.</TableHead>
+                    <TableHead className="hidden md:table-cell">Dernière séance</TableHead>
                     <TableHead>Facturation</TableHead>
                     <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>

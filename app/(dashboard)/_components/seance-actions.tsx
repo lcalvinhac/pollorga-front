@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
-import { Pencil, HandCoins, ClockFading, CalendarX2, Shuffle, Info } from "lucide-react";
+import { Pencil, ReceiptEuro, ClockFading, CalendarX2, CalendarClock, Info } from "lucide-react";
 import { toast } from "sonner";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
@@ -71,17 +71,17 @@ export const SeanceActions = ({
     if (existingNote) {
       updateNote.mutate({ id: existingNote._id, text })
         .then(() => {
-          toast.success("Note mise à jour !");
+          toast.success("Note modifiée");
           setIsNoteModalOpen(false);
         })
-        .catch(() => toast.error("La note n'a pas pu être mise à jour..."));
+        .catch(() => toast.error("La note n'a pas pu être modifiée. Réessayez."));
     } else {
       addNote.mutate({ text, patientId, seanceId: id })
         .then(() => {
-          toast.success("Note ajoutée !");
+          toast.success("Note ajoutée");
           setIsNoteModalOpen(false);
         })
-        .catch(() => toast.error("La note n'a pas pu être ajoutée..."));
+        .catch(() => toast.error("La note n'a pas pu être ajoutée. Réessayez."));
     }
   };
 
@@ -90,22 +90,22 @@ export const SeanceActions = ({
 
     removeNote.mutate({ id: existingNote._id })
       .then(() => {
-        toast.success("Note supprimée !");
+        toast.success("Note supprimée");
         setIsNoteModalOpen(false);
       })
-      .catch(() => toast.error("La note n'a pas pu être supprimée..."));
+      .catch(() => toast.error("La note n'a pas pu être supprimée. Réessayez."));
   };
 
   const onUpdate = (newDate: string, newTime: string) => {
     updateSeance.mutate({ id, date: newDate, time: newTime })
-      .then(() => toast.success("Séance modifiée !"))
-      .catch((error) => toast.error(convexErrorMessage(error, "La séance n'a pas pu être modifiée...")));
+      .then(() => toast.success("Séance déplacée"))
+      .catch((error) => toast.error(convexErrorMessage(error, "La séance n'a pas pu être déplacée. Réessayez.")));
   };
 
   const onDelete = () => {
     removeSeance.mutate({ id })
-    .then(() => toast.success("Séance supprimée !"))
-    .catch(() => toast.error("La séance n'a pas pu être supprimée..."))
+    .then(() => toast.success("Séance supprimée"))
+    .catch(() => toast.error("La séance n'a pas pu être supprimée. Réessayez."))
   }
 
   const onSplitSeance = (newDate: string, newTime: string, newDuration: number) => {
@@ -115,8 +115,8 @@ export const SeanceActions = ({
       newTime,
       newDuration,
     })
-    .then(() => toast.success("Séance scindée avec succès !"))
-    .catch((error) => toast.error(convexErrorMessage(error, "Erreur lors de la scission de la séance")));
+    .then(() => toast.success("Séance écourtée"))
+    .catch((error) => toast.error(convexErrorMessage(error, "La séance n'a pas pu être écourtée. Réessayez.")));
   };
 
   return (
@@ -139,7 +139,7 @@ export const SeanceActions = ({
 
           {/* Facturation */}
           <DropdownMenuItem onSelect={() => router.push(`/facturation/${patientId}?date=${date}`)} className="p-3 cursor-pointer">
-            <HandCoins className="h-4 w-4 mr-2"/>
+            <ReceiptEuro className="h-4 w-4 mr-2"/>
             Facturation
           </DropdownMenuItem>
 
@@ -160,7 +160,7 @@ export const SeanceActions = ({
 
           {/* Déplacer la séance */}
           <DropdownMenuItem onSelect={() => setIsUpdateModalOpen(true)}>
-            <Shuffle className="h-4 w-4 mr-2"/>
+            <CalendarClock className="h-4 w-4 mr-2"/>
             Déplacer la séance
           </DropdownMenuItem>
 

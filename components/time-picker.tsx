@@ -29,7 +29,7 @@ const TimePicker = ({
                             {value || (
                                 <div className="flex gap-2 items-center">
                                     <Clock size={18}/>
-                                    Choisir une heure...
+                                    Choisir une heure…
                                 </div>
 
                             )}

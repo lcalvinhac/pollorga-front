@@ -72,7 +72,7 @@ const PractitionerForm = ({ profile }: { profile: Doc<"practitioners"> | null })
             await upsert.mutate(values);
             toast.success("Profil enregistré");
         } catch (error) {
-            toast.error(convexErrorMessage(error, "Le profil n'a pas pu être enregistré..."));
+            toast.error(convexErrorMessage(error, "Le profil n'a pas pu être enregistré. Réessayez."));
         }
     };
 

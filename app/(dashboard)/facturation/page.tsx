@@ -138,7 +138,7 @@ export default function BillingPage() {
 
     } catch (error) {
       console.error("Impossible de mettre à jour le statut de facturation", error);
-      toast.error(`Impossible de mettre à jour le statut de facturation pour ${patientName}`);
+      toast.error(`Le statut de facturation de ${patientName} n'a pas pu être mis à jour. Réessayez.`);
     }
   }
 

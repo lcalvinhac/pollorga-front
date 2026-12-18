@@ -108,7 +108,7 @@ const PatientForm = ({
             </div>
             {/* Email Select */}
             <div className="col-span-2">
-                <Label htmlFor="email" className="text-xs font-normal">Email</Label>
+                <Label htmlFor="email" className="text-xs font-normal">E-mail</Label>
                 <Input
                     id="email"
                     name="email"
@@ -147,7 +147,7 @@ const PatientForm = ({
                     onCheckedChange={(checked: boolean) => handleDirectPaymentChange(checked === true)}
                 />
                 <div className="flex flex-col">
-                    <Label htmlFor="directPayment" className="text-xs font-normal">Règlement direct</Label>
+                    <Label htmlFor="directPayment" className="text-xs font-normal">Paiement direct</Label>
                     <span id={directPaymentHintId} className="text-xs text-muted-foreground">Le patient règle à chaque séance, pas de facture mensuelle</span>
                 </div>
             </div>
