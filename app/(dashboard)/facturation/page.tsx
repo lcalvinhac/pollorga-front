@@ -300,72 +300,72 @@ export default function BillingPage() {
         </Card>
 
         <div className="md:col-span-2">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Patient</TableHead>
-                <TableHead className="text-right">Séances</TableHead>
-                <TableHead>Payé</TableHead>
-                <TableHead>Méthode</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {monthlySeances?.length === 0 && (
+          {monthlySeances?.length === 0 ? (
+            // Pas de tableau vide : une table sans ligne défile seule sur mobile (axe scrollable-region-focusable).
+            <Card>
+              <p className="py-6 text-center text-sm text-muted-foreground">Aucune séance ce mois-ci.</p>
+            </Card>
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
-                    Aucune séance ce mois-ci.
-                  </TableCell>
+                  <TableHead>Patient</TableHead>
+                  <TableHead className="text-right">Séances</TableHead>
+                  <TableHead>Payé</TableHead>
+                  <TableHead>Méthode</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
                 </TableRow>
-              )}
-              {monthlySeances?.map((billing) => {
-                return (
-                  <TableRow key={billing.patientId}>
-                    <TableCell className="font-medium">
-                      <button
-                        type="button"
-                        className="text-left transition-colors hover:text-brand"
-                        onClick={() => router.push(`/facturation/${billing.patientId}`)}
-                      >
-                        {billing.patientName}
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-right tabular">
-                      {billing.sessionCount}
-                    </TableCell>
-                    <TableCell>
-                      {billing.directPayment ?
-                        <span className="text-muted-foreground">—</span> : (
-                          <div className="flex items-center gap-2">
-                            <Switch
-                              aria-label={`Paiement reçu pour ${billing.patientName}`}
-                              // Payé quand le patient a au moins une séance ce mois-ci et qu'elles sont toutes marquées payées en base.
-                              checked={billing.sessionCount > 0 && billing.paidCount === billing.sessionCount}
-                              onCheckedChange={(checked) => void setBillingState(billing.patientId, checked, billing.patientName)}
-                            />
-                            {billing.paidCount > 0 && billing.paidCount < billing.sessionCount && (
-                              <span
-                                className={cn("text-xs text-muted-foreground tabular")}
-                                title={`${billing.paidCount} séance(s) payée(s) sur ${billing.sessionCount}`}
-                              >
-                                {billing.paidCount}/{billing.sessionCount} payées
-                              </span>
-                            )}
-                          </div>
-                        )
-                      }
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {billing.directPayment ? "Paiement direct" : "Facturation"}
-                    </TableCell>
-                    <TableCell className="text-right font-medium tabular">
-                      {formatEuros(billing.total)}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {monthlySeances?.map((billing) => {
+                  return (
+                    <TableRow key={billing.patientId}>
+                      <TableCell className="font-medium">
+                        <button
+                          type="button"
+                          className="text-left transition-colors hover:text-brand"
+                          onClick={() => router.push(`/facturation/${billing.patientId}`)}
+                        >
+                          {billing.patientName}
+                        </button>
+                      </TableCell>
+                      <TableCell className="text-right tabular">
+                        {billing.sessionCount}
+                      </TableCell>
+                      <TableCell>
+                        {billing.directPayment ?
+                          <span className="text-muted-foreground">—</span> : (
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                aria-label={`Paiement reçu pour ${billing.patientName}`}
+                                // Payé quand le patient a au moins une séance ce mois-ci et qu'elles sont toutes marquées payées en base.
+                                checked={billing.sessionCount > 0 && billing.paidCount === billing.sessionCount}
+                                onCheckedChange={(checked) => void setBillingState(billing.patientId, checked, billing.patientName)}
+                              />
+                              {billing.paidCount > 0 && billing.paidCount < billing.sessionCount && (
+                                <span
+                                  className={cn("text-xs text-muted-foreground tabular")}
+                                  title={`${billing.paidCount} séance(s) payée(s) sur ${billing.sessionCount}`}
+                                >
+                                  {billing.paidCount}/{billing.sessionCount} payées
+                                </span>
+                              )}
+                            </div>
+                          )
+                        }
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {billing.directPayment ? "Paiement direct" : "Facturation"}
+                      </TableCell>
+                      <TableCell className="text-right font-medium tabular">
+                        {formatEuros(billing.total)}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
         </div>
       </div>
     </div>
