@@ -45,5 +45,21 @@ next-env.d.ts
 /.clerk/
 /convex/migrateUserId.ts
 
+# editor swap files
+*.swp
+*.swo
+
+# Claude Code: local state, agent worktrees, generated output
 .claude/worktrees/
 .claude/agents/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+# ux-audit skill: third-party install (npx skills) and its generated reports/evidence
+.agents/
+.claude/skills/ux-audit
+.audit/evidence/
+.audit/reports/
+# before/after screenshots taken by agents
+docs/screenshots/
+# local archive of the above, kept out of git
+.archive/
