@@ -1,6 +1,7 @@
 import { capitalize, formatDateToFrLocale, parseLocalDate } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
 import { escapeHtml } from "@/lib/escape-html";
+import { formatEuros } from "@/lib/billing";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { INVOICE_CSS } from "./invoice-styles";
 import type { PractitionerProfile } from "../_lib/practitioner-profile";
@@ -30,7 +31,7 @@ function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
                   <td>${escapeHtml(formatDateToFrLocale(seance.date))}</td>
                   <td>${escapeHtml(seance.type)}</td>
                   <td>${escapeHtml(seance.duration)} min</td>
-                  <td>${rate === null ? "À définir" : `${escapeHtml(rate)} €`}</td>
+                  <td>${rate === null ? "À définir" : escapeHtml(formatEuros(rate))}</td>
                 </tr>
               `;
     })
@@ -46,9 +47,9 @@ function adeliOrRppsLabel(value: string): string {
 function renderPractitionerIdentifiers(practitioner: PractitionerProfile): string {
   const lines: string[] = [];
   if (practitioner.address) lines.push(escapeHtml(practitioner.address));
-  if (practitioner.siret) lines.push(`SIRET : ${escapeHtml(practitioner.siret)}`);
+  if (practitioner.siret) lines.push(`SIRET&nbsp;: ${escapeHtml(practitioner.siret)}`);
   if (practitioner.adeliOrRpps) {
-    lines.push(`${adeliOrRppsLabel(practitioner.adeliOrRpps)} : ${escapeHtml(practitioner.adeliOrRpps)}`);
+    lines.push(`${adeliOrRppsLabel(practitioner.adeliOrRpps)}&nbsp;: ${escapeHtml(practitioner.adeliOrRpps)}`);
   }
   return lines.map((line) => `<p>${line}</p>`).join("\n            ");
 }
@@ -71,7 +72,7 @@ export function generateInvoiceHtml(
   const profession = escapeHtml(practitioner.profession);
   const contactEmail = escapeHtml(practitioner.contactEmail);
 
-  const totalAmount = seances.reduce((sum, seance) => sum + (seanceRate(seance) ?? 0), 0);
+  const totalAmount = escapeHtml(formatEuros(seances.reduce((sum, seance) => sum + (seanceRate(seance) ?? 0), 0)));
 
   const firstSeanceDate = parseLocalDate(seances[0].date);
   const month = escapeHtml(capitalize(firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })));
@@ -96,28 +97,28 @@ export function generateInvoiceHtml(
           <div class="practitioner-info">
             <h1>${practitionerName}</h1>
             <p>${profession}</p>
-            <p>📧 ${contactEmail}</p>
+            <p>${contactEmail}</p>
             ${renderPractitionerIdentifiers(practitioner)}
           </div>
           <div class="invoice-details">
-            <h2>FACTURE</h2>
+            <h2>Facture</h2>
             ${
               invoiceNumber === null
-                ? "<p>Aperçu : numéro attribué au téléchargement ou à l'envoi</p>"
+                ? "<p>Aperçu&nbsp;: numéro attribué au téléchargement ou à l'envoi</p>"
                 : `<p>Facture n° ${escapeHtml(invoiceNumber)}</p>`
             }
-            <p>Date: ${today}</p>
-            <p>Période: ${month}</p>
+            <p>Date&nbsp;: ${today}</p>
+            <p>Période&nbsp;: ${month}</p>
           </div>
         </div>
 
         <!-- Patient Info -->
         <div class="patient-info">
           <h3>
-            Patient: ${firstName} ${lastName}
-            ${hasNewPatientRate ? '<span class="new-patient-badge">Nouveau Patient</span>' : ""}
+            Patient&nbsp;: ${firstName} ${lastName}
+            ${hasNewPatientRate ? '<span class="new-patient-badge">Nouveau patient</span>' : ""}
           </h3>
-          <p>Facture pour les séances du mois de : ${month}</p>
+          <p>Facture pour les séances du mois de&nbsp;: ${month}</p>
         </div>
 
         <!-- Seances Table -->
@@ -138,31 +139,32 @@ export function generateInvoiceHtml(
         <!-- Total Section -->
         <div class="total-section">
           <div class="total-row">
-            <span>Nombre de séances :</span>
+            <span>Nombre de séances&nbsp;:</span>
             <span>${seances.length}</span>
           </div>
           <div class="total-row">
-            <span>Sous-total:</span>
-            <span>${totalAmount} €</span>
+            <span>Sous-total&nbsp;:</span>
+            <span>${totalAmount}</span>
           </div>
           <div class="total-row">
-            <span><strong>TOTAL À PAYER:</strong></span>
-            <span><strong>${totalAmount} €</strong></span>
+            <span>Total à payer&nbsp;:</span>
+            <span>${totalAmount}</span>
           </div>
         </div>
 
         <!-- Payment Info -->
         <div class="payment-info">
-          <h4>💳 Informations de paiement</h4>
-          <p><strong>Mode de paiement:</strong> Espèces / Chèque / Virement</p>
-          <p><strong>Échéance:</strong> Paiement à réception de facture</p>
-          <p><strong>Note:</strong> Cette facture peut être utilisée pour vos remboursements mutuelle/assurance.</p>
+          <h4>Informations de paiement</h4>
+          <p><strong>Mode de paiement&nbsp;:</strong> Espèces / Chèque / Virement</p>
+          <p><strong>Échéance&nbsp;:</strong> Paiement à réception de facture</p>
+          <p><strong>Note&nbsp;:</strong> Cette facture peut être utilisée pour vos remboursements mutuelle/assurance.</p>
         </div>
 
         <!-- Footer -->
         <div class="footer">
           <p>Merci pour votre confiance • ${practitionerName} - ${profession}</p>
           <p>Cette facture a été générée le ${today} à ${nowTime}</p>
+          <p class="footer-mention">Facture établie avec Pollorga</p>
         </div>
       </div>
     </body>
