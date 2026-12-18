@@ -270,7 +270,9 @@ export const monthly_seance_by_patient_id = query({
             const part = await ctx.db.get(split.partId);
             return part && part.userId === userId ? part : null;
         }));
-        return [...seances, ...outOfMonthParts.filter((part) => part !== null)];
+        // L'index ne trie que par date : on trie par heure pour que les séances d'un même jour
+        // ne restent pas dans l'ordre de création.
+        return [...seances, ...outOfMonthParts.filter((part) => part !== null)].sort(compareSeanceDateTime);
     }
 })
 
