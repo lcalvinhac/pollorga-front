@@ -2,7 +2,7 @@
 
 import qs from "query-string"
 import { Search } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { ChangeEvent } from "react";
 import {
   useEffect,
@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import useDebounce from "@/hooks/use-debounce-value";
 
 const SearchInput = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [value, setValue] = useState(searchParams.get("search") || "");
@@ -31,8 +30,10 @@ const SearchInput = () => {
         },
       }, { skipEmptyString: true, skipNull: true })
 
-      router.replace(url)
-  }, [debouncedValue, router])
+      // Pas de router.replace : hors ligne, Next repasse par une navigation
+      // complète. Next 15 synchronise useSearchParams avec l'API History.
+      window.history.replaceState(null, "", url)
+  }, [debouncedValue])
   return (
     <div className="relative w-full max-w-sm">
       <Search
