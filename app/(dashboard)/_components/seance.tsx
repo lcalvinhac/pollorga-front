@@ -18,6 +18,8 @@ const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: bo
     const heightInRems = (durationMinutes / 15) * 1;
     const topInRems = (startMinutes / 15) * 1;
     const endTime = minutesToTime(timeToMinutes(seance.time) + durationMinutes);
+    const displayName = patientName ?? "Patient introuvable";
+    const isShort = heightInRems < 3;
 
     return (
         <SeanceActions
@@ -36,6 +38,7 @@ const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: bo
                     "absolute left-0 right-0 z-[1] mx-1 rounded-md border-l-[3px] px-2 py-1 text-left",
                     "text-xs font-medium overflow-hidden",
                     "flex flex-col gap-1 cursor-pointer",
+                    isShort && "py-0",
                     "transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-lift",
                     // Sans cela, Chrome imprime sans les fonds : texte clair sur papier blanc.
                     "print:[print-color-adjust:exact]",
@@ -47,27 +50,28 @@ const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: bo
                     top: `${topInRems}rem`,
                     height: `${heightInRems}rem`,
                 }}
+                aria-label={`${displayName}, de ${seance.time} à ${endTime}, ${seance.type}`}
                 onClick={(e) => e.preventDefault()}
                 >
-                    <div className={cn(
-                        "flex",
-                        // 45 min (3rem, 40px utiles) : trois lignes serrées ; à partir d'1 h, espacées.
-                        heightInRems >= 4
-                            ? "flex-col gap-1"
-                            : heightInRems >= 3
-                                ? "flex-col gap-0.5 leading-none"
-                                : "h-full items-center justify-between",
-                    )}>
-                        <div className="min-w-0 truncate">
-                            {patientName ?? "Patient introuvable"}
+                    {isShort ? (
+                        // 15 et 30 min (moins de 3rem) : une seule ligne, nom puis heure de début.
+                        <div className="flex h-full min-w-0 items-center gap-1.5">
+                            <span className="min-w-0 truncate">{displayName}</span>
+                            <span className="shrink-0 font-mono opacity-90">{seance.time}</span>
                         </div>
-                        <div className="font-mono text-[11px] opacity-90">
-                            {seance.time}–{endTime}
+                    ) : (
+                        <div className={cn(
+                            "flex flex-col",
+                            // 45 min (3rem, 40px utiles) : trois lignes serrées ; à partir d'1 h, espacées.
+                            heightInRems >= 4 ? "gap-1" : "gap-0.5 leading-none",
+                        )}>
+                            <div className="min-w-0 truncate">{displayName}</div>
+                            <div className="font-mono opacity-90">
+                                {seance.time}–{endTime}
+                            </div>
+                            <div className="truncate">{seance.type}</div>
                         </div>
-                        <div className="text-[10px] truncate">
-                            {seance.type}
-                        </div>
-                    </div>
+                    )}
             </button>
         </SeanceActions>
     )
