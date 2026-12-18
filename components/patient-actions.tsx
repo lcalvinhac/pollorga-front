@@ -153,7 +153,7 @@ export const PatientActions = ({
         <SeanceModal
           patientId={id}
           header="Ajouter une séance"
-          description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
+          description={`Pour ${firstName} ${lastName}.`}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             triggerRef.current?.focus()
