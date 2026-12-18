@@ -28,18 +28,25 @@ function HiddenSector(props: SectorProps) {
 
 const chartConfig = {
   billedSeances: {
-    label: "Séances facturées",
+    label: "Facturées, en attente",
     color: "hsl(var(--chart-2))",
   },
   payedSeances: {
-    label: "Séances payées",
+    label: "Payées",
     color: "hsl(var(--chart-1))",
   },
   unbilledSeances: {
-    label: "Séances non facturées",
+    label: "À facturer",
     color: "hsl(var(--muted))",
   },
 } satisfies ChartConfig
+
+/** Pastille de la légende, de la couleur du segment ; le gris clair des séances à facturer reçoit un contour. */
+const LEGEND_DOT_CLASS: Record<keyof typeof chartConfig, string> = {
+  payedSeances: "bg-chart-1",
+  billedSeances: "bg-chart-2",
+  unbilledSeances: "bg-muted ring-1 ring-inset ring-input",
+};
 
 const MONTH_PARAM_REGEX = /^(\d{4})-(\d{2})$/;
 
@@ -106,13 +113,17 @@ export default function BillingPage() {
   // Tant que le mois n'est pas chargé, les cartes affichent des squelettes plutôt qu'un faux zéro.
   const isLoading = monthlySeances === undefined;
   const stats = computeBillingStats(monthlySeances);
-  const { monthTotal, billingProgress, paymentProgress } = stats;
-  const chartData = [{ unbilledSeances: stats.total - (stats.billed + stats.paid), billedSeances: stats.billed, payedSeances: stats.paid }]
-  // Une séance payée est le plus souvent aussi facturée : les deux nombres se recoupent,
-  // les non facturées se déduisent donc des seules facturées.
+  const { monthTotal, amountTotal, billingProgress, paymentProgress } = stats;
+  // Trois segments disjoints : une séance facturée puis payée ne compte qu'une fois, dans « Payées ».
+  const chartData = [{ unbilledSeances: stats.toBill, billedSeances: stats.billedUnpaid, payedSeances: stats.paid }];
+  const legend = [
+    { key: "payedSeances", count: stats.paid },
+    { key: "billedSeances", count: stats.billedUnpaid },
+    { key: "unbilledSeances", count: stats.toBill },
+  ] as const;
   const chartLabel = isLoading
     ? "État de la facturation : chargement en cours"
-    : `État de la facturation. Séances du mois : ${stats.total} ; facturées : ${stats.billed} ; payées : ${stats.paid} ; non facturées : ${stats.total - stats.billed}`;
+    : `État de la facturation. Séances du mois : ${stats.total} ; payées : ${stats.paid} ; facturées, en attente : ${stats.billedUnpaid} ; à facturer : ${stats.toBill}`;
 
   const setBillingState = async (patientId: Id<"patients">, currentPaymentStatus: boolean, patientName: string) => {
     try {
@@ -150,8 +161,15 @@ export default function BillingPage() {
         <Card className="flex flex-col gap-3 p-5">
           <CardTitle>Séances du mois</CardTitle>
           <CardContent>{isLoading ? <Skeleton className="h-9 w-16" /> : stats.total}</CardContent>
-          <CardDescription>
-            {isLoading ? <Skeleton className="h-5 w-28" /> : `${formatEuros(monthTotal)} encaissés`}
+          <CardDescription className="flex flex-col gap-1">
+            {isLoading ? (
+              <Skeleton className="h-5 w-28" />
+            ) : (
+              <>
+                <span className="tabular">{formatEuros(amountTotal)} au total</span>
+                <span className="tabular">{formatEuros(monthTotal)} encaissés</span>
+              </>
+            )}
           </CardDescription>
         </Card>
 
@@ -179,13 +197,15 @@ export default function BillingPage() {
               <CardContent><Skeleton className="h-9 w-16" /></CardContent>
               <CardDescription><Skeleton className="h-5 w-40" /></CardDescription>
             </>
-          ) : stats.paid === 0 && stats.billed === 0 ? (
-            <CardContent className="text-base font-normal text-muted-foreground">Aucune séance facturée pour l&apos;instant</CardContent>
+          ) : stats.total === 0 ? (
+            <CardContent className="text-base font-normal text-muted-foreground">Aucune séance ce mois-ci</CardContent>
           ) : (
             <>
               <CardContent>{stats.paid}</CardContent>
               <CardDescription className="flex flex-col gap-2">
-                <span className="tabular">{formatPercent(paymentProgress)} % des séances facturées ou payées</span>
+                <span className="tabular">
+                  {stats.paid} sur {stats.total} {stats.total > 1 ? "séances payées" : "séance payée"}
+                </span>
                 <Progress
                   value={paymentProgress}
                   aria-label="Progression des paiements"
@@ -197,72 +217,86 @@ export default function BillingPage() {
         </Card>
 
         {/* Diagramme état de facturation */}
-        <Card className="flex flex-col self-start p-5">
+        <Card className="flex flex-col gap-3 self-start p-5">
           <CardTitle>État de la facturation</CardTitle>
-          <div className="relative flex items-center">
-            {isLoading && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                <Skeleton className="h-8 w-12" />
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-5 w-20" />
+          {!isLoading && stats.total === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Aucune séance ce mois-ci</p>
+          ) : (
+            <>
+              <div className="relative flex items-center">
+                {isLoading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                    <Skeleton className="h-8 w-12" />
+                    <Skeleton className="h-4 w-20" />
+                  </div>
+                )}
+                <ChartContainer
+                  config={chartConfig}
+                  role="img"
+                  aria-label={chartLabel}
+                  className="mx-auto aspect-square w-full max-w-[250px]"
+                >
+                  <RadialBarChart data={chartData} startAngle={90} endAngle={-270} innerRadius={100} outerRadius={150}>
+                    <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+                    <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
+                      <Label
+                        content={({ viewBox }) => {
+                          if (!isLoading && viewBox && "cx" in viewBox && "cy" in viewBox) {
+                            return (
+                              <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle">
+                                <tspan x={viewBox.cx} y={(viewBox.cy || 0) - 6} className="fill-foreground text-3xl font-semibold">
+                                  {stats.toBill}
+                                </tspan>
+                                <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 18} className="fill-muted-foreground text-sm">
+                                  à facturer
+                                </tspan>
+                              </text>
+                            )
+                          }
+                        }}
+                      />
+                    </PolarRadiusAxis>
+                    <RadialBar
+                      dataKey="payedSeances"
+                      fill="var(--color-payedSeances)"
+                      stackId="a"
+                      cornerRadius={99}
+                      shape={HiddenSector}
+                      className="stroke-transparent"
+                    />
+                    <RadialBar
+                      dataKey="billedSeances"
+                      fill="var(--color-billedSeances)"
+                      stackId="a"
+                      cornerRadius={99}
+                      shape={HiddenSector}
+                      className="stroke-transparent"
+                    />
+                    <RadialBar
+                      dataKey="unbilledSeances"
+                      stackId="a"
+                      cornerRadius={99}
+                      shape={HiddenSector}
+                      fill="var(--color-unbilledSeances)"
+                      className="stroke-transparent"
+                    />
+                  </RadialBarChart>
+                </ChartContainer>
               </div>
-            )}
-            <ChartContainer
-              config={chartConfig}
-              role="img"
-              aria-label={chartLabel}
-              className="mx-auto aspect-square w-full max-w-[250px]"
-            >
-              <RadialBarChart data={chartData} startAngle={90} endAngle={-270} innerRadius={100} outerRadius={150}>
-                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
-                  <Label
-                    content={({ viewBox }) => {
-                      if (!isLoading && viewBox && "cx" in viewBox && "cy" in viewBox) {
-                        return (
-                          <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle">
-                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) - 12} className="fill-foreground text-3xl font-semibold">
-                              {stats.total}
-                            </tspan>
-                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 12} className="fill-muted-foreground text-sm">
-                              {stats.total > 1 ? "séances" : "séance"} ce mois-ci
-                            </tspan>
-                            <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 40} className="fill-foreground text-lg font-medium">
-                              {formatEuros(monthTotal)}
-                            </tspan>
-                          </text>
-                        )
-                      }
-                    }}
-                  />
-                </PolarRadiusAxis>
-                <RadialBar
-                  dataKey="payedSeances"
-                  fill="var(--color-payedSeances)"
-                  stackId="a"
-                  cornerRadius={99}
-                  shape={HiddenSector}
-                  className="stroke-transparent"
-                />
-                <RadialBar
-                  dataKey="billedSeances"
-                  fill="var(--color-billedSeances)"
-                  stackId="a"
-                  cornerRadius={99}
-                  shape={HiddenSector}
-                  className="stroke-transparent"
-                />
-                <RadialBar
-                  dataKey="unbilledSeances"
-                  stackId="a"
-                  cornerRadius={99}
-                  shape={HiddenSector}
-                  fill="var(--color-unbilledSeances)"
-                  className="stroke-transparent"
-                />
-              </RadialBarChart>
-            </ChartContainer>
-          </div>
+              {/* Légende chiffrée : elle porte les nombres que le graphique ne montre qu'au survol. */}
+              <ul className="flex flex-col gap-2 text-sm">
+                {legend.map(({ key, count }) => (
+                  <li key={key} className="flex items-center gap-2">
+                    <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", LEGEND_DOT_CLASS[key])} />
+                    <span className="text-muted-foreground">{chartConfig[key].label}</span>
+                    <div className="ml-auto font-medium text-foreground tabular">
+                      {isLoading ? <Skeleton className="h-4 w-6" /> : count}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </Card>
 
         <div className="md:col-span-2">

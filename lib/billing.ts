@@ -22,6 +22,15 @@ export interface BillingStats {
     billed: number;
     /** Séances payées. */
     paid: number;
+    /** Séances facturées mais pas encore payées. */
+    billedUnpaid: number;
+    /**
+     * Séances ni facturées ni payées. Une séance payée sans être facturée n'est pas à facturer :
+     * paid + billedUnpaid + toBill = total, sans compter deux fois une séance facturée et payée.
+     */
+    toBill: number;
+    /** Montant de toutes les séances du mois, en euros. */
+    amountTotal: number;
     /**
      * Montant encaissé en euros : en paiement direct, les séances passées ou du jour ;
      * sinon au prorata des séances payées.
@@ -29,10 +38,7 @@ export interface BillingStats {
     monthTotal: number;
     /** Part des séances facturées, en % (0 sans séance). */
     billingProgress: number;
-    /**
-     * Part des séances payées, en %, rapportée au plus grand des nombres de séances
-     * facturées et payées, pour rester <= 100 % quand des séances sont payées sans être facturées.
-     */
+    /** Part des séances payées, en %, rapportée à toutes les séances du mois (0 sans séance). */
     paymentProgress: number;
 }
 
@@ -41,10 +47,12 @@ export function computeBillingStats(rows: readonly PatientMonthBilling[] | undef
     let billed = 0;
     let paid = 0;
     let monthTotal = 0;
+    let amountTotal = 0;
     for (const row of rows ?? []) {
         total += row.sessionCount;
         billed += row.sessionCount - row.billableCount;
         paid += row.paidCount;
+        amountTotal += row.total;
         if (row.directPayment) {
             monthTotal += row.elapsedTotal;
         } else {
@@ -52,14 +60,16 @@ export function computeBillingStats(rows: readonly PatientMonthBilling[] | undef
             monthTotal += row.total * paidRatio;
         }
     }
-    const paymentBase = Math.max(billed, paid);
     return {
         total,
         billed,
         paid,
+        billedUnpaid: Math.max(billed - paid, 0),
+        toBill: total - Math.max(billed, paid),
+        amountTotal,
         monthTotal,
         billingProgress: total > 0 ? (billed / total) * 100 : 0,
-        paymentProgress: paymentBase > 0 ? (paid / paymentBase) * 100 : 0,
+        paymentProgress: total > 0 ? (paid / total) * 100 : 0,
     };
 }
 
