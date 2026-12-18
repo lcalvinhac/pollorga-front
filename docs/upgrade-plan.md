@@ -1,6 +1,8 @@
 # pollorga-front: audit and upgrade plan
 
-Latest audits: 2026-12-17, of `main` at `57d940a`, after phase 21. A visual audit (`ui-ux-pro-max`), a brand charter and a design-system audit, written up in `.audit/reports/2026-12-17-visual-audit.md`, `docs/brand-guidelines.md` and `docs/design-system.md`. Their results are in 1.6 and 2.14, and phases 22 to 26 fix them. No code was modified during these audits.
+Latest `ux-audit`: 2026-12-18, of `main` at `4b881b7`, after phases 22 to 26 (prompt 8 of `docs/ui-upgrade-prompts.md`). It checks every V, T and U29, and U60 to U65. Its results are in 1.7 and 2.15, and phase 27 fixes them. Report: `.audit/reports/2026-12-18-final-ux-audit.md`. No code was modified during this audit.
+
+Previous audits: 2026-12-17, of `main` at `57d940a`, after phase 21. A visual audit (`ui-ux-pro-max`), a brand charter and a design-system audit, written up in `.audit/reports/2026-12-17-visual-audit.md`, `docs/brand-guidelines.md` and `docs/design-system.md`. Their results are in 1.6 and 2.14, and phases 22 to 26 fix them. No code was modified during these audits.
 
 Previous `ux-audit`: 2026-12-15, of `main` at `501d90d`, after phase 20. Its results are in 1.5 and 2.13.
 
@@ -109,6 +111,18 @@ Prompts 1 to 3 of `docs/ui-upgrade-prompts.md`.
 U60 to U65 (phase 21) were not rechecked. The `ux-audit` after phase 21 has not been run. `tsc --noEmit` and `npm run lint` were not rerun.
 
 The V, B and T numbers of 2.14 and of phases 22 to 26 are those of the visual audit report, `docs/brand-guidelines.md` and `docs/design-system.md`. They are not the older V, B and T codes of sections 2.2 to 2.8 (for example « V2, PR1 » in U25).
+
+### 1.7 `ux-audit` after phases 22 to 26 (2026-12-18, `main` at `4b881b7`)
+
+Prompt 8 of `docs/ui-upgrade-prompts.md`, same method as prompt 0 (1.5).
+
+| Check | Result |
+|---|---|
+| `npm run build` | exit 0, 13 routes plus the icons (production build in a separate worktree, served on port 3001) |
+| `npm run lint`, `tsc --noEmit` | exit 0, exit 0 |
+| Convex | not pushed: since phase 21 the only change under `convex/` is the wording of `EMAIL_INVALID` |
+| `ux-audit` skill, persona `solo-practitioner` | Fail: 1 High (axe serious `scrollable-region-focusable` on `/facturation` for a month without séances at 375 px), 3 Medium, 3 Low. 91 axe runs (34 on routes, 57 with a menu, dialog, list, picker or state open), no other critical or serious violation. 0 reportable console error or warning, 0 5xx, no layout collapse from 375 to 1920 px. Performance on `/agenda`: LCP 1.58-1.63 s, CLS 0, INP 56-80 ms. Accounts « Audit A » (503 patients) and « audit-solo » (no patient). Findings U66 to U72 in 2.15 |
+| V, T, U29, U60 to U65 | V1 to V16 fixed except V8 (partly fixed, still open: U67). T1 to T17 fixed. U29 fixed. U60 to U65 fixed. No regression. Proof per ID in the report; before/after montages in `.audit/evidence/2026-12-18-final/compare/` |
 
 Impact: **H** means security, data loss or wrong money. **M** means a visible bug, performance cost or a class of bugs. **L** means hygiene.
 Effort: **S** is under half a day. **M** is one to two days. **L** is more than two days or needs a data migration.
@@ -442,7 +456,23 @@ The three documents overlap. Each row below is one problem, under the ID of the 
 
 Not kept as separate rows: V6, V7, V9, V11, V14, V15 and V16 merged as listed; T13 (hover on fields) folded into T4; T17 (gold on a light track) needs no change once V4 adds a legend; « secondary » and « accent » sharing one value is documented, not a defect. Not kept for this persona: the `banner-design` and `slides` prompts (9 and 10), and a card layout for the patient list (hiding two columns is enough, see 22.3).
 
-To investigate, not planned: in the billing séance list, 14/12 at 17:00 is listed before 14/12 at 08:00 (`seance-table.tsx`, around the split séances grouping). Not a visual issue, and not reproduced on purpose.
+To investigate, not planned: in the billing séance list, 14/12 at 17:00 is listed before 14/12 at 08:00 (`seance-table.tsx`, around the split séances grouping). Not a visual issue, and not reproduced on purpose. Explained on 2026-12-18: the query returns same-day séances in creation order (U71, step 27.5).
+
+Status on 2026-12-18 (1.7): every row above is fixed, except V8, which is only partly fixed (U67).
+
+### 2.15 `ux-audit` after phases 22 to 26 (main at `4b881b7`)
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| U66 | On `/facturation` at 375 px, a month without séances leaves a sideways-scrolling table whose only row is a sentence: axe serious `scrollable-region-focusable`. Same sentence four times on the page. | `app/(dashboard)/facturation/page.tsx:303-320` | M | S |
+| U67 | V8 partly fixed: at 375 px the patient table still needs 473 px in a 294 px box; « Facturation » and « Actions » are off-screen on every row. | `_components/patients-list.tsx:84,101-103`, `components/ui/table.tsx:76,91` | M | S |
+| U68 | The séance date lists run from 1970 to two years ahead, and the success toast says only « Séance ajoutée »: a séance booked on the wrong year shows nowhere and nothing says when it landed. | `components/seance-slot-fields.tsx:39-43`, `components/modals/seance-create-modal.tsx:208` | M | S |
+| U69 | « Ajouter une séance » from a patient row hides the patient picker and does not name the patient. | `components/patient-actions.tsx:156` | M | S |
+| U70 | Typing in the patient search while offline: `router.replace` fails and Next falls back to a full navigation, so Chrome's « No internet » page replaces the app. | `app/(dashboard)/_components/search-input.tsx:34` | L | S |
+| U71 | Same-day séances of the billing page are in creation order (14/12 17:00 before 08:00). | `convex/seance.ts:273` | L | S |
+| U72 | At 375 px the practitioner profile banner shrinks its sentence to about 90 px (six lines) beside the link. | `facturation/components/practitioner-profile-banner.tsx:21` | L | S |
+
+Not kept: 364 slot buttons as tab stops on the week view, and Clerk's English « Open user menu » label (generic for this persona, self-critique).
 
 ## 3. Phased plan
 
@@ -828,6 +858,8 @@ These phases fix the findings of 2.14, in the order asked by prompt 4 of `docs/u
 
 Every step follows `CLAUDE.md`, `front-conventions`, `docs/brand-guidelines.md` and `docs/design-system.md`. Primitives in `components/ui/` are extended, not duplicated. Tokens stay in `app/globals.css` and `tailwind.config.ts`: do not run `sync-brand-to-tokens.cjs`, `--persist`, `--force` or `shadcn init`. PRs that change the look include before and after screenshots at 375 and 1440 px, with test data only.
 
+Merged between 2026-12-17 and 2026-12-18 (PRs #129 to #152, `main` at `4b881b7`); 22.1, 26.1 and 26.2 were done at prompt 5. Checked by the `ux-audit` of 2026-12-18 (1.7): every step does what it says, except 22.3, which hides two columns but does not make the patient table fit a phone (U67, step 27.2).
+
 One step needs a decision before it starts: **23.4** (the value of `--input`). The logo was chosen at prompt 5 (26.1, done). The others can start after review of this plan.
 
 ### Phase 22: Quick wins
@@ -905,6 +937,20 @@ Prompt 5 of `docs/ui-upgrade-prompts.md` decides these. They wait for its propos
 
 1. **Logo and favicon.** Done at prompt 5 (2026-12-17). Monogram « P » chosen from three hand-written SVG options (`.audit/evidence/2026-12-17-logo/preview.png`). `public/logo.svg`, `app/icon.svg`, `app/favicon.ico` (16, 32 and 48 px) and `app/apple-icon.png` (180 px); Next.js emits the three `<link>` tags (checked on `/sign-in`). The logo uses only navy, cream and gold, so the provisional palette stays (charter §4). Fixes B1 and U29. The bottom navigation at 375 px has no logo, as before; not changed.
 2. **Illustrations.** Done at prompt 5. `note.svg` (8 MB bitmap) and the three home images (bitmap screenshots of the old brown interface; `facturation.svg` in English, `agenda.svg` showing a real name on every séance) were redrawn as one vector series in the palette, without text: 0.9 to 3.5 KB each, same file names, no code change. Checked on the home page and the empty search state at 375 and 1440 px (`.audit/evidence/2026-12-17-logo/`).
+
+### Phase 27: Final fixes after the check of 2026-12-18
+
+These steps fix the findings of 2.15. 27.1 clears the only hard gate, so do it first. All are independent; 27.5 is the only one under `convex/` and needs `npx convex dev` (or a deploy) to take effect. None changes the schema.
+
+1. **An empty billing month without an empty table.** In `app/(dashboard)/facturation/page.tsx:303-320`, when `monthlySeances?.length === 0`, render `<p className="py-6 text-center text-sm text-muted-foreground">Aucune séance ce mois-ci.</p>` in the card instead of `<Table>`, and remove the empty-row branch. Fixes U66. Check by hand: axe on `/facturation` at 375 px for a month without séances reports no `scrollable-region-focusable`; a month with séances is unchanged at 375 and 1440 px.
+2. **The patient table fits a phone.** In `app/(dashboard)/_components/patients-list.tsx`, add `hidden md:table-cell` to the « Statut du suivi » head (`:84`) and cell (`:101-103`). In `components/ui/table.tsx`, `TableHead` (`:76`) and `TableCell` (`:91`) take `px-2 first:pl-3 last:pr-3 md:px-4 md:first:pl-6 md:last:pr-6`. The audit measured 298 px needed for a 294 px box with these two changes (injected CSS), so also use `px-4 md:px-8` for the side padding of the `/patients` page container, or truncate the name cell. Fixes U67 and closes V8. Check by hand: at 375 px, name, billing badge and « … » of every row show without sideways scrolling; at 768 and 1440 px the table looks as before; the status is still on the patient page and in the row menu.
+3. **Say when a séance was booked, and bound the years.** In `components/seance-slot-fields.tsx:39-43`, pass `minYear={currentYear - 1}` and `maxYear={currentYear + 2}` to `DateSelect`. In `components/modals/seance-create-modal.tsx:208`, toast `Séance ajoutée le ${formatDateToFrLocale(date)} à ${time}` for one séance, and « N séances ajoutées à partir du … » for a recurrence. Fixes U68. Check by hand: the year list of « Ajouter une séance », « Déplacer la séance » and « Séance écourtée ? » has four years; booking on another week shows the date in the toast. The birth date list of the patient form is unchanged.
+4. **Name the patient in the row-menu séance dialog.** In `components/patient-actions.tsx:156`, ``description={`Pour ${firstName} ${lastName}.`}``. Fixes U69. Check by hand: « Ajouter une séance » from a row reads « Pour Chloé N'Diaye. »; from the agenda the description is unchanged.
+5. **Same-day séances in time order on the billing page.** In `convex/seance.ts:273`, sort the result with `compareSeanceDateTime` (already used at `:87`). Fixes U71. Check by hand: 14/12 08:00 is listed before 14/12 17:00 for Zoé Martin-O'Brien.
+6. **Search without leaving the page.** In `app/(dashboard)/_components/search-input.tsx:34`, `window.history.replaceState(null, "", url)` instead of `router.replace(url)`; Next 15 keeps `useSearchParams` in sync with the native History API. Fixes U70. Not tested in the page. Check by hand: offline, typing in the search keeps the page and the connection banner; online, search, Back and a shared `?search=` link still work.
+7. **The profile banner wraps on a phone.** In `app/(dashboard)/facturation/components/practitioner-profile-banner.tsx:21`, `className="min-w-0 flex-1 basis-60"` on the paragraph. Fixes U72. Check by hand: at 375 px the sentence takes the width and « Compléter mon profil » goes below it; at 1440 px it stays on one line.
+
+After phase 27, rerun only the affected slices: axe on the empty billing month at 375 px, the patient list at 375 px, and the three séance dialogs.
 
 ### Better not to do
 
