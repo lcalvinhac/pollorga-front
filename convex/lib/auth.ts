@@ -13,11 +13,19 @@ export type OwnedTable = {
     [T in TableNames]: Doc<T> extends { userId: string } ? T : never;
 }[TableNames];
 
-/** Retourne l'identifiant Clerk (`identity.subject`) de l'utilisateur connecté, ou lève une erreur. */
+/**
+ * Retourne l'identifiant Clerk (`identity.subject`) de l'utilisateur connecté, ou lève une erreur.
+ * Refuse aussi un compte sans double authentification : le modèle JWT « convex » de Clerk
+ * porte le claim `two_factor_enabled` (`{{user.two_factor_enabled}}`, voir CLAUDE.md).
+ * Un jeton sans ce claim est refusé : configurer le modèle avant de déployer.
+ */
 export async function requireUserId(ctx: { auth: Auth }): Promise<string> {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
         throw new ConvexError("Non autorisé");
+    }
+    if (identity.two_factor_enabled !== true) {
+        throw new ConvexError("Double authentification requise");
     }
     return identity.subject;
 }
