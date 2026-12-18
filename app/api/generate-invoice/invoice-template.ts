@@ -104,8 +104,8 @@ export function generateInvoiceHtml(
             <h2>Facture</h2>
             ${
               invoiceNumber === null
-                ? "<p>Aperçu&nbsp;: numéro attribué au téléchargement ou à l'envoi</p>"
-                : `<p>Facture n° ${escapeHtml(invoiceNumber)}</p>`
+                ? "<p class=\"invoice-number\">Aperçu&nbsp;: numéro attribué au téléchargement ou à l'envoi</p>"
+                : `<p class="invoice-number">Facture n° ${escapeHtml(invoiceNumber)}</p>`
             }
             <p>Date&nbsp;: ${today}</p>
             <p>Période&nbsp;: ${month}</p>

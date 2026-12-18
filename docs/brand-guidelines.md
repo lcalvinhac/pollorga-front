@@ -211,27 +211,27 @@ Numérotés B1, B2... Chaque écart renvoie à la règle concernée. Les écarts
 
 | ID | Écart | Où | Règle |
 |---|---|---|---|
-| B20 | Violet `#667eea` pour le nom du praticien, le filet d'en-tête et l'en-tête du tableau ; `#4c51bf` pour le bloc patient | `invoice-styles.ts:28`, `:33`, `:68`, `:100` | §8 |
-| B21 | Blocs décoratifs vert (total), orange (paiement), jaune (badge) | `invoice-styles.ts:78-88`, `:120-162` | §8 |
-| B22 | Police « Segoe UI » et repli Windows, sans rapport avec Hanken Grotesk | `invoice-styles.ts:10` | §3 |
-| B23 | Emojis 📧 et 💳 | `invoice-template.ts:99`, `:156` | §7 |
-| B24 | Typographie : « Date: », « Période: », « Patient: », « Sous-total: », « TOTAL À PAYER: » sans espace insécable ; « FACTURE » et « Nouveau Patient » en capitales ; `${totalAmount} €` sans format français pour les milliers | `invoice-template.ts:103-150` | §3 |
-| B25 | Ombre et survol de ligne (`tr:hover`) dans un document imprimé | `invoice-styles.ts:94`, `:116-118` | §8 |
+| B20 | ~~Violet `#667eea` pour le nom du praticien, le filet d'en-tête et l'en-tête du tableau ; `#4c51bf` pour le bloc patient~~ Corrigé en 25.1 | `invoice-styles.ts:28`, `:33`, `:68`, `:100` | §8 |
+| B21 | ~~Blocs décoratifs vert (total), orange (paiement), jaune (badge)~~ Corrigé en 25.1 | `invoice-styles.ts:78-88`, `:120-162` | §8 |
+| B22 | ~~Police « Segoe UI » et repli Windows, sans rapport avec Hanken Grotesk~~ Corrigé en 25.1 | `invoice-styles.ts:10` | §3 |
+| B23 | ~~Emojis 📧 et 💳~~ Corrigé en 25.1 | `invoice-template.ts:99`, `:156` | §7 |
+| B24 | ~~Typographie : « Date: », « Période: », « Patient: », « Sous-total: », « TOTAL À PAYER: » sans espace insécable ; « FACTURE » et « Nouveau Patient » en capitales ; `${totalAmount} €` sans format français pour les milliers~~ Corrigé en 25.1 | `invoice-template.ts:103-150` | §3 |
+| B25 | ~~Ombre et survol de ligne (`tr:hover`) dans un document imprimé~~ Corrigé en 25.1 | `invoice-styles.ts:94`, `:116-118` | §8 |
 
 ### E-mail patient (`app/api/send/`)
 
 | ID | Écart | Où | Règle |
 |---|---|---|---|
-| B26 | En-tête en dégradé violet `#667eea` → `#764ba2`, conteneur avec ombre | `email-template.tsx:15`, `:66-73` | §8 |
-| B27 | Emojis 👋 💬 📋 📧 | `email-template.tsx:103`, `:116`, `:127`, `:165` | §5, §7 |
-| B28 | Faux bouton « Répondre à cet email » (un `div`, pas un lien) | `email-template.tsx:155-166` | §8 |
-| B29 | Signature « Votre praticien » au lieu de la profession ; « Bonjour ! » et « Je suis là pour vous aider » | `email-template.tsx:104`, `:153`, `:198` | §5 |
-| B30 | « Votre Facture » (majuscule) dans l'en-tête ; objet « Votre facture - décembre 2026 » avec un tiret simple | `email-template.tsx:84`, `app/api/send/route.ts:123` | §3 |
-| B31 | Encadrés colorés bleu, orange et vert, chacun avec sa propre couleur de titre | `email-template.tsx:100-140` | §8 |
-| B32 | « email » sans trait d'union dans le texte envoyé (« La facture est jointe à cet email ») | `email-template.tsx:131`, `:165` | §6 |
+| B26 | ~~En-tête en dégradé violet `#667eea` → `#764ba2`, conteneur avec ombre~~ Corrigé en 25.2 | `email-template.tsx:15`, `:66-73` | §8 |
+| B27 | ~~Emojis 👋 💬 📋 📧~~ Corrigé en 25.2 | `email-template.tsx:103`, `:116`, `:127`, `:165` | §5, §7 |
+| B28 | ~~Faux bouton « Répondre à cet email » (un `div`, pas un lien)~~ Corrigé en 25.2 | `email-template.tsx:155-166` | §8 |
+| B29 | ~~Signature « Votre praticien » au lieu de la profession ; « Bonjour ! » et « Je suis là pour vous aider »~~ Corrigé en 25.2 | `email-template.tsx:104`, `:153`, `:198` | §5 |
+| B30 | ~~« Votre Facture » (majuscule) dans l'en-tête ; objet « Votre facture - décembre 2026 » avec un tiret simple~~ Corrigé en 25.2 | `email-template.tsx:84`, `app/api/send/route.ts:123` | §3 |
+| B31 | ~~Encadrés colorés bleu, orange et vert, chacun avec sa propre couleur de titre~~ Corrigé en 25.2 | `email-template.tsx:100-140` | §8 |
+| B32 | ~~« email » sans trait d'union dans le texte envoyé (« La facture est jointe à cet email »)~~ Corrigé en 25.2 | `email-template.tsx:131`, `:165` | §6 |
 
 ## Suite
 
 - Prompt 3 (design system) : B16 à B19, tokens de texte or et de contour, badge unique.
 - Prompt 5 : B1, B3, et révision de la palette provisoire avec le logo.
-- Plan (prompt 4) : B4 à B15 et B20 à B32 peuvent se regrouper en trois petites PR : textes de l'interface, facture, e-mail.
+- Plan (prompt 4) : B4 à B15 et B20 à B32 peuvent se regrouper en trois petites PR : textes de l'interface, facture, e-mail. B20 à B25 (facture) corrigés en 25.1, B26 à B32 (e-mail) en 25.2 ; mise en page d'impression de la facture et de l'e-mail en 25.3.
