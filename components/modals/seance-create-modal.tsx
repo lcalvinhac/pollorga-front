@@ -22,7 +22,7 @@ import { FieldError } from "../field-error";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDateToFrLocale } from "@/lib/utils";
 import { filterPatientsBySearch } from "@/convex/lib/search";
 
 const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
@@ -205,7 +205,9 @@ const SeanceModal = ({
         }
       }
 
-      toast.success(dates.length > 1 ? `${dates.length} séances ajoutées` : "Séance ajoutée");
+      toast.success(dates.length > 1
+        ? `${dates.length} séances ajoutées à partir du ${formatDateToFrLocale(date)} à ${time}`
+        : `Séance ajoutée le ${formatDateToFrLocale(date)} à ${time}`);
       onClose();
       onCreated?.({ date, time, duration });
     } catch (error) {
