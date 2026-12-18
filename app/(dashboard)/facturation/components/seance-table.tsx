@@ -2,9 +2,11 @@ import { api } from "@/convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useId } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import MonthNavigator from "./month-navigator";
 import { cn, formatDateToFrLocale, parseLocalDate, toYearMonth } from "@/lib/utils";
 import { compareSeanceDateTime, isBilanType } from "@/lib/seance";
@@ -117,6 +119,15 @@ const SeanceTable = ({
         );
     };
 
+    // Coché quand toutes les séances du mois sont sélectionnées : décocher vide la sélection,
+    // cocher (même avec une sélection partielle) sélectionne tout le mois.
+    const selectAllId = useId();
+    const allSelected = aggregatedSeances.length > 0 && aggregatedSeances.every(seance => selectedIds.has(seance._id));
+
+    const toggleSelectAll = () => {
+        setSelectedSeances(allSelected ? [] : [...aggregatedSeances].sort(compareSeanceDateTime));
+    };
+
     const thisMonth = toYearMonth();
     const isCurrentMonth = currentDate.month === thisMonth.month && currentDate.year === thisMonth.year;
 
@@ -126,7 +137,20 @@ const SeanceTable = ({
     return (
         <div className="flex flex-col h-full">
             <div className="flex w-full flex-wrap items-center justify-between gap-2 mb-4">
-                <MonthNavigator currentDate={currentDate} onChange={setCurrentDate} />
+                <div className="flex flex-wrap items-center gap-4">
+                    <MonthNavigator currentDate={currentDate} onChange={setCurrentDate} />
+                    <div className="flex items-center gap-2">
+                        <Checkbox
+                            id={selectAllId}
+                            checked={allSelected}
+                            disabled={aggregatedSeances.length === 0}
+                            onCheckedChange={toggleSelectAll}
+                        />
+                        <Label htmlFor={selectAllId} className="font-normal">
+                            Tout sélectionner
+                        </Label>
+                    </div>
+                </div>
                 {!isCurrentMonth && (
                     <Button variant="outline" onClick={goToCurrentMonth}>
                         Mois actuel
