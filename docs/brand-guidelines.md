@@ -93,8 +93,9 @@ Palette provisoire (voir « Décisions »). Valeurs HSL dans `app/globals.css:22
 
 - Logo (choisi au prompt 5, le 2026-12-17) : monogramme « P » crème dans un carré marine arrondi (rayon 15/64), avec un point or dans la boucle. `public/logo.svg` (barre latérale, 36 px), `app/icon.svg`, `app/favicon.ico` (16, 32, 48 px) et `app/apple-icon.png` (180 px, carré plein). Sur fond marine, inverser : carré crème, P marine. Le point or reste or. Pas d'autre couleur, pas de texte dans le symbole ; le nom « Pollorga » s'écrit à côté, en Hanken Grotesk semi-gras.
 - La palette provisoire est confirmée par ce logo : il n'emploie que le marine, le crème et l'or.
-- En attendant : affiché à 36 px dans la barre latérale (`org-sidebar.tsx:28`), avec le nom « Pollorga » à côté ; ne pas l'ajouter à d'autres surfaces (facture, e-mail, connexion).
-- Le futur logo devra rester lisible en 16, 36 et 200 px, sur crème et sur marine.
+- Dans l'application : affiché à 36 px dans la barre latérale (`org-sidebar.tsx:28`), avec le nom « Pollorga » à côté ; ne pas l'ajouter à d'autres surfaces (facture, e-mail, connexion). La facture et l'e-mail portent l'identité du praticien (§8).
+- Supports de communication qui présentent Pollorga aux praticiens (réseaux sociaux, présentations) : le logo y est autorisé, toujours accompagné du nom, sur fond crème de préférence (inversé sur marine). Référence retenue le 2026-12-18 : la bannière LinkedIn « Crème » (`assets/banners/linkedin-pollorga/creme.html`, 1584 × 396), avec le logo en 56 px, le nom en Hanken Grotesk semi-gras 30 px à 16 px du symbole, et un seul accent or (un filet). Logo et texte restent hors de la zone couverte par la photo de profil. Pas de promesse ni de certification non vérifiée (HDS, RGPD), pas de donnée patient.
+- Le logo doit rester lisible en 16, 36 et 200 px, sur crème et sur marine.
 - Le nom s'écrit « Pollorga », avec une majuscule, partout (y compris dans le réglage de l'application Clerk).
 
 ## 5. Ton
