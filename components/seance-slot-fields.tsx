@@ -32,6 +32,12 @@ export const SeanceSlotFields = ({
   timeError,
 }: SeanceSlotFieldsProps) => {
   const dateLabelId = useId();
+  // Une séance se place autour de l'année en cours : l'an dernier à dans deux ans.
+  // L'année d'une date déjà saisie reste proposée, même hors de cette plage.
+  const currentYear = new Date().getFullYear();
+  const valueYear = date ? Number(date.slice(0, 4)) : NaN;
+  const minYear = Number.isFinite(valueYear) ? Math.min(currentYear - 1, valueYear) : currentYear - 1;
+  const maxYear = Number.isFinite(valueYear) ? Math.max(currentYear + 2, valueYear) : currentYear + 2;
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <div className="space-y-2">
@@ -39,6 +45,8 @@ export const SeanceSlotFields = ({
         <DateSelect
           labelledBy={dateLabelId}
           value={date}
+          minYear={minYear}
+          maxYear={maxYear}
           onChange={(selected) => onDateChange(selected ? formatDate(selected) : undefined)}
         />
         <FieldError message={dateError} />
