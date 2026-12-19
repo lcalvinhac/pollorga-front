@@ -1,6 +1,7 @@
 /**
- * Barème unique des séances. Utilisé par convex/seance.ts (totaux mensuels)
- * et app/api/generate-invoice (facture PDF) : toute modification de prix se fait ici.
+ * Barème par défaut des séances (étape F2.2 de docs/feature-proposals.md) : seulement les
+ * tarifs de départ d'un compte (convex/lib/tariffs.ts, defaultTariffs) et ceux d'un compte qui
+ * n'a encore aucune ligne dans la table `tariffs`. Les prix facturés viennent de cette table.
  */
 export const PRICES = {
   "Bilan": 160,
@@ -19,17 +20,42 @@ export const PRICES = {
  */
 export const NEW_PATIENT_SEANCE_COUNT = 1;
 
-/** Renvoie le prix en euros, ou `null` si le couple type/durée n'est pas tarifé (ex. séance scindée à 15 min). */
-export function getSeancePrice(type: string, duration: number, isNew: boolean): number | null {
-  if (!hasOwnKey(PRICES, type)) return null;
-  const entry = PRICES[type];
-  if (typeof entry === "number") return entry;
-  const durationKey = String(duration);
-  if (!hasOwnKey(entry, durationKey)) return null;
-  const byDuration = entry[durationKey];
-  return isNew ? byDuration.new : byDuration.regular;
+/**
+ * Ligne de tarif telle que lue dans la table `tariffs` (sans propriétaire) : `duration` absente
+ * pour un prix forfaitaire (Bilan), `archived` pour un tarif retiré qui tarife encore les
+ * anciennes séances.
+ */
+export interface Tariff {
+  type: string;
+  duration?: number;
+  priceNew: number;
+  priceRegular: number;
+  archived?: boolean;
 }
 
-function hasOwnKey<T extends object>(obj: T, key: PropertyKey): key is keyof T {
-  return Object.prototype.hasOwnProperty.call(obj, key);
+/**
+ * Prix en euros d'une séance d'après les tarifs du compte, ou `null` si aucun tarif ne
+ * correspond (ex. séance scindée à 15 min) : jamais d'exception.
+ * Un tarif à durée exacte l'emporte sur un forfait du même type ; à égalité, un tarif actif
+ * l'emporte sur un tarif archivé (qui tarife toujours les anciennes séances).
+ */
+export function getSeancePrice(
+  tariffs: readonly Tariff[],
+  type: string,
+  duration: number,
+  isNew: boolean,
+): number | null {
+  let best: Tariff | null = null;
+  let bestRank = Infinity;
+  for (const tariff of tariffs) {
+    if (tariff.type !== type) continue;
+    if (tariff.duration !== undefined && tariff.duration !== duration) continue;
+    const rank = (tariff.duration === undefined ? 2 : 0) + (tariff.archived ? 1 : 0);
+    if (rank < bestRank) {
+      best = tariff;
+      bestRank = rank;
+    }
+  }
+  if (!best) return null;
+  return isNew ? best.priceNew : best.priceRegular;
 }

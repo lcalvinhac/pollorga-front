@@ -1,7 +1,7 @@
 import { capitalize, formatDateToFrLocale, parseLocalDate } from "@/lib/utils";
-import { getSeancePrice } from "@/lib/pricing";
+import { getSeancePrice, type Tariff } from "@/lib/pricing";
 import { escapeHtml } from "@/lib/escape-html";
-import { billedSeanceLabel, formatEuros } from "@/lib/billing";
+import { billedSeanceLabel, formatEuros, MISSING_TARIFF_LABEL } from "@/lib/billing";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { INVOICE_CSS } from "./invoice-styles";
 import type { PractitionerProfile } from "../_lib/practitioner-profile";
@@ -24,21 +24,25 @@ export interface InvoiceData {
   seances: [InvoiceSeance, ...InvoiceSeance[]];
 }
 
-export function seanceRate(seance: InvoiceSeance): number | null {
-  return getSeancePrice(seance.type, seance.duration, seance.isNew);
+/**
+ * Prix d'une séance d'après `tariffs`, les tarifs du compte lus côté serveur
+ * (api.tariffs.for_pricing, étape F2.2), comme get_monthly_billing : jamais envoyés par le client.
+ */
+export function seanceRate(seance: InvoiceSeance, tariffs: readonly Tariff[]): number | null {
+  return getSeancePrice(tariffs, seance.type, seance.duration, seance.isNew);
 }
 
 /** Lignes du tableau des séances. Toute valeur est échappée. */
-function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
+function renderSeanceRows(seances: readonly InvoiceSeance[], tariffs: readonly Tariff[]): string {
   return seances
     .map((seance) => {
-      const rate = seanceRate(seance);
+      const rate = seanceRate(seance, tariffs);
       return `
                 <tr>
                   <td>${escapeHtml(formatDateToFrLocale(seance.date))}</td>
                   <td>${escapeHtml(billedSeanceLabel(seance.type, seance.attendance))}</td>
                   <td>${escapeHtml(seance.duration)} min</td>
-                  <td>${rate === null ? "À définir" : escapeHtml(formatEuros(rate))}</td>
+                  <td>${rate === null ? escapeHtml(MISSING_TARIFF_LABEL) : escapeHtml(formatEuros(rate))}</td>
                 </tr>
               `;
     })
@@ -64,11 +68,13 @@ function renderPractitionerIdentifiers(practitioner: PractitionerProfile): strin
 /**
  * `practitioner` : profil du compte connecté, lu côté serveur (jamais envoyé par le client).
  * `invoiceNumber` : numéro attribué par api.invoices.issue, ou `null` pour l'aperçu (aucun numéro).
+ * `tariffs` : tarifs du compte connecté (voir seanceRate).
  */
 export function generateInvoiceHtml(
   data: InvoiceData,
   practitioner: PractitionerProfile,
   invoiceNumber: string | null,
+  tariffs: readonly Tariff[],
 ): string {
   const { seances } = data;
   const hasNewPatientRate = seances.some((seance) => seance.isNew);
@@ -82,7 +88,7 @@ export function generateInvoiceHtml(
   const profession = escapeHtml(practitioner.profession);
   const contactEmail = escapeHtml(practitioner.contactEmail);
 
-  const totalAmount = escapeHtml(formatEuros(seances.reduce((sum, seance) => sum + (seanceRate(seance) ?? 0), 0)));
+  const totalAmount = escapeHtml(formatEuros(seances.reduce((sum, seance) => sum + (seanceRate(seance, tariffs) ?? 0), 0)));
 
   const firstSeanceDate = parseLocalDate(seances[0].date);
   const month = escapeHtml(capitalize(firstSeanceDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })));
@@ -143,7 +149,7 @@ export function generateInvoiceHtml(
             </tr>
           </thead>
           <tbody>
-            ${renderSeanceRows(seances)}
+            ${renderSeanceRows(seances, tariffs)}
           </tbody>
         </table>
 

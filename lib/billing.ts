@@ -1,6 +1,6 @@
 /**
  * Helpers purs de la page de facturation mensuelle. Les montants viennent de
- * api.seance.get_monthly_billing (barème de lib/pricing.ts) : rien n'est retarifé ici.
+ * api.seance.get_monthly_billing (tarifs du compte, table `tariffs`) : rien n'est retarifé ici.
  */
 
 import type { Attendance } from "@/convex/lib/attendance";
@@ -10,6 +10,12 @@ import type { Attendance } from "@/convex/lib/attendance";
  * et dans la facture. Les séances annulées ne sont jamais facturées (voir isBillableAttendance).
  */
 export const MISSED_SEANCE_LABEL = "Absence non excusée";
+
+/**
+ * Affiché à la place d'un montant quand une séance n'a aucun tarif (étape F2.2), sur la page de
+ * facturation et dans la facture : jamais « 0 € ».
+ */
+export const MISSING_TARIFF_LABEL = "Tarif manquant";
 
 /** Libellé de facturation d'une séance : son type, suivi de MISSED_SEANCE_LABEL pour une absence. */
 export function billedSeanceLabel(type: string, attendance: Attendance | undefined): string {
@@ -22,6 +28,8 @@ export interface PatientMonthBilling {
     total: number;
     /** Montant des séances passées ou du jour : compté comme encaissé pour les patients en paiement direct. */
     elapsedTotal: number;
+    /** Séances sans tarif : comptées 0 dans `total` et `elapsedTotal`. */
+    missingTariffCount: number;
     sessionCount: number;
     /** Séances pas encore facturées. */
     billableCount: number;
@@ -49,6 +57,8 @@ export interface BillingStats {
      * sinon au prorata des séances payées.
      */
     monthTotal: number;
+    /** Séances sans tarif : non comptées dans les montants. */
+    missingTariffCount: number;
     /** Part des séances facturées, en % (0 sans séance). */
     billingProgress: number;
     /** Part des séances payées, en %, rapportée à toutes les séances du mois (0 sans séance). */
@@ -61,11 +71,13 @@ export function computeBillingStats(rows: readonly PatientMonthBilling[] | undef
     let paid = 0;
     let monthTotal = 0;
     let amountTotal = 0;
+    let missingTariffCount = 0;
     for (const row of rows ?? []) {
         total += row.sessionCount;
         billed += row.sessionCount - row.billableCount;
         paid += row.paidCount;
         amountTotal += row.total;
+        missingTariffCount += row.missingTariffCount;
         if (row.directPayment) {
             monthTotal += row.elapsedTotal;
         } else {
@@ -81,6 +93,7 @@ export function computeBillingStats(rows: readonly PatientMonthBilling[] | undef
         toBill: total - Math.max(billed, paid),
         amountTotal,
         monthTotal,
+        missingTariffCount,
         billingProgress: total > 0 ? (billed / total) * 100 : 0,
         paymentProgress: total > 0 ? (paid / total) * 100 : 0,
     };

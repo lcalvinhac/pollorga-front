@@ -4,6 +4,7 @@ import { mutation, query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { isValidDate, monthRange, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
 import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
+import { readTariffs } from "./lib/tariffs";
 import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
@@ -528,9 +529,12 @@ export const get_monthly_billing = query({
       patientName: v.string(),
       directPayment: v.boolean(),
       seances: v.array(seanceDoc),
+      /** Montant des séances tarifées ; une séance sans tarif compte 0 (voir missingTariffCount). */
       total: v.number(),
       /** Montant des séances passées ou du jour (date <= today). */
       elapsedTotal: v.number(),
+      /** Séances sans tarif dans la table `tariffs` (étape F2.2) : affichées « Tarif manquant ». */
+      missingTariffCount: v.number(),
       sessionCount: v.number(),
       billableCount: v.number(),
       paidCount: v.number(),
@@ -553,6 +557,8 @@ export const get_monthly_billing = query({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
     const billMissedSeances = practitioner?.billMissedSeances === true;
+    // Étape F2.2 : les prix viennent des tarifs du compte, lus une fois pour tout le mois.
+    const tariffs = await readTariffs(ctx.db, userId);
 
     // Les parties reportées sont facturées avec leur séance d'origine : on les écarte.
     const seances = (
@@ -586,13 +592,14 @@ export const get_monthly_billing = query({
         const newIds = await getNewPatientSeanceIds(ctx.db, userId, patientId);
         const prices = await Promise.all(sessions.map(async (seance) => {
           const duration = await billedDuration(ctx.db, userId, seance);
-          return getSeancePrice(seance.type, duration, newIds.has(seance._id)) ?? 0;
+          return getSeancePrice(tariffs, seance.type, duration, newIds.has(seance._id));
         }));
-        const total = prices.reduce((sum, price) => sum + price, 0);
-        const elapsedTotal = prices.reduce(
-          (sum, price, i) => (sessions[i]!.date <= args.today ? sum + price : sum),
+        const total = prices.reduce<number>((sum, price) => sum + (price ?? 0), 0);
+        const elapsedTotal = prices.reduce<number>(
+          (sum, price, i) => (sessions[i]!.date <= args.today ? sum + (price ?? 0) : sum),
           0,
         );
+        const missingTariffCount = prices.filter((price) => price === null).length;
 
         return {
           patientId,
@@ -601,6 +608,7 @@ export const get_monthly_billing = query({
           seances: sessions,
           total,
           elapsedTotal,
+          missingTariffCount,
           sessionCount: sessions.length,
           billableCount: sessions.filter(s => !s.isBilled).length,
           paidCount: sessions.filter(s => s.isPayed).length,

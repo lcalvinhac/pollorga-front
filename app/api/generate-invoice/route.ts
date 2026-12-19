@@ -8,6 +8,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { NOT_FOUND } from "@/convex/lib/auth";
 import { isSeanceType } from "@/convex/lib/seanceType";
 import { isAttendance, isBillableAttendance } from "@/convex/lib/attendance";
+import type { Tariff } from "@/lib/pricing";
 import { readPractitionerProfile } from "../_lib/practitioner-profile";
 import { generateInvoiceHtml, seanceRate, type InvoiceData, type InvoiceSeance } from "./invoice-template";
 
@@ -87,14 +88,6 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Une séance annulée ne peut pas être facturée" }, { status: 422 });
         }
 
-        const untariffed = data.seances.filter((seance) => seanceRate(seance) === null);
-        if (untariffed.length > 0) {
-            return NextResponse.json(
-                { error: `Aucun tarif pour : ${untariffed.map((s) => `${s.date} (${s.type}, ${s.duration} min)`).join(", ")}` },
-                { status: 422 },
-            );
-        }
-
         // L'identité du praticien vient de son profil, lu avec le jeton de l'utilisateur connecté.
         const token = await getToken({ template: "convex" });
         if (!token) {
@@ -114,6 +107,23 @@ export async function POST(request: NextRequest) {
         if (data.seances.some((seance) => !isBillableAttendance(seance.attendance, practitioner.profile.billMissedSeances))) {
             return NextResponse.json(
                 { error: "Les absences non excusées ne sont pas facturées : activez-les dans les paramètres" },
+                { status: 422 },
+            );
+        }
+
+        // Étape F2.2 : les prix viennent des tarifs du compte, lus avec l'identité de l'utilisateur
+        // connecté (mêmes lignes que get_monthly_billing) : jamais du corps de la requête.
+        let tariffs: Tariff[];
+        try {
+            tariffs = await fetchQuery(api.tariffs.for_pricing, {}, { token });
+        } catch (error) {
+            console.error("generate-invoice: lecture des tarifs échouée", error instanceof Error ? error.name : "unknown");
+            return NextResponse.json({ error: "Impossible de générer la facture" }, { status: 500 });
+        }
+        const untariffed = data.seances.filter((seance) => seanceRate(seance, tariffs) === null);
+        if (untariffed.length > 0) {
+            return NextResponse.json(
+                { error: `Tarif manquant pour : ${untariffed.map((s) => `${s.date} (${s.type}, ${s.duration} min)`).join(", ")}` },
                 { status: 422 },
             );
         }
@@ -157,7 +167,7 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        const html = generateInvoiceHtml(data, practitioner.profile, invoiceNumber);
+        const html = generateInvoiceHtml(data, practitioner.profile, invoiceNumber, tariffs);
 
         return NextResponse.json({ html });
     } catch (error) {
