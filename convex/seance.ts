@@ -11,6 +11,7 @@ import { assertValidDuration, durationValidator } from "./lib/duration";
 import { splitTwinId } from "./lib/split";
 import { attendanceValidator, isBillableAttendance, occupiesSlot } from "./lib/attendance";
 import { mutationWithTriggers } from "./lib/triggers";
+import { paymentsCovering, toCents } from "./lib/payments";
 import { compareSeanceDateTime } from "@/lib/seance";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
@@ -74,7 +75,7 @@ async function findSplitOverlap(
  * patient (date puis heure), hors parties reportées d'une scission et hors séances annulées
  * (étape F1.2). `count` : réglage du praticien (newPatientSeanceCountOf, étape F2.3).
  */
-async function getNewPatientSeanceIds(
+export async function getNewPatientSeanceIds(
     db: DatabaseReader,
     userId: string,
     patientId: Id<"patients">,
@@ -513,7 +514,7 @@ export const get_new_patient_seance_ids = query({
  * initiale (durée restante + partie reportée, même si celle-ci tombe un autre mois),
  * comme sur la page de facturation du patient et dans la facture.
  */
-async function billedDuration(db: DatabaseReader, userId: string, seance: Doc<"seances">): Promise<number> {
+export async function billedDuration(db: DatabaseReader, userId: string, seance: Doc<"seances">): Promise<number> {
     const split = seance.split;
     if (split?.role !== "original") return seance.duration;
     const part = await db.get(split.partId);
@@ -547,6 +548,11 @@ export const get_monthly_billing = query({
       sessionCount: v.number(),
       billableCount: v.number(),
       paidCount: v.number(),
+      /**
+       * Total des règlements (étape F3.1, convex/payments.ts) qui couvrent les séances du mois, en
+       * euros : non nul avec des séances encore non payées, le mois est « partiellement payé ».
+       */
+      paidAmount: v.number(),
     }),
   ),
   handler: async (ctx, args) => {
@@ -611,6 +617,8 @@ export const get_monthly_billing = query({
           0,
         );
         const missingTariffCount = prices.filter((price) => price === null).length;
+        const payments = await paymentsCovering(ctx.db, userId, patientId, new Set(sessions.map((s) => s._id)));
+        const paidAmount = payments.reduce((sum, payment) => sum + toCents(payment.amount), 0) / 100;
 
         return {
           patientId,
@@ -623,6 +631,7 @@ export const get_monthly_billing = query({
           sessionCount: sessions.length,
           billableCount: sessions.filter(s => !s.isBilled).length,
           paidCount: sessions.filter(s => s.isPayed).length,
+          paidAmount,
         };
       })
     );

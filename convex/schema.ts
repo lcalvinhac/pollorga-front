@@ -7,6 +7,7 @@ import { durationValidator } from "./lib/duration";
 import { splitValidator } from "./lib/split";
 import { attendanceValidator } from "./lib/attendance";
 import { tariffFields } from "./lib/tariffs";
+import { paymentMethodValidator } from "./lib/paymentMethod";
 
 export default defineSchema({
     seances: defineTable({
@@ -97,5 +98,19 @@ export default defineSchema({
     // les comptes existants par convex/migrateTariffs.ts (backfillTariffs).
     tariffs: defineTable(tariffFields)
     .index("by_user", ["userId"]),
+    // Règlements reçus (étape F3.1, voir convex/payments.ts). Nouvelle table : aucune migration.
+    // `seances.isPayed` reste la source de l'état « payé » : une séance payée avant cette étape
+    // n'a pas de règlement et garde sa valeur. `amount` en euros, `date` "YYYY-MM-DD".
+    payments: defineTable({
+      userId: v.string(),
+      patientId: v.id("patients"),
+      invoiceId: v.optional(v.id("invoices")),
+      seanceIds: v.array(v.id("seances")),
+      amount: v.number(),
+      method: paymentMethodValidator,
+      date: v.string(),
+    })
+    .index("by_user_date", ["userId", "date"])
+    .index("by_user_patient", ["userId", "patientId"]),
 });
 
