@@ -1,7 +1,31 @@
 import { create } from "zustand";
 import type { Doc } from "@/convex/_generated/dataModel";
+import type { PatientRecordInput } from "@/convex/lib/patientValidation";
 
-export type PatientInfo = Pick<Doc<"patients">, "firstName" | "lastName" | "email" | "DoB" | "directPayment">;
+// Les champs facultatifs du dossier (étape F1.3) sont saisis en chaînes, vides si absents.
+export type PatientInfo =
+    Pick<Doc<"patients">, "firstName" | "lastName" | "email" | "DoB" | "directPayment"> & PatientRecordInput;
+
+/** Valeurs du formulaire pour un patient enregistré (un champ absent devient une chaîne vide). */
+export function patientToInfo(patient: Doc<"patients">): PatientInfo {
+    return {
+        firstName: patient.firstName,
+        lastName: patient.lastName,
+        email: patient.email,
+        DoB: patient.DoB,
+        directPayment: patient.directPayment,
+        phone: patient.phone ?? "",
+        address: patient.address ?? "",
+        referrer: patient.referrer ?? "",
+        reason: patient.reason ?? "",
+        guardian: {
+            name: patient.guardian?.name ?? "",
+            relation: patient.guardian?.relation ?? "",
+            email: patient.guardian?.email ?? "",
+            phone: patient.guardian?.phone ?? "",
+        },
+    };
+}
 
 interface IPatientModal {
     isOpen: boolean;
@@ -13,6 +37,8 @@ interface IPatientModal {
     onClose: () => void;
     reset: () => void;
     setPatientInfo: <K extends keyof PatientInfo>(name: K, value: PatientInfo[K]) => void;
+    /** Remplace tout le formulaire (page d'un patient : chargement et "Annuler"). */
+    loadPatientInfo: (info: PatientInfo) => void;
 }
 
 const defaultPatientInfos: PatientInfo = {
@@ -21,6 +47,11 @@ const defaultPatientInfos: PatientInfo = {
     email: "",
     DoB: "",
     directPayment: false,
+    phone: "",
+    address: "",
+    referrer: "",
+    reason: "",
+    guardian: { name: "", relation: "", email: "", phone: "" },
 }
 
 
@@ -39,5 +70,6 @@ export const usePatientModal = create<IPatientModal>((set) => ({
             ...state.patientInfo,
             [name]: value
         },
-    }))
+    })),
+    loadPatientInfo: (info) => set({ patientInfo: info }),
 }))

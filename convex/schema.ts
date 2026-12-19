@@ -34,6 +34,19 @@ export default defineSchema({
         status: patientStatusValidator,
         directPayment: v.boolean(),
         userId: v.string(),
+        // Étape F1.3 : dossier patient. Facultatifs, donc aucun document existant n'a besoin de
+        // migration ; un champ vidé est retiré du document. `referrer` (médecin prescripteur) et
+        // `reason` (motif de consultation) sont des données de santé : jamais dans un log ni un e-mail.
+        phone: v.optional(v.string()),
+        address: v.optional(v.string()),
+        guardian: v.optional(v.object({
+            name: v.string(),
+            relation: v.string(),
+            email: v.optional(v.string()),
+            phone: v.optional(v.string()),
+        })),
+        referrer: v.optional(v.string()),
+        reason: v.optional(v.string()),
     })
     .index("by_user", ["userId"]),
     notes: defineTable({
