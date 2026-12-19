@@ -1,7 +1,7 @@
-﻿const authConfig = {
+const authConfig = {
   providers: [
     {
-      domain: "https://saving-griffon-46.clerk.accounts.dev",
+      domain: process.env.CLERK_JWT_ISSUER_DOMAIN,
       applicationID: "convex",
     },
   ]
