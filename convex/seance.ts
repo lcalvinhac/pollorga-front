@@ -8,6 +8,7 @@ import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
 import { splitTwinId } from "./lib/split";
+import { attendanceValidator } from "./lib/attendance";
 import { mutationWithTriggers } from "./lib/triggers";
 import { compareSeanceDateTime } from "@/lib/seance";
 import { doc } from "convex-helpers/validators";
@@ -217,6 +218,33 @@ export const mark_billed = mutation({
     }
 });
 
+/**
+ * Statut de présence d'une séance (étape F1.1) ; `attendance` absent l'efface.
+ * Une séance scindée reçoit le même statut sur ses deux moitiés : une annulation ou une
+ * absence porte sur la séance entière.
+ */
+export const set_attendance = mutation({
+    args: {
+        id: v.id("seances"),
+        attendance: v.optional(attendanceValidator),
+    },
+    returns: v.null(),
+    handler: async (ctx, args) => {
+        const userId = await requireUserId(ctx);
+        const seance = await getOwned(ctx, "seances", args.id, userId);
+        await ctx.db.patch(args.id, { attendance: args.attendance });
+        const twinId = splitTwinId(seance.split);
+        if (twinId) {
+            const twin = await ctx.db.get(twinId);
+            // Défensif, comme dans mark_billed : une moitié absente ne bloque pas la mise à jour.
+            if (twin && twin.userId === userId) {
+                await ctx.db.patch(twinId, { attendance: args.attendance });
+            }
+        }
+        return null;
+    }
+});
+
 export const update_date = mutation({
     args: {
         id: v.id("seances"),
@@ -379,6 +407,8 @@ export const split_seance = mutation({
             isBilled: false,
             isPayed: false,
             split: { role: "part", originalId: args.id },
+            // Les deux moitiés partagent le statut de présence (voir set_attendance).
+            attendance: originalSeance.attendance,
             userId
         });
 
