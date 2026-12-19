@@ -6,6 +6,7 @@ import { seanceTypeValidator } from "./lib/seanceType";
 import { durationValidator } from "./lib/duration";
 import { splitValidator } from "./lib/split";
 import { attendanceValidator } from "./lib/attendance";
+import { tariffFields } from "./lib/tariffs";
 
 export default defineSchema({
     seances: defineTable({
@@ -73,6 +74,9 @@ export default defineSchema({
       address: v.optional(v.string()),
       // Étape F1.2 : facturer les absences non excusées. Absent : non (aucune migration).
       billMissedSeances: v.optional(v.boolean()),
+      // Étape F2.1 : nombre de premières séances facturées au tarif « nouveau patient ».
+      // Absent : NEW_PATIENT_SEANCE_COUNT (lib/pricing.ts). Facultatif : aucune migration.
+      newPatientSeanceCount: v.optional(v.number()),
     })
     .index("by_user", ["userId"]),
     // Factures émises (étape 16.2) : une par patient et par mois, numérotées `YYYY-NNNN` par
@@ -89,5 +93,9 @@ export default defineSchema({
     })
     .index("by_user_patient_month", ["userId", "patientId", "year", "month"])
     .index("by_user_year_sequence", ["userId", "year", "sequence"]),
+    // Tarifs par compte (étape F2.1, voir convex/lib/tariffs.ts). Nouvelle table : remplie pour
+    // les comptes existants par convex/migrateTariffs.ts (backfillTariffs).
+    tariffs: defineTable(tariffFields)
+    .index("by_user", ["userId"]),
 });
 
