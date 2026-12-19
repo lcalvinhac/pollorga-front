@@ -15,10 +15,25 @@ export const PRICES = {
 /**
  * Nombre de premières séances d'un patient facturées au tarif « nouveau patient ».
  * Toutes les séances comptent (Bilan compris), triées par date puis heure ; les parties
- * reportées d'une séance scindée (`split.role === "part"`) ne comptent pas. Seul le Suivi a un
- * tarif « nouveau » distinct. Règle appliquée par convex/seance.ts (getNewPatientSeanceIds).
+ * reportées d'une séance scindée (`split.role === "part"`) ne comptent pas. Par défaut, seul le Suivi a un
+ * tarif « nouveau » distinct. Valeur par défaut : le praticien la change dans les paramètres
+ * (newPatientSeanceCountOf). Règle appliquée par convex/seance.ts (getNewPatientSeanceIds).
  */
 export const NEW_PATIENT_SEANCE_COUNT = 1;
+
+/** Valeur maximale du réglage `practitioners.newPatientSeanceCount` (étape F2.3). */
+export const NEW_PATIENT_SEANCE_COUNT_MAX = 20;
+
+/**
+ * Nombre de séances au tarif « nouveau patient » choisi par le praticien dans les paramètres
+ * (`practitioners.newPatientSeanceCount`, étape F2.3), ou NEW_PATIENT_SEANCE_COUNT s'il ne l'a
+ * pas réglé. 0 : aucune séance au tarif « nouveau patient ».
+ */
+export function newPatientSeanceCountOf(
+  practitioner: { newPatientSeanceCount?: number } | null | undefined,
+): number {
+  return practitioner?.newPatientSeanceCount ?? NEW_PATIENT_SEANCE_COUNT;
+}
 
 /**
  * Ligne de tarif telle que lue dans la table `tariffs` (sans propriétaire) : `duration` absente

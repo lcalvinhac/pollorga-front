@@ -104,7 +104,16 @@ export function formatPercent(value: number): string {
     return value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 }
 
-/** Montant en euros arrondi à l'euro, format français ("1 234 €"). */
+/**
+ * Montant en euros, format français : sans décimales pour un montant rond ("1 234 €"), au
+ * centime sinon ("22,50 €"), un tarif pouvant comporter des centimes (étape F2.3).
+ */
 export function formatEuros(value: number): string {
-    return value.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    const digits = Number.isInteger(Math.round(value * 100) / 100) ? 0 : 2;
+    return value.toLocaleString("fr-FR", {
+        style: "currency",
+        currency: "EUR",
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+    });
 }

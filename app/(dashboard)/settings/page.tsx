@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { FieldError } from "@/components/field-error";
+import { TariffsSettings } from "./components/tariffs-settings";
 
 /** Valeurs du formulaire : un champ facultatif non renseigné vaut "". */
 type FormValues = Required<PractitionerFields>;
@@ -158,7 +159,7 @@ export default function SettingsPage() {
         <div className="flex h-full flex-col gap-6 p-8">
             <PageHeader
                 title="Paramètres"
-                description="Votre profil de praticien, utilisé sur les factures et les e-mails envoyés aux patients."
+                description="Votre profil de praticien, utilisé sur les factures et les e-mails envoyés aux patients, et vos tarifs."
             />
             <Card className="w-full max-w-xl p-6">
                 {profile === undefined ? (
@@ -177,6 +178,14 @@ export default function SettingsPage() {
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
                 ) : (
                     <BillingSettings profile={profile} />
+                )}
+            </Card>
+            <Card className="w-full max-w-4xl p-6">
+                <h2 className="mb-4 text-lg font-semibold">Tarifs</h2>
+                {profile === undefined ? (
+                    <Skeleton aria-busy="true" aria-label="Chargement des tarifs" />
+                ) : (
+                    <TariffsSettings profile={profile} />
                 )}
             </Card>
         </div>
