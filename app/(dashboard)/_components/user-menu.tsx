@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarIcon, HomeIcon, ReceiptEuro, SettingsIcon, StethoscopeIcon } from "lucide-react";
+import { CalendarIcon, ChartColumn, HomeIcon, ReceiptEuro, SettingsIcon, StethoscopeIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const menuData = [
@@ -10,6 +10,7 @@ export const menuData = [
     { label: "Agenda", href: "/agenda", icon: CalendarIcon },
     { label: "Patients", href: "/patients", icon: StethoscopeIcon },
     { label: "Facturation", href: "/facturation", icon: ReceiptEuro },
+    { label: "Rapports", href: "/rapports", icon: ChartColumn },
 ];
 
 export const isNavActive = (href: string, pathname: string) =>

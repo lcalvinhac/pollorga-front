@@ -7,7 +7,10 @@ import { SettingsIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavActive, menuData } from "./user-menu";
 
-/** Bottom navigation below lg, where the sidebar is hidden. */
+/**
+ * Bottom navigation below lg, where the sidebar is hidden. Five links plus the user button:
+ * min-w-14 and px-1 keep the six items inside a 375 px screen (« Rapports », step F3.3).
+ */
 const MobileNav = () => {
   const pathname = usePathname();
 
@@ -24,7 +27,7 @@ const MobileNav = () => {
             href={href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex min-w-16 flex-col items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+              "flex min-w-14 flex-col items-center gap-1 rounded-md px-1 py-1 text-xs font-medium transition-colors",
               isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
             )}
           >
@@ -33,7 +36,7 @@ const MobileNav = () => {
           </Link>
         );
       })}
-      <div className="flex min-w-16 justify-center">
+      <div className="flex min-w-14 justify-center">
         <UserButton>
           <UserButton.MenuItems>
             <UserButton.Link label="Paramètres" labelIcon={<SettingsIcon className="size-4" />} href="/settings" />

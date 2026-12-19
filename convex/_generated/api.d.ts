@@ -43,6 +43,7 @@ import type * as patientList from "../patientList.js";
 import type * as patients from "../patients.js";
 import type * as payments from "../payments.js";
 import type * as practitioners from "../practitioners.js";
+import type * as reports from "../reports.js";
 import type * as seance from "../seance.js";
 import type * as tariffs from "../tariffs.js";
 
@@ -85,6 +86,7 @@ declare const fullApi: ApiFromModules<{
   patients: typeof patients;
   payments: typeof payments;
   practitioners: typeof practitioners;
+  reports: typeof reports;
   seance: typeof seance;
   tariffs: typeof tariffs;
 }>;
