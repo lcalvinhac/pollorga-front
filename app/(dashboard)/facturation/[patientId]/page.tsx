@@ -18,6 +18,7 @@ import { formatMonth, parseLocalDate } from "@/lib/utils";
 import { compareSeanceDateTime } from "@/lib/seance";
 import { LoadingSpinner } from "@/components/auth/loading";
 import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
+import { invoiceRecipient } from "@/convex/lib/invoiceRecipient";
 import { NotFoundState } from "@/components/not-found-state";
 
 // Erreur dont le message vient du code (textes fixes de /api/generate-invoice ou /api/generate-pdf) : affichable tel quel.
@@ -165,9 +166,14 @@ const BillingPage = () => {
     }
 
     // Les deux chemins d'envoi passent par la même confirmation, qui affiche le destinataire
-    // (désactivée tant qu'il n'y a ni aperçu ni adresse e-mail).
+    // (désactivée tant qu'il n'y a ni aperçu ni adresse e-mail valide). Étape F1.4 : même règle
+    // que /api/send, qui choisit l'adresse côté serveur (responsable légal, sinon patient).
+    const recipient = invoiceRecipient(patient);
     const sendHeader = alreadyBilled ? "Envoyer une relance par e-mail ?" : "Envoyer la facture par e-mail";
-    const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées. " : ""}La facture sera envoyée à ${patient.email}. Continuer ?`;
+    const recipientLabel = recipient
+        ? `${recipient.email}${recipient.guardianName ? ` (responsable légal : ${recipient.guardianName})` : ""}`
+        : "";
+    const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées. " : ""}Envoyer à ${recipientLabel} ?`;
 
     // Requête vers /api/generate-invoice pour la sélection courante. Le mois facturé est celui
     // de la première séance (toutes viennent du mois affiché par SeanceTable). `issue` : attribuer
@@ -323,8 +329,8 @@ const BillingPage = () => {
             setIsSending(false);
             return;
         }
-        if (!invoiceHTML || !patient?.email) {
-            toast.warning("Prévisualisez la facture et vérifiez l'e-mail du patient");
+        if (!invoiceHTML || !recipient) {
+            toast.warning("Prévisualisez la facture et vérifiez l'e-mail du destinataire");
             setIsSending(false);
             return;
         }
@@ -354,7 +360,7 @@ const BillingPage = () => {
                 throw new Error(error.error || emailResponse.statusText);
             }
 
-            toast.success(`Facture envoyée à ${patient.firstName} ${patient.lastName}`);
+            toast.success(`Facture envoyée à ${recipient.email}`);
             setIsSendEnabled(false);
 
             // Une seule mutation (transaction) : toutes les séances sont marquées ou aucune.
@@ -450,7 +456,7 @@ const BillingPage = () => {
                                 header={sendHeader}
                                 description={sendDescription}
                                 onConfirm={handleSendEmail}
-                                disabled={!invoiceHTML || !patient.email || isSwitchingPatient}
+                                disabled={!invoiceHTML || !recipient || isSwitchingPatient}
                             >
                                 <Button className="w-full">
                                     <Send />
@@ -487,7 +493,7 @@ const BillingPage = () => {
                                     header={sendHeader}
                                     description={sendDescription}
                                     onConfirm={handleSendEmail}
-                                    disabled={!invoiceHTML || !patient.email || isSwitchingPatient}
+                                    disabled={!invoiceHTML || !recipient || isSwitchingPatient}
                                 >
                                     <Button type="button" className="self-start">
                                         <Send />
