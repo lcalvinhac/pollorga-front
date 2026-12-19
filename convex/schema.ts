@@ -5,6 +5,7 @@ import { patientStatusValidator } from "./lib/patientStatus";
 import { seanceTypeValidator } from "./lib/seanceType";
 import { durationValidator } from "./lib/duration";
 import { splitValidator } from "./lib/split";
+import { attendanceValidator } from "./lib/attendance";
 
 export default defineSchema({
     seances: defineTable({
@@ -18,6 +19,9 @@ export default defineSchema({
         isPayed: v.boolean(),
         // Absent : séance non scindée (étape 5.5, voir convex/lib/split.ts).
         split: v.optional(splitValidator),
+        // Absent : séance prévue ou effectuée (étape F1.1, voir convex/lib/attendance.ts).
+        // Facultatif : aucun document existant n'a besoin de migration.
+        attendance: v.optional(attendanceValidator),
     })
     .index("by_patient_by_date", ["patientId", "date"])
     .index("by_user_date", ["userId", "date"])
