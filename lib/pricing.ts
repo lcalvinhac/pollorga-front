@@ -46,6 +46,45 @@ export interface Tariff {
   priceNew: number;
   priceRegular: number;
   archived?: boolean;
+  category?: TariffCategory;
+}
+
+/**
+ * Catégorie d'un type de séance (étape F2.4) : elle donne sa couleur dans l'agenda (bleu pour
+ * un bilan, or pour un suivi). Validée par `tariffCategoryValidator` (convex/lib/tariffs.ts).
+ */
+export const TARIFF_CATEGORIES = ["bilan", "suivi"] as const;
+export type TariffCategory = (typeof TARIFF_CATEGORIES)[number];
+
+export const TARIFF_CATEGORY_LABELS: Record<TariffCategory, string> = {
+  bilan: "Bilan",
+  suivi: "Suivi",
+};
+
+export function isTariffCategory(value: unknown): value is TariffCategory {
+  return typeof value === "string" && (TARIFF_CATEGORIES as readonly string[]).includes(value);
+}
+
+/**
+ * Catégorie d'une ligne de tarif. `category` est facultatif : une ligne écrite avant l'étape F2.4
+ * (backfill de convex/migrateTariffs.ts, tarifs par défaut) n'en a pas. Ces lignes sont les
+ * types historiques, où un forfait est un bilan (Bilan, Bilan d'évolution) et un prix par
+ * durée un suivi : aucune migration n'est nécessaire.
+ */
+export function tariffCategoryOf(tariff: { duration?: number; category?: TariffCategory }): TariffCategory {
+  return tariff.category ?? (tariff.duration === undefined ? "bilan" : "suivi");
+}
+
+/**
+ * Catégorie d'un type de séance d'après les tarifs du compte : celle d'un tarif actif du type,
+ * sinon d'un tarif archivé. Sans tarif (liste pas encore chargée, type supprimé), celle du
+ * tarif par défaut du même nom (PRICES), sinon « suivi ».
+ */
+export function seanceCategory(tariffs: readonly Tariff[], type: string): TariffCategory {
+  const matching = tariffs.filter((tariff) => tariff.type === type);
+  const tariff = matching.find((row) => !row.archived) ?? matching[0];
+  if (tariff) return tariffCategoryOf(tariff);
+  return Object.hasOwn(PRICES, type) && typeof PRICES[type as keyof typeof PRICES] === "number" ? "bilan" : "suivi";
 }
 
 /**

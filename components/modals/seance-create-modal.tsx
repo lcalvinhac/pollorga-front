@@ -12,12 +12,11 @@ import { Checkbox } from "../ui/checkbox";
 import { useQuery } from "convex/react";
 import { recurringDates } from "@/lib/utils";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { BILAN_DURATION, SUIVI_DURATIONS, isBilanType } from "@/lib/seance";
+import { BILAN_DURATION, formatSeanceDuration } from "@/lib/seance";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useTimeSlotCheck } from "@/hooks/use-time-slot-check";
 import { SeanceSlotFields } from "../seance-slot-fields";
 import { TimeSlotStatus } from "../time-slot-status";
-import { isSeanceType, type SeanceType } from "@/convex/lib/seanceType";
 import { FieldError } from "../field-error";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
@@ -29,6 +28,12 @@ const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
   value === "weekly" || value === "biweekly";
 
 const RECURRENCE_INTERVAL_WEEKS: Record<RecurrenceFrequency, number> = { weekly: 1, biweekly: 2 };
+
+/**
+ * Durées proposées pour un type de séance (étape F2.4) : celles de ses tarifs actifs, ou
+ * BILAN_DURATION seule pour un type à prix forfaitaire (`flat`), qui ne se choisit pas.
+ */
+type BookableType = { durations: number[]; flat: boolean };
 
 type SeanceField = "patient" | "type" | "duration" | "date" | "time" | "recurrenceFrequency";
 type SeanceFieldErrors = Partial<Record<SeanceField, string>>;
@@ -99,6 +104,25 @@ const SeanceModal = ({
 
   const addSeance = useApiMutation(api.seance.create)
   const patients = useQuery(api.patients.get, { search: "" })
+  const tariffs = useQuery(api.tariffs.for_pricing, {})
+
+  // Types réservables : ceux des tarifs actifs du compte (étape F2.4), un tarif archivé n'est
+  // plus proposé. Le serveur refait la vérification (assertBookable, convex/lib/tariffs.ts).
+  const bookableTypes = useMemo(() => {
+    const byType = new Map<string, BookableType>();
+    for (const tariff of tariffs ?? []) {
+      if (tariff.archived) continue;
+      const entry = byType.get(tariff.type) ?? { durations: [], flat: false };
+      if (tariff.duration === undefined) entry.flat = true;
+      else entry.durations.push(tariff.duration);
+      byType.set(tariff.type, entry);
+    }
+    for (const entry of byType.values()) {
+      entry.durations = entry.flat ? [BILAN_DURATION] : [...new Set(entry.durations)].sort((a, b) => a - b);
+    }
+    return new Map([...byType].sort(([a], [b]) => a.localeCompare(b, "fr")));
+  }, [tariffs]);
+  const selectedType = seanceInfo.type ? bookableTypes.get(seanceInfo.type) : undefined;
 
   // Patients proposés : triés par nom, sans les suivis terminés, filtrés sur le prénom et le nom
   // (sans accents ni casse, même règle que la recherche de la liste des patients).
@@ -117,15 +141,14 @@ const SeanceModal = ({
   const selectedPatient = patients?.find((patient) => patient._id === selectedPatientId);
 
   const handleTypeChange = (type: string) => {
-    setSeanceInfo("type", isSeanceType(type) ? type : "");
+    const bookable = bookableTypes.get(type);
+    setSeanceInfo("type", bookable ? type : "");
     clearError("type");
     clearError("duration");
 
-    if (isBilanType(type)) {
-      setSeanceInfo("duration", BILAN_DURATION);
-    } else {
-      setSeanceInfo("duration", null);
-    }
+    // Une seule durée possible (forfait, ou un seul tarif) : elle est choisie d'office.
+    const [only, ...others] = bookable?.durations ?? [];
+    setSeanceInfo("duration", only !== undefined && others.length === 0 ? only : null);
   };
 
   const handleDurationChange = (duration: string) => {
@@ -140,7 +163,7 @@ const SeanceModal = ({
     }
   };
 
-  const getSeancePayload = (date: string, time: string, patientId: Id<"patients">, type: SeanceType, duration: number) => {
+  const getSeancePayload = (date: string, time: string, patientId: Id<"patients">, type: string, duration: number) => {
     return {
       patientId,
       date,
@@ -303,9 +326,17 @@ const SeanceModal = ({
                 <SelectValue placeholder="Sélectionner un type…"/>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Suivi">Séance de suivi</SelectItem>
-                <SelectItem value="Bilan">Bilan</SelectItem>
-                <SelectItem value="Bilan d'évolution">Bilan d&apos;évolution</SelectItem>
+                {[...bookableTypes.keys()].map((type) => (
+                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                ))}
+                {tariffs !== undefined && bookableTypes.size === 0 && (
+                  <p className="px-2 py-1.5 text-sm text-muted-foreground">
+                    Aucun type de séance actif : ajoutez-en un dans Paramètres, section Tarifs.
+                  </p>
+                )}
+                {tariffs === undefined && (
+                  <p className="px-2 py-1.5 text-sm text-muted-foreground">Chargement…</p>
+                )}
               </SelectContent>
             </Select>
             <FieldError message={errors.type} />
@@ -317,19 +348,15 @@ const SeanceModal = ({
             <Select
               onValueChange={handleDurationChange}
               value={seanceInfo.duration?.toString() ?? ""}
-              disabled={!seanceInfo.type || isBilanType(seanceInfo.type)}
+              disabled={!selectedType || selectedType.durations.length <= 1}
             >
               <SelectTrigger id="seance-duration" aria-invalid={!!errors.duration}>
                 <SelectValue placeholder="Sélectionner une durée" />
               </SelectTrigger>
               <SelectContent>
-                {seanceInfo.type === "Suivi" ? (
-                  SUIVI_DURATIONS.map((minutes) => (
-                    <SelectItem key={minutes} value={String(minutes)}>{minutes}min</SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value={String(BILAN_DURATION)}>2h30</SelectItem>
-                )}
+                {selectedType?.durations.map((minutes) => (
+                  <SelectItem key={minutes} value={String(minutes)}>{formatSeanceDuration(minutes)}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <FieldError message={errors.duration} />

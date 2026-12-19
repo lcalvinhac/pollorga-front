@@ -3,24 +3,19 @@
  * Aucun import d'exécution : ce module peut entrer dans le bundle Convex.
  */
 
-import type { PRICES } from "./pricing";
-
-/** Durée fixe d'un Bilan ou d'un Bilan d'évolution, en minutes (2h30). */
+/**
+ * Durée proposée à la réservation d'un type à prix forfaitaire (sans durée dans ses tarifs,
+ * comme Bilan et Bilan d'évolution), en minutes (2h30). Les types tarifés par durée proposent
+ * leurs durées (étape F2.4 : seance-create-modal.tsx les lit dans les tarifs).
+ */
 export const BILAN_DURATION = 150;
 
-/** Durées proposées pour une séance de suivi, en minutes (les durées tarifées de PRICES.Suivi). */
-export const SUIVI_DURATIONS = [30, 45] as const;
-
-// Échoue à la compilation si PRICES.Suivi gagne ou perd une durée sans que SUIVI_DURATIONS suive.
-type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
-type AssertTrue<T extends true> = T;
-export type SuiviDurationsMatchPrices = AssertTrue<
-    Equals<`${(typeof SUIVI_DURATIONS)[number]}`, keyof (typeof PRICES)["Suivi"]>
->;
-
-/** Bilan ou Bilan d'évolution : durée fixe, pas de choix de durée à la création. */
-export function isBilanType(type: string): type is "Bilan" | "Bilan d'évolution" {
-    return type === "Bilan" || type === "Bilan d'évolution";
+/** Durée en minutes pour l'affichage : "45 min", "1h", "2h30". */
+export function formatSeanceDuration(minutes: number): string {
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest === 0 ? `${hours}h` : `${hours}h${String(rest).padStart(2, "0")}`;
 }
 
 /** Tri chronologique : date puis heure ("YYYY-MM-DD", "HH:MM"). */

@@ -1,12 +1,12 @@
 import { create } from "zustand";
-import type { SeanceType } from "@/convex/lib/seanceType";
 
 export type RecurrenceFrequency = "weekly" | "biweekly";
 
 // Champs de séance ; `type` vaut "" et `duration` (en minutes) vaut null tant que rien n'est choisi.
+// `type` : le libellé d'un tarif actif du compte (étape F2.4).
 // La date et l'heure vivent dans l'état local du modal (source unique), pas ici.
 export type SeanceInfo = {
-  type: SeanceType | "";
+  type: string;
   duration: number | null;
   isRecurring: boolean;
   recurrenceFrequency?: RecurrenceFrequency;

@@ -7,7 +7,8 @@ import { api } from "@/convex/_generated/api";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { computeBillingStats } from "@/lib/billing";
-import { compareSeanceDateTime, isBilanType } from "@/lib/seance";
+import { compareSeanceDateTime } from "@/lib/seance";
+import { useSeanceCategory } from "@/hooks/use-seance-category";
 import { cn, formatDate } from "@/lib/utils";
 
 const formatBillingCount = (count: number) => {
@@ -24,6 +25,7 @@ const TodayOverview = () => {
 
   const seances = useQuery(api.agenda.week, { from: today, to: today });
   const monthlyBilling = useQuery(api.seance.get_monthly_billing, { today });
+  const categoryOf = useSeanceCategory();
 
   const sortedSeances = seances ? [...seances].sort(compareSeanceDateTime) : undefined;
   const toBill = monthlyBilling ? computeBillingStats(monthlyBilling).toBill : undefined;
@@ -68,7 +70,7 @@ const TodayOverview = () => {
                       aria-hidden="true"
                       className={cn(
                         "size-2 shrink-0 rounded-full",
-                        isBilanType(seance.type) ? "bg-brand" : "bg-gold"
+                        categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-gold"
                       )}
                     />
                     <span className="min-w-0 flex-1 truncate font-medium">{patientName}</span>
