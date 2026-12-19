@@ -1,13 +1,16 @@
 ﻿import { EmailTemplate } from "./email-template";
+import { ReminderEmailTemplate } from "./reminder-email-template";
 import { Resend } from "resend";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { fetchQuery } from "convex/nextjs";
+import { fetchMutation, fetchQuery } from "convex/nextjs";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { billingSender } from "@/lib/practitioner";
+import { formatEuros } from "@/lib/billing";
+import { formatMonth } from "@/lib/utils";
 import { invoiceRecipient } from "@/convex/lib/invoiceRecipient";
 import { readPractitionerProfile, type PractitionerProfile } from "../_lib/practitioner-profile";
 
@@ -23,16 +26,35 @@ const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 const PDF_BASE64_PREFIX = "JVBER";
 const CONVEX_ID_PATTERN = /^[a-z0-9]{1,64}$/;
 
-type SendBody = {
+type InvoiceBody = {
+  mode: "invoice";
   patientId: Id<"patients">;
   date: string;
   message: string;
   pdfContent: string;
 };
 
+/**
+ * Relance d'impayé (étape F3.2) : seul l'id de la facture vient du client. Montant, numéro, mois et
+ * destinataire sont lus côté serveur avec le jeton de l'utilisateur (api.invoices.reminder_details).
+ */
+type ReminderBody = {
+  mode: "reminder";
+  invoiceId: Id<"invoices">;
+};
+
+type SendBody = InvoiceBody | ReminderBody;
+
 function parseBody(body: unknown): SendBody | null {
   if (typeof body !== "object" || body === null) return null;
-  const { patientId, date, message, pdfContent } = body as Record<string, unknown>;
+  const { mode, invoiceId, patientId, date, message, pdfContent } = body as Record<string, unknown>;
+
+  if (mode === "reminder") {
+    if (typeof invoiceId !== "string" || !CONVEX_ID_PATTERN.test(invoiceId)) return null;
+    return { mode, invoiceId: invoiceId as Id<"invoices"> };
+  }
+  // Sans `mode` : envoi de la facture, comme avant l'étape F3.2.
+  if (mode !== undefined && mode !== "invoice") return null;
 
   if (typeof patientId !== "string" || !CONVEX_ID_PATTERN.test(patientId)) return null;
   if (typeof date !== "string" || !MONTH_PATTERN.test(date)) return null;
@@ -47,6 +69,7 @@ function parseBody(body: unknown): SendBody | null {
   }
 
   return {
+    mode: "invoice",
     patientId: patientId as Id<"patients">,
     date,
     message: message ?? "",
@@ -96,12 +119,33 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 
+  // Relance : montant, numéro et mois de la facture, lus avec l'identité de l'utilisateur
+  // (getOwned lève une ConvexError pour une facture d'un autre compte ou sans reste dû).
+  let reminder: { number: string; year: number; month: number; amountDue: number } | null = null;
+  let patientId: Id<"patients">;
+  if (body.mode === "reminder") {
+    try {
+      const details = await fetchQuery(api.invoices.reminder_details, { id: body.invoiceId }, { token });
+      reminder = details;
+      patientId = details.patientId;
+    } catch (error) {
+      if (error instanceof ConvexError) {
+        const message = typeof error.data === "string" ? error.data : "Facture introuvable";
+        return NextResponse.json({ error: message }, { status: message === "Facture introuvable" ? 404 : 422 });
+      }
+      console.error("Lecture de la facture échouée", error instanceof Error ? error.name : "unknown");
+      return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
+    }
+  } else {
+    patientId = body.patientId;
+  }
+
   // Le destinataire est lu côté serveur, avec l'identité de l'utilisateur (jamais une adresse
   // envoyée par le client) : patients.get_by_id lève une erreur si le patient n'existe pas ou
   // appartient à un autre compte. Étape F1.4 : le responsable légal s'il a un e-mail, sinon le patient.
   let email: string | null;
   try {
-    const patient = await fetchQuery(api.patients.get_by_id, { id: body.patientId }, { token });
+    const patient = await fetchQuery(api.patients.get_by_id, { id: patientId }, { token });
     email = invoiceRecipient(patient)?.email ?? null;
   } catch (error) {
     // ConvexError : patient absent ou d'un autre compte (getOwned). Toute autre erreur
@@ -116,8 +160,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Adresse e-mail du destinataire invalide" }, { status: 422 });
   }
 
+  if (reminder) {
+    return sendReminder(body as ReminderBody, reminder, email, practitioner, token);
+  }
+  const invoice = body as InvoiceBody;
+
   // `formatMonth` renvoie le mois avec une majuscule ("Décembre") ; en milieu de phrase, il s'écrit en minuscules.
-  const month = body.date.toLocaleLowerCase("fr-FR");
+  const month = invoice.date.toLocaleLowerCase("fr-FR");
 
   try {
     const { data, error } = await resend.emails.send({
@@ -127,14 +176,14 @@ export async function POST(req: NextRequest) {
       subject: `Votre facture de ${month}`,
       react: EmailTemplate({
         date: month,
-        message: body.message,
+        message: invoice.message,
         practitionerName: practitioner.name,
         profession: practitioner.profession,
       }),
       attachments: [
         {
-          filename: `facture_${body.date}.pdf`,
-          content: body.pdfContent,
+          filename: `facture_${invoice.date}.pdf`,
+          content: invoice.pdfContent,
         },
       ],
     });
@@ -146,5 +195,53 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Envoi de la facture échoué", error instanceof Error ? error.name : "unknown");
     return NextResponse.json({ error: "L'envoi de l'email a échoué" }, { status: 500 });
+  }
+}
+
+/**
+ * Envoie la relance (étape F3.2) puis enregistre sa date sur la facture (« Relancé le … »).
+ * Le message ne contient que le montant, le numéro et le mois : rien sur les séances ni les soins.
+ * Une relance ne change jamais l'état « facturé » ni « payé » des séances.
+ */
+async function sendReminder(
+  body: ReminderBody,
+  reminder: { number: string; year: number; month: number; amountDue: number },
+  email: string,
+  practitioner: PractitionerProfile,
+  token: string,
+) {
+  const monthKey = `${reminder.year}-${String(reminder.month).padStart(2, "0")}`;
+  const month = `${formatMonth(monthKey).toLocaleLowerCase("fr-FR")} ${reminder.year}`;
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: billingSender(practitioner.name),
+      replyTo: practitioner.contactEmail,
+      to: [email],
+      subject: `Rappel : facture ${reminder.number}`,
+      react: ReminderEmailTemplate({
+        month,
+        invoiceNumber: reminder.number,
+        amount: formatEuros(reminder.amountDue),
+        practitionerName: practitioner.name,
+        profession: practitioner.profession,
+      }),
+    });
+    if (error || !data) {
+      console.error("Envoi de la relance échoué (Resend)", error?.name);
+      return NextResponse.json({ error: "L'envoi de l'email a échoué" }, { status: 502 });
+    }
+  } catch (error) {
+    console.error("Envoi de la relance échoué", error instanceof Error ? error.name : "unknown");
+    return NextResponse.json({ error: "L'envoi de l'email a échoué" }, { status: 500 });
+  }
+
+  // L'e-mail est parti : un échec ici ne doit pas faire renvoyer la relance, d'où le 200.
+  try {
+    const lastReminderAt = await fetchMutation(api.invoices.mark_reminded, { id: body.invoiceId }, { token });
+    return NextResponse.json({ lastReminderAt });
+  } catch (error) {
+    console.error("Enregistrement de la relance échoué", error instanceof Error ? error.name : "unknown");
+    return NextResponse.json({ lastReminderAt: null });
   }
 }

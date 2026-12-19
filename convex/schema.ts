@@ -91,6 +91,9 @@ export default defineSchema({
       sequence: v.number(),
       number: v.string(),
       issuedAt: v.number(),
+      // Dernière relance d'impayé envoyée (étape F3.2, app/api/send en mode `reminder`), en ms.
+      // Champ facultatif : aucune migration.
+      lastReminderAt: v.optional(v.number()),
     })
     .index("by_user_patient_month", ["userId", "patientId", "year", "month"])
     .index("by_user_year_sequence", ["userId", "year", "sequence"]),
