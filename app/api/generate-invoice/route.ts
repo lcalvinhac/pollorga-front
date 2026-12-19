@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { fetchMutation } from "convex/nextjs";
+import { fetchMutation, fetchQuery } from "convex/nextjs";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -116,6 +116,21 @@ export async function POST(request: NextRequest) {
                 { error: "Les absences non excusées ne sont pas facturées : activez-les dans les paramètres" },
                 { status: 422 },
             );
+        }
+
+        // Étape F1.4 : le responsable légal (payeur) est lu côté serveur, avec l'identité de
+        // l'utilisateur connecté ; get_by_id lève une ConvexError si le patient n'est pas le sien.
+        try {
+            const patient = await fetchQuery(api.patients.get_by_id, { id: invoiceRequest.patientId }, { token });
+            if (patient.guardian) {
+                data.payer = { name: patient.guardian.name, relation: patient.guardian.relation };
+            }
+        } catch (error) {
+            if (error instanceof ConvexError) {
+                return NextResponse.json({ error: NOT_FOUND.patients }, { status: 404 });
+            }
+            console.error("generate-invoice: lecture du patient échouée", error instanceof Error ? error.name : "unknown");
+            return NextResponse.json({ error: "Impossible de générer la facture" }, { status: 500 });
         }
 
         // L'aperçu n'attribue aucun numéro ; le téléchargement et l'envoi l'attribuent (ou relisent

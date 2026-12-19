@@ -107,6 +107,11 @@ body {
   font-size: 14px;
 }
 
+.patient-info p.payer {
+  color: ${TEXT_COLOR};
+  margin-bottom: 4px;
+}
+
 /* Contour en plus du fond : le badge reste visible imprimé en noir et blanc. */
 .new-patient-badge {
   display: inline-block;

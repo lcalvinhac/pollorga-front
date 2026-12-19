@@ -8,6 +8,7 @@ import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { billingSender } from "@/lib/practitioner";
+import { invoiceRecipient } from "@/convex/lib/invoiceRecipient";
 import { readPractitionerProfile, type PractitionerProfile } from "../_lib/practitioner-profile";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -21,7 +22,6 @@ const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 /** Un PDF commence par "%PDF", soit "JVBER" en base64. */
 const PDF_BASE64_PREFIX = "JVBER";
 const CONVEX_ID_PATTERN = /^[a-z0-9]{1,64}$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type SendBody = {
   patientId: Id<"patients">;
@@ -96,12 +96,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 
-  // Le destinataire est lu côté serveur, avec l'identité de l'utilisateur :
-  // patients.get_by_id lève une erreur si le patient n'existe pas ou appartient à un autre compte.
-  let email: string;
+  // Le destinataire est lu côté serveur, avec l'identité de l'utilisateur (jamais une adresse
+  // envoyée par le client) : patients.get_by_id lève une erreur si le patient n'existe pas ou
+  // appartient à un autre compte. Étape F1.4 : le responsable légal s'il a un e-mail, sinon le patient.
+  let email: string | null;
   try {
     const patient = await fetchQuery(api.patients.get_by_id, { id: body.patientId }, { token });
-    email = patient.email.trim();
+    email = invoiceRecipient(patient)?.email ?? null;
   } catch (error) {
     // ConvexError : patient absent ou d'un autre compte (getOwned). Toute autre erreur
     // (réseau, Convex, validateur) n'est pas un 404 : on ne logge que son type.
@@ -111,8 +112,8 @@ export async function POST(req: NextRequest) {
     console.error("Lecture du patient échouée", error instanceof Error ? error.name : "unknown");
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
-  if (!EMAIL_PATTERN.test(email)) {
-    return NextResponse.json({ error: "Adresse email du patient invalide" }, { status: 422 });
+  if (email === null) {
+    return NextResponse.json({ error: "Adresse e-mail du destinataire invalide" }, { status: 422 });
   }
 
   // `formatMonth` renvoie le mois avec une majuscule ("Décembre") ; en milieu de phrase, il s'écrit en minuscules.

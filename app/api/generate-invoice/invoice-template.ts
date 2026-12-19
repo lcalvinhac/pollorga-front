@@ -15,6 +15,11 @@ export type InvoiceSeance = Pick<Doc<"seances">, "date" | "type" | "attendance">
 export interface InvoiceData {
   firstName: string;
   lastName: string;
+  /**
+   * Responsable légal du patient (étape F1.4), lu côté serveur : nommé comme payeur, le patient
+   * restant nommé comme patient. Absent si le patient n'en a pas.
+   */
+  payer?: { name: string; relation: string };
   /** Toujours au moins une séance (vérifié par parseInvoiceData). */
   seances: [InvoiceSeance, ...InvoiceSeance[]];
 }
@@ -70,6 +75,9 @@ export function generateInvoiceHtml(
   // Toute valeur venant du client est échappée avant d'entrer dans le HTML.
   const firstName = escapeHtml(data.firstName);
   const lastName = escapeHtml(data.lastName);
+  const payer = data.payer
+    ? `<p class="payer">Payeur&nbsp;: ${escapeHtml(data.payer.name)} (${escapeHtml(data.payer.relation)})</p>`
+    : "";
   const practitionerName = escapeHtml(practitioner.name);
   const profession = escapeHtml(practitioner.profession);
   const contactEmail = escapeHtml(practitioner.contactEmail);
@@ -120,6 +128,7 @@ export function generateInvoiceHtml(
             Patient&nbsp;: ${firstName} ${lastName}
             ${hasNewPatientRate ? '<span class="new-patient-badge">Nouveau patient</span>' : ""}
           </h3>
+          ${payer}
           <p>Facture pour les séances du mois de&nbsp;: ${month}</p>
         </div>
 
