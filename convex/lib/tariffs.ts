@@ -167,3 +167,18 @@ export function assertConsistentType(rows: readonly { duration?: number }[]): vo
         throw new ConvexError("Un type de séance a soit un prix forfaitaire, soit des prix par durée, pas les deux");
     }
 }
+
+/**
+ * Refuse une séance dont le type et la durée ne correspondent à aucun tarif actif du compte
+ * (étape F2.4) : un type archivé ou inconnu n'est plus réservable. Un forfait (sans durée)
+ * accepte toute durée, puisque son prix n'en dépend pas. `tariffs` : le résultat de readTariffs.
+ */
+export function assertBookable(tariffs: readonly Tariff[], type: string, duration: number): void {
+    const active = tariffs.filter((tariff) => tariff.type === type && !tariff.archived);
+    if (active.length === 0) {
+        throw new ConvexError(`Type de séance inconnu ou archivé : « ${type} ». Voir Paramètres, section Tarifs`);
+    }
+    if (!active.some((tariff) => tariff.duration === undefined || tariff.duration === duration)) {
+        throw new ConvexError(`Aucun tarif « ${type} » pour une durée de ${duration} min`);
+    }
+}
