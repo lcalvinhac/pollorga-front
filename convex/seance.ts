@@ -3,7 +3,7 @@ import type { DatabaseReader } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { isValidDate, monthRange, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
-import { getSeancePrice, NEW_PATIENT_SEANCE_COUNT } from "@/lib/pricing";
+import { getSeancePrice, newPatientSeanceCountOf } from "@/lib/pricing";
 import { readTariffs } from "./lib/tariffs";
 import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator } from "./lib/seanceType";
@@ -70,15 +70,17 @@ async function findSplitOverlap(
 }
 
 /**
- * Ids des séances facturées au tarif « nouveau patient » : les NEW_PATIENT_SEANCE_COUNT
- * premières séances du patient (date puis heure), hors parties reportées d'une scission
- * et hors séances annulées (étape F1.2).
+ * Ids des séances facturées au tarif « nouveau patient » : les `count` premières séances du
+ * patient (date puis heure), hors parties reportées d'une scission et hors séances annulées
+ * (étape F1.2). `count` : réglage du praticien (newPatientSeanceCountOf, étape F2.3).
  */
 async function getNewPatientSeanceIds(
     db: DatabaseReader,
     userId: string,
     patientId: Id<"patients">,
+    count: number,
 ): Promise<Set<Id<"seances">>> {
+    if (count <= 0) return new Set();
     const candidates: Doc<"seances">[] = [];
     const seances = db
         .query("seances")
@@ -88,11 +90,11 @@ async function getNewPatientSeanceIds(
         if (seance.split?.role === "part" || seance.attendance === "cancelled") continue;
         // L'index ne trie que par date : on lit tout le dernier jour retenu avant de trier par heure.
         const last = candidates[candidates.length - 1];
-        if (candidates.length >= NEW_PATIENT_SEANCE_COUNT && last && seance.date !== last.date) break;
+        if (candidates.length >= count && last && seance.date !== last.date) break;
         candidates.push(seance);
     }
     candidates.sort(compareSeanceDateTime);
-    return new Set(candidates.slice(0, NEW_PATIENT_SEANCE_COUNT).map((seance) => seance._id));
+    return new Set(candidates.slice(0, count).map((seance) => seance._id));
 }
 
 /** Refuse une date hors "YYYY-MM-DD" ou une heure hors "HH:MM" : les requêtes par plage comparent ces chaînes. */
@@ -495,7 +497,12 @@ export const get_new_patient_seance_ids = query({
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     await getOwned(ctx, "patients", args.patientId, userId);
-    return Array.from(await getNewPatientSeanceIds(ctx.db, userId, args.patientId));
+    const practitioner = await ctx.db
+      .query("practitioners")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+    const count = newPatientSeanceCountOf(practitioner);
+    return Array.from(await getNewPatientSeanceIds(ctx.db, userId, args.patientId, count));
   },
 });
 
@@ -557,6 +564,8 @@ export const get_monthly_billing = query({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
     const billMissedSeances = practitioner?.billMissedSeances === true;
+    // Étape F2.3 : nombre de séances au tarif « nouveau patient » réglé par le praticien.
+    const newPatientSeanceCount = newPatientSeanceCountOf(practitioner);
     // Étape F2.2 : les prix viennent des tarifs du compte, lus une fois pour tout le mois.
     const tariffs = await readTariffs(ctx.db, userId);
 
@@ -589,7 +598,7 @@ export const get_monthly_billing = query({
         const patient = await ctx.db.get(patientId);
         if (!patient) return null;
 
-        const newIds = await getNewPatientSeanceIds(ctx.db, userId, patientId);
+        const newIds = await getNewPatientSeanceIds(ctx.db, userId, patientId, newPatientSeanceCount);
         const prices = await Promise.all(sessions.map(async (seance) => {
           const duration = await billedDuration(ctx.db, userId, seance);
           return getSeancePrice(tariffs, seance.type, duration, newIds.has(seance._id));

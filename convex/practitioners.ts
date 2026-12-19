@@ -4,6 +4,7 @@ import { requireUserId } from "./lib/auth";
 import { validatePractitionerFields } from "./lib/practitionerValidation";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
+import { NEW_PATIENT_SEANCE_COUNT_MAX } from "@/lib/pricing";
 
 // Profil du praticien connecté (étape 12.1). Chaque compte ne lit et n'écrit que le sien :
 // le `userId` vient toujours de l'identité, jamais des arguments.
@@ -82,6 +83,31 @@ export const set_bill_missed_seances = mutation({
       throw new ConvexError("Enregistrez d'abord votre profil");
     }
     await ctx.db.patch(existing._id, { billMissedSeances: args.billMissedSeances });
+    return null;
+  },
+});
+
+/**
+ * Nombre de premières séances d'un patient facturées au tarif « nouveau patient » (étape F2.3).
+ * Porté par le profil, comme set_bill_missed_seances. Absent : NEW_PATIENT_SEANCE_COUNT.
+ */
+export const set_new_patient_seance_count = mutation({
+  args: { newPatientSeanceCount: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const count = args.newPatientSeanceCount;
+    if (!Number.isInteger(count) || count < 0 || count > NEW_PATIENT_SEANCE_COUNT_MAX) {
+      throw new ConvexError(`Indiquez un nombre entier entre 0 et ${NEW_PATIENT_SEANCE_COUNT_MAX}`);
+    }
+    const existing = await ctx.db
+      .query("practitioners")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+    if (!existing) {
+      throw new ConvexError("Enregistrez d'abord votre profil");
+    }
+    await ctx.db.patch(existing._id, { newPatientSeanceCount: count });
     return null;
   },
 });
