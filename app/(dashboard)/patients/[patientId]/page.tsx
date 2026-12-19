@@ -4,7 +4,7 @@ import PatientForm, { validatePatientForm } from "@/components/patient-form";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
-import { usePatientModal } from "@/store/use-patient-modal";
+import { patientToInfo, usePatientModal } from "@/store/use-patient-modal";
 import { useQuery } from "convex/react";
 import { ArrowLeft, Pencil, Save, X } from "lucide-react";
 import Link from "next/link";
@@ -21,17 +21,33 @@ import type { PatientFieldErrors } from "@/convex/lib/patientValidation";
 import type { Doc } from "@/convex/_generated/dataModel";
 
 type PatientDetailsProps = {
-    patient: Pick<Doc<"patients">, "firstName" | "lastName" | "email" | "DoB" | "directPayment">;
+    patient: Doc<"patients">;
+    /** Patient mineur : le responsable légal est affiché même s'il n'est pas renseigné. */
+    isMinor: boolean;
 };
 
 // Lecture seule : valeurs en texte plein contraste, sans champs désactivés (T12, V9).
-const PatientDetails = ({ patient }: PatientDetailsProps) => {
+const PatientDetails = ({ patient, isMinor }: PatientDetailsProps) => {
+    const { guardian } = patient;
     const items = [
         { label: "Prénom", value: patient.firstName, span: false },
         { label: "Nom", value: patient.lastName, span: false },
         { label: "E-mail", value: patient.email, span: true },
         { label: "Date de naissance", value: patient.DoB ? formatDateToFrLocale(patient.DoB) : "", span: true },
+        { label: "Téléphone", value: patient.phone ?? "", span: true },
+        { label: "Adresse", value: patient.address ?? "", span: true },
+        { label: "Médecin prescripteur", value: patient.referrer ?? "", span: true },
+        { label: "Motif de consultation", value: patient.reason ?? "", span: true },
         { label: "Paiement direct", value: patient.directPayment ? "Oui" : "Non", span: true },
+        ...(guardian
+            ? [
+                { label: "Responsable légal", value: `${guardian.name} (${guardian.relation})`, span: true },
+                { label: "E-mail du responsable légal", value: guardian.email ?? "", span: false },
+                { label: "Téléphone du responsable légal", value: guardian.phone ?? "", span: false },
+            ]
+            : isMinor
+                ? [{ label: "Responsable légal", value: "", span: true }]
+                : []),
     ];
 
     return (
@@ -53,22 +69,15 @@ const PatientPage = () => {
     const { patientId } = useParams<{ patientId: string }>();
     const patient = useQuery(api.patients.find_by_route_id, { id: patientId });
     const updatePatient = useApiMutation(api.patients.update);
-    const { setPatientInfo, patientInfo } = usePatientModal();
+    const { loadPatientInfo, patientInfo } = usePatientModal();
     const [editing, setEditing] = useState<boolean>(false);
     const [errors, setErrors] = useState<PatientFieldErrors>({});
 
     // Remplit le formulaire avec les valeurs enregistrées (chargement et "Annuler").
     const resetForm = useCallback(() => {
-        if (patient) {
-            const { firstName, lastName, email, DoB, directPayment } = patient;
-            setPatientInfo("firstName", firstName);
-            setPatientInfo("lastName", lastName);
-            setPatientInfo("email", email);
-            setPatientInfo("DoB", DoB);
-            setPatientInfo("directPayment", directPayment);
-        }
+        if (patient) loadPatientInfo(patientToInfo(patient));
         setErrors({});
-    }, [patient, setPatientInfo]);
+    }, [patient, loadPatientInfo]);
 
     useEffect(() => {
         resetForm();
@@ -154,7 +163,7 @@ const PatientPage = () => {
                 {editing ? (
                     <PatientForm disabled={false} errors={errors} onFieldChange={clearError} />
                 ) : (
-                    <PatientDetails patient={patient} />
+                    <PatientDetails patient={patient} isMinor={age !== null && age < 18} />
                 )}
                 <div>
                     {!editing ? (
