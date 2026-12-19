@@ -59,6 +59,7 @@ next-env.d.ts
 .claude/skills/ux-audit
 .audit/evidence/
 .audit/reports/
+.audit/personas
 # before/after screenshots taken by agents
 docs/screenshots/
 # local archive of the above, kept out of git
