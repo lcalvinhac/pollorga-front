@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/components/layout/page-header";
 import { cn, formatDate, toYearMonth, type YearMonth } from "@/lib/utils";
-import { computeBillingStats, formatEuros, formatPercent } from "@/lib/billing";
+import { computeBillingStats, formatEuros, formatPercent, MISSING_TARIFF_LABEL } from "@/lib/billing";
 
 // Recharts gives each sector role="img" without a name. The container already
 // carries role="img" and an aria-label, so the sectors are hidden from assistive technology.
@@ -168,6 +168,12 @@ export default function BillingPage() {
               <>
                 <span className="tabular">{formatEuros(amountTotal)} au total</span>
                 <span className="tabular">{formatEuros(monthTotal)} encaissés</span>
+                {stats.missingTariffCount > 0 && (
+                  <span className="tabular text-destructive">
+                    {MISSING_TARIFF_LABEL} pour {stats.missingTariffCount}{" "}
+                    {stats.missingTariffCount > 1 ? "séances" : "séance"}
+                  </span>
+                )}
               </>
             )}
           </CardDescription>
@@ -358,7 +364,22 @@ export default function BillingPage() {
                         {billing.directPayment ? "Paiement direct" : "Facturation"}
                       </TableCell>
                       <TableCell className="text-right font-medium tabular">
-                        {formatEuros(billing.total)}
+                        {/* Étape F2.2 : une séance sans tarif n'est jamais affichée à 0 €. */}
+                        {billing.missingTariffCount === billing.sessionCount ? (
+                          <span className="text-destructive">{MISSING_TARIFF_LABEL}</span>
+                        ) : (
+                          <div className="flex flex-col items-end">
+                            <span>{formatEuros(billing.total)}</span>
+                            {billing.missingTariffCount > 0 && (
+                              <span
+                                className="text-xs font-normal text-destructive"
+                                title={`${billing.missingTariffCount} séance(s) sans tarif, non comptée(s) dans le montant`}
+                              >
+                                {MISSING_TARIFF_LABEL}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </TableCell>
                     </TableRow>
                   )

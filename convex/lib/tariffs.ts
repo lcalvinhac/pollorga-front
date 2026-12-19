@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
-import { PRICES } from "@/lib/pricing";
+import type { DatabaseReader } from "../_generated/server";
+import { PRICES, type Tariff } from "@/lib/pricing";
 
 /**
  * Tarifs par compte (étape F2.1 de docs/feature-proposals.md). Une ligne par type de séance et
@@ -31,7 +32,8 @@ export type TariffRow = Infer<typeof tariffRowValidator>;
 /**
  * Tarifs par défaut, tirés de `PRICES` (lib/pricing.ts) : 4 lignes aujourd'hui (Bilan,
  * Bilan d'évolution, Suivi 30, Suivi 45). Un prix forfaitaire vaut pour un nouveau patient
- * comme pour un patient suivi. Utilisés par convex/migrateTariffs.ts (backfill).
+ * comme pour un patient suivi. Utilisés par convex/migrateTariffs.ts (backfill) et par
+ * readTariffs pour un compte qui n'a encore aucune ligne.
  */
 export function defaultTariffs(): TariffRow[] {
     const rows: TariffRow[] = [];
@@ -45,4 +47,35 @@ export function defaultTariffs(): TariffRow[] {
         }
     }
     return rows;
+}
+
+/** Ligne de tarif renvoyée au client pour la tarification : `archived` compris (étape F2.2). */
+export const pricingTariffValidator = v.object({
+    type: tariffFields.type,
+    duration: tariffFields.duration,
+    priceNew: tariffFields.priceNew,
+    priceRegular: tariffFields.priceRegular,
+    archived: tariffFields.archived,
+});
+
+/**
+ * Tarifs de `userId` pour calculer un prix (étape F2.2), archivés compris : un tarif archivé
+ * tarife toujours les anciennes séances. Un compte sans aucune ligne (nouveau compte, ou
+ * backfill de convex/migrateTariffs.ts pas encore passé) reçoit les tarifs par défaut.
+ * Une seule lecture par appel : à passer tel quel à getSeancePrice (lib/pricing.ts).
+ */
+export async function readTariffs(db: DatabaseReader, userId: string): Promise<Tariff[]> {
+    const rows = await db
+        .query("tariffs")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect();
+    if (rows.length === 0) return defaultTariffs();
+    // Sans clé à `undefined` : la liste est aussi renvoyée telle quelle par tariffs.for_pricing.
+    return rows.map(({ type, duration, priceNew, priceRegular, archived }) => ({
+        type,
+        priceNew,
+        priceRegular,
+        ...(duration !== undefined && { duration }),
+        ...(archived !== undefined && { archived }),
+    }));
 }
