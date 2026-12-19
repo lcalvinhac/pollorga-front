@@ -58,6 +58,8 @@ export default defineSchema({
       siret: v.optional(v.string()),
       adeliOrRpps: v.optional(v.string()),
       address: v.optional(v.string()),
+      // Étape F1.2 : facturer les absences non excusées. Absent : non (aucune migration).
+      billMissedSeances: v.optional(v.boolean()),
     })
     .index("by_user", ["userId"]),
     // Factures émises (étape 16.2) : une par patient et par mois, numérotées `YYYY-NNNN` par

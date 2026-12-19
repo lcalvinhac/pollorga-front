@@ -8,7 +8,10 @@ import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
 export type PractitionerProfile = Pick<
   Doc<"practitioners">,
   "name" | "profession" | "contactEmail" | "siret" | "adeliOrRpps" | "address"
->;
+> & {
+  /** Facturer les absences non excusées (étape F1.2) ; absent du profil : non. */
+  billMissedSeances: boolean;
+};
 
 /** Valeur facultative sans espaces superflus ; absente si vide. */
 const optionalTrimmed = (value: string | undefined) => value?.trim() || undefined;
@@ -33,6 +36,7 @@ export async function readPractitionerProfile(
       siret: optionalTrimmed(profile.siret),
       adeliOrRpps: optionalTrimmed(profile.adeliOrRpps),
       address: optionalTrimmed(profile.address),
+      billMissedSeances: profile.billMissedSeances === true,
     },
   };
 }

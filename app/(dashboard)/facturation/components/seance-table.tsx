@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import MonthNavigator from "./month-navigator";
 import { cn, formatDateToFrLocale, parseLocalDate, toYearMonth } from "@/lib/utils";
 import { compareSeanceDateTime, isBilanType } from "@/lib/seance";
+import { isBillableAttendance } from "@/convex/lib/attendance";
+import { MISSED_SEANCE_LABEL } from "@/lib/billing";
 
 type Seance = Doc<"seances">;
 
@@ -18,11 +20,18 @@ interface SeanceTableProps {
     selectedSeances: Seance[];
     setSelectedSeances: (seances: Seance[]) => void;
     initialDate?: string | null;
+    /**
+     * Réglage du praticien (étape F1.2) : facturer les absences non excusées.
+     * `undefined` pendant le chargement du profil : elles ne sont pas sélectionnables.
+     */
+    billMissedSeances: boolean | undefined;
 }
 
-const SeanceRow = ({ seance, isSelected, onSelect }: {
+const SeanceRow = ({ seance, isSelected, isBillable, onSelect }: {
     seance: Seance,
     isSelected: boolean,
+    /** Faux pour une séance annulée, ou une absence quand le praticien ne les facture pas. */
+    isBillable: boolean,
     onSelect: () => void
 }) => {
 
@@ -30,9 +39,11 @@ const SeanceRow = ({ seance, isSelected, onSelect }: {
         <button
             type="button"
             aria-pressed={isSelected}
+            disabled={!isBillable}
             className={cn(
                 "flex h-11 w-full shrink-0 select-none items-center gap-3 rounded-lg border bg-card px-4 text-left text-sm",
-                "transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-foreground/20",
+                "transition-[border-color,background-color,transform] duration-150",
+                isBillable ? "hover:-translate-y-px hover:border-foreground/20" : "cursor-not-allowed text-muted-foreground",
                 isSelected && "border-brand bg-brand-soft hover:border-brand",
                 seance.isBilled && "text-muted-foreground"
             )}
@@ -42,9 +53,17 @@ const SeanceRow = ({ seance, isSelected, onSelect }: {
                 "size-2 shrink-0 rounded-full",
                 isBilanType(seance.type) ? "bg-brand" : "bg-gold"
             )} />
-            <span className="font-medium">{seance.type}</span>
+            <span className={cn("font-medium", seance.attendance === "cancelled" && "line-through")}>{seance.type}</span>
             {seance.isBilled && (
                 <Badge variant="neutral">Facturée</Badge>
+            )}
+            {seance.attendance === "cancelled" && (
+                <Badge variant="neutral">Annulée</Badge>
+            )}
+            {seance.attendance === "missed" && (
+                <Badge variant="danger" title={isBillable ? undefined : "Non facturée : voir les paramètres"}>
+                    {isBillable ? MISSED_SEANCE_LABEL : `${MISSED_SEANCE_LABEL}, non facturée`}
+                </Badge>
             )}
             <span className="ml-auto flex gap-2 font-mono text-xs tabular">
                 <span>{formatDateToFrLocale(seance.date)}</span>
@@ -58,7 +77,8 @@ const SeanceTable = ({
     patientId,
     selectedSeances,
     setSelectedSeances,
-    initialDate
+    initialDate,
+    billMissedSeances,
 }: SeanceTableProps) => {
     const [currentDate, setCurrentDate] = useState(() =>
         toYearMonth(initialDate ? parseLocalDate(initialDate) : new Date())
@@ -106,6 +126,21 @@ const SeanceTable = ({
         return Array.from(seanceMap.values());
     }, [seancesData]);
 
+    // Séances qu'on peut mettre sur une facture : même règle que get_monthly_billing et /api/generate-invoice.
+    const billableSeances = useMemo(
+        () => aggregatedSeances.filter((seance) => isBillableAttendance(seance.attendance, billMissedSeances === true)),
+        [aggregatedSeances, billMissedSeances],
+    );
+    const billableIds = useMemo(() => new Set(billableSeances.map((seance) => seance._id)), [billableSeances]);
+
+    // Une séance annulée ou une absence devenue non facturable (agenda, paramètres) quitte la sélection.
+    useEffect(() => {
+        if (billMissedSeances === undefined || !seancesData) return;
+        if (selectedSeances.some((seance) => !billableIds.has(seance._id))) {
+            setSelectedSeances(selectedSeances.filter((seance) => billableIds.has(seance._id)));
+        }
+    }, [billableIds, billMissedSeances, seancesData, selectedSeances, setSelectedSeances]);
+
     const selectedIds = useMemo(() =>
         new Set(selectedSeances.map(seance => seance._id)),
         [selectedSeances]
@@ -122,10 +157,10 @@ const SeanceTable = ({
     // Coché quand toutes les séances du mois sont sélectionnées : décocher vide la sélection,
     // cocher (même avec une sélection partielle) sélectionne tout le mois.
     const selectAllId = useId();
-    const allSelected = aggregatedSeances.length > 0 && aggregatedSeances.every(seance => selectedIds.has(seance._id));
+    const allSelected = billableSeances.length > 0 && billableSeances.every(seance => selectedIds.has(seance._id));
 
     const toggleSelectAll = () => {
-        setSelectedSeances(allSelected ? [] : [...aggregatedSeances].sort(compareSeanceDateTime));
+        setSelectedSeances(allSelected ? [] : [...billableSeances].sort(compareSeanceDateTime));
     };
 
     const thisMonth = toYearMonth();
@@ -143,7 +178,7 @@ const SeanceTable = ({
                         <Checkbox
                             id={selectAllId}
                             checked={allSelected}
-                            disabled={aggregatedSeances.length === 0}
+                            disabled={billableSeances.length === 0}
                             onCheckedChange={toggleSelectAll}
                         />
                         <Label htmlFor={selectAllId} className="font-normal">
@@ -170,6 +205,7 @@ const SeanceTable = ({
                             key={seance._id}
                             seance={seance}
                             isSelected={selectedIds.has(seance._id)}
+                            isBillable={billableIds.has(seance._id)}
                             onSelect={() => toggleSeanceSelect(seance)}
                         />
                     ))

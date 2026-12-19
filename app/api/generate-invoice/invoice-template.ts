@@ -1,14 +1,16 @@
 import { capitalize, formatDateToFrLocale, parseLocalDate } from "@/lib/utils";
 import { getSeancePrice } from "@/lib/pricing";
 import { escapeHtml } from "@/lib/escape-html";
-import { formatEuros } from "@/lib/billing";
+import { billedSeanceLabel, formatEuros } from "@/lib/billing";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { INVOICE_CSS } from "./invoice-styles";
 import type { PractitionerProfile } from "../_lib/practitioner-profile";
 
 // Forme reçue du client : la durée est un nombre entier de minutes, comme dans le schéma ;
-// `isNew` vient de api.seance.get_new_patient_seance_ids (tarif « nouveau patient »).
-export type InvoiceSeance = Pick<Doc<"seances">, "date" | "type"> & { duration: number; isNew: boolean };
+// `isNew` vient de api.seance.get_new_patient_seance_ids (tarif « nouveau patient ») ;
+// `attendance` : jamais "cancelled" ici, et "missed" seulement si le praticien facture les absences
+// (vérifié par la route, étape F1.2).
+export type InvoiceSeance = Pick<Doc<"seances">, "date" | "type" | "attendance"> & { duration: number; isNew: boolean };
 
 export interface InvoiceData {
   firstName: string;
@@ -29,7 +31,7 @@ function renderSeanceRows(seances: readonly InvoiceSeance[]): string {
       return `
                 <tr>
                   <td>${escapeHtml(formatDateToFrLocale(seance.date))}</td>
-                  <td>${escapeHtml(seance.type)}</td>
+                  <td>${escapeHtml(billedSeanceLabel(seance.type, seance.attendance))}</td>
                   <td>${escapeHtml(seance.duration)} min</td>
                   <td>${rate === null ? "À définir" : escapeHtml(formatEuros(rate))}</td>
                 </tr>

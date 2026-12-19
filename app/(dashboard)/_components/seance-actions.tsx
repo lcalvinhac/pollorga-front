@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
-import { Pencil, ReceiptEuro, ClockFading, CalendarX2, CalendarClock, Info } from "lucide-react";
+import { Pencil, ReceiptEuro, ClockFading, CalendarX2, CalendarClock, Info, Ban, UserX, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
@@ -21,6 +21,8 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 import type { AgendaSeance } from "./agenda";
 import { formatDateToFrLocale } from "@/lib/utils";
+import type { Attendance } from "@/convex/lib/attendance";
+import { MISSED_SEANCE_LABEL } from "@/lib/billing";
 
 interface SeanceActionsProps {
   children: React.ReactNode;
@@ -38,7 +40,16 @@ interface SeanceActionsProps {
   existingNote: AgendaSeance["note"];
   /** Séance déjà scindée (d'origine ou partie reportée) : `split_seance` la refuse, l'action est masquée. */
   isSplit: boolean;
+  /** Statut de présence (étape F1.1) ; absent : séance prévue ou effectuée. */
+  attendance: Attendance | undefined;
 }
+
+/** Message de succès de set_attendance, selon le nouveau statut. */
+const ATTENDANCE_TOASTS: Record<"cancelled" | "missed" | "restored", string> = {
+  cancelled: "Séance marquée annulée",
+  missed: "Absence non excusée enregistrée",
+  restored: "Séance rétablie",
+};
 
 export const SeanceActions = ({
   children,
@@ -52,10 +63,12 @@ export const SeanceActions = ({
   patientName,
   existingNote,
   isSplit,
+  attendance,
 }: SeanceActionsProps) => {
   const removeSeance = useApiMutation(api.seance.remove);
   const updateSeance = useApiMutation(api.seance.update_date);
   const splitSeance = useApiMutation(api.seance.split_seance);
+  const setAttendance = useApiMutation(api.seance.set_attendance);
   const addNote = useApiMutation(api.notes.add);
   const updateNote = useApiMutation(api.notes.update);
   const removeNote = useApiMutation(api.notes.remove);
@@ -107,6 +120,14 @@ export const SeanceActions = ({
     .then(() => toast.success("Séance supprimée"))
     .catch(() => toast.error("La séance n'a pas pu être supprimée. Réessayez."))
   }
+
+  // Une séance scindée reçoit le statut sur ses deux moitiés (set_attendance). Rétablir une séance
+  // annulée reprend son créneau : refusé si une autre séance l'occupe entre-temps.
+  const onSetAttendance = (next: "cancelled" | "missed" | undefined) => {
+    setAttendance.mutate({ id, attendance: next })
+      .then(() => toast.success(ATTENDANCE_TOASTS[next ?? "restored"]))
+      .catch((error) => toast.error(convexErrorMessage(error, "Le statut de la séance n'a pas pu être modifié. Réessayez.")));
+  };
 
   const onSplitSeance = (newDate: string, newTime: string, newDuration: number) => {
     splitSeance.mutate({
@@ -169,6 +190,26 @@ export const SeanceActions = ({
             <DropdownMenuItem onSelect={() => setIsSplitModalOpen(true)} className="p-3 cursor-pointer">
               <ClockFading className="h-4 w-4 mr-2"/>
               Séance écourtée ?
+            </DropdownMenuItem>
+          )}
+
+          {/* Présence (étape F1.2) */}
+          {attendance !== "cancelled" && (
+            <DropdownMenuItem onSelect={() => onSetAttendance("cancelled")} disabled={setAttendance.pending}>
+              <Ban className="h-4 w-4 mr-2"/>
+              Marquer annulée
+            </DropdownMenuItem>
+          )}
+          {attendance !== "missed" && (
+            <DropdownMenuItem onSelect={() => onSetAttendance("missed")} disabled={setAttendance.pending}>
+              <UserX className="h-4 w-4 mr-2"/>
+              {MISSED_SEANCE_LABEL}
+            </DropdownMenuItem>
+          )}
+          {(attendance === "cancelled" || attendance === "missed") && (
+            <DropdownMenuItem onSelect={() => onSetAttendance(undefined)} disabled={setAttendance.pending}>
+              <RotateCcw className="h-4 w-4 mr-2"/>
+              Rétablir
             </DropdownMenuItem>
           )}
 

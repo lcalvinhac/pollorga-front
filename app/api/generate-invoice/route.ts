@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { NOT_FOUND } from "@/convex/lib/auth";
 import { isSeanceType } from "@/convex/lib/seanceType";
+import { isAttendance, isBillableAttendance } from "@/convex/lib/attendance";
 import { readPractitionerProfile } from "../_lib/practitioner-profile";
 import { generateInvoiceHtml, seanceRate, type InvoiceData, type InvoiceSeance } from "./invoice-template";
 
@@ -40,10 +41,11 @@ function parseInvoiceRequest(body: unknown): InvoiceRequest | null {
     const parsed: InvoiceSeance[] = [];
     for (const seance of seances) {
         if (!seance || typeof seance !== "object") return null;
-        const { date, type, duration, isNew } = seance as Record<string, unknown>;
+        const { date, type, duration, isNew, attendance } = seance as Record<string, unknown>;
         if (!isShortString(date) || !isSeanceType(type)) return null;
         if (typeof duration !== "number" || !Number.isInteger(duration) || duration <= 0) return null;
-        parsed.push({ date, type, duration, isNew: isNew === true });
+        if (attendance !== undefined && !isAttendance(attendance)) return null;
+        parsed.push({ date, type, duration, isNew: isNew === true, attendance });
     }
 
     const [first, ...rest] = parsed;
@@ -80,6 +82,11 @@ export async function POST(request: NextRequest) {
         }
         const { data } = invoiceRequest;
 
+        // Étape F1.2 : une séance annulée n'est jamais facturée (même règle que get_monthly_billing).
+        if (data.seances.some((seance) => !isBillableAttendance(seance.attendance, true))) {
+            return NextResponse.json({ error: "Une séance annulée ne peut pas être facturée" }, { status: 422 });
+        }
+
         const untariffed = data.seances.filter((seance) => seanceRate(seance) === null);
         if (untariffed.length > 0) {
             return NextResponse.json(
@@ -102,6 +109,13 @@ export async function POST(request: NextRequest) {
         }
         if ("response" in practitioner) {
             return practitioner.response;
+        }
+        // Absences non excusées : facturées seulement si le praticien l'a choisi dans ses paramètres.
+        if (data.seances.some((seance) => !isBillableAttendance(seance.attendance, practitioner.profile.billMissedSeances))) {
+            return NextResponse.json(
+                { error: "Les absences non excusées ne sont pas facturées : activez-les dans les paramètres" },
+                { status: 422 },
+            );
         }
 
         // L'aperçu n'attribue aucun numéro ; le téléchargement et l'envoi l'attribuent (ou relisent
