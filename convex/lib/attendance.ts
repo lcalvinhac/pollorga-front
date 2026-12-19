@@ -23,6 +23,22 @@ export function isAttendance(value: unknown): value is Attendance {
     return typeof value === "string" && (ATTENDANCES as readonly string[]).includes(value);
 }
 
+/** Une séance annulée libère son créneau (étape F1.2) : les autres statuts l'occupent. */
+export function occupiesSlot(attendance: Attendance | undefined): boolean {
+    return attendance !== "cancelled";
+}
+
+/**
+ * Règle de facturation (étape F1.2) : une séance annulée n'est jamais facturée ; une absence
+ * non excusée l'est seulement si le praticien l'a choisi (`practitioners.billMissedSeances`).
+ * Utilisée par get_monthly_billing, la page de facturation du patient et /api/generate-invoice.
+ */
+export function isBillableAttendance(attendance: Attendance | undefined, billMissedSeances: boolean): boolean {
+    if (attendance === "cancelled") return false;
+    if (attendance === "missed") return billMissedSeances;
+    return true;
+}
+
 // Échoue à la compilation si la liste et le validateur divergent.
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 type AssertTrue<T extends true> = T;

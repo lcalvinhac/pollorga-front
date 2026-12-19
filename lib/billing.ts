@@ -3,6 +3,19 @@
  * api.seance.get_monthly_billing (barème de lib/pricing.ts) : rien n'est retarifé ici.
  */
 
+import type { Attendance } from "@/convex/lib/attendance";
+
+/**
+ * Libellé d'une absence non excusée facturée (étape F1.2), sur la page de facturation du patient
+ * et dans la facture. Les séances annulées ne sont jamais facturées (voir isBillableAttendance).
+ */
+export const MISSED_SEANCE_LABEL = "Absence non excusée";
+
+/** Libellé de facturation d'une séance : son type, suivi de MISSED_SEANCE_LABEL pour une absence. */
+export function billedSeanceLabel(type: string, attendance: Attendance | undefined): string {
+    return attendance === "missed" ? `${type} : ${MISSED_SEANCE_LABEL}` : type;
+}
+
 /** Ligne de get_monthly_billing, réduite aux champs utilisés pour les statistiques. */
 export interface PatientMonthBilling {
     directPayment: boolean;

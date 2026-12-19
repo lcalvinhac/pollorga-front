@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { useQuery } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { FieldError } from "@/components/field-error";
 
 /** Valeurs du formulaire : un champ facultatif non renseigné vaut "". */
@@ -111,6 +112,45 @@ const PractitionerForm = ({ profile }: { profile: Doc<"practitioners"> | null })
     );
 };
 
+/**
+ * Réglage de facturation (étape F1.2) : facturer ou non les absences non excusées.
+ * Porté par le profil : désactivé tant que le profil n'est pas enregistré.
+ */
+const BillingSettings = ({ profile }: { profile: Doc<"practitioners"> | null }) => {
+    const switchId = useId();
+    const hintId = useId();
+    const setBillMissed = useApiMutation(api.practitioners.set_bill_missed_seances);
+
+    const onCheckedChange = async (checked: boolean) => {
+        try {
+            await setBillMissed.mutate({ billMissedSeances: checked });
+            toast.success(checked ? "Les absences non excusées seront facturées" : "Les absences non excusées ne seront plus facturées");
+        } catch (error) {
+            toast.error(convexErrorMessage(error, "Le réglage n'a pas pu être enregistré. Réessayez."));
+        }
+    };
+
+    return (
+        <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-1">
+                <Label htmlFor={switchId}>Facturer les absences non excusées</Label>
+                <span id={hintId} className="text-xs text-muted-foreground">
+                    {profile
+                        ? "Une séance marquée « Absence non excusée » dans l'agenda est comptée dans la facturation et apparaît sur la facture. Les séances annulées ne sont jamais facturées."
+                        : "Enregistrez d'abord votre profil pour modifier ce réglage."}
+                </span>
+            </div>
+            <Switch
+                id={switchId}
+                aria-describedby={hintId}
+                checked={profile?.billMissedSeances === true}
+                disabled={!profile || setBillMissed.pending}
+                onCheckedChange={(checked) => void onCheckedChange(checked)}
+            />
+        </div>
+    );
+};
+
 export default function SettingsPage() {
     const profile = useQuery(api.practitioners.get, {});
 
@@ -129,6 +169,14 @@ export default function SettingsPage() {
                     </div>
                 ) : (
                     <PractitionerForm profile={profile} />
+                )}
+            </Card>
+            <Card className="w-full max-w-xl p-6">
+                <h2 className="mb-4 text-lg font-semibold">Facturation</h2>
+                {profile === undefined ? (
+                    <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
+                ) : (
+                    <BillingSettings profile={profile} />
                 )}
             </Card>
         </div>

@@ -134,6 +134,7 @@ const BillingPage = () => {
               practitioner.siret,
               practitioner.adeliOrRpps,
               practitioner.address,
+              String(practitioner.billMissedSeances === true),
           ].join("\n")
         : practitioner;
     useEffect(() => {
@@ -187,6 +188,7 @@ const BillingPage = () => {
                 type: seance.type,
                 duration: seance.duration,
                 isNew: newPatientSeanceIds?.includes(seance._id) === true,
+                attendance: seance.attendance,
             }))
         }
 
@@ -215,7 +217,11 @@ const BillingPage = () => {
                 return;
             }
             if (!response.ok) {
-                throw new Error("Impossible de générer la facture");
+                // La route ne renvoie que des messages fixes (séance sans tarif, absence non facturée...).
+                const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+                throw new PdfGenerationError(
+                    typeof body.error === "string" ? body.error : "Impossible de générer la facture",
+                );
             }
             const { html } = (await response.json()) as { html: string };
             setInvoiceHTML(html);
@@ -223,7 +229,9 @@ const BillingPage = () => {
             previewRef.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
         } catch (error) {
             console.error("Error generating invoice:", error);
-            toast.error("La génération de la facture a échoué. Réessayez.");
+            toast.error(error instanceof PdfGenerationError
+                ? `La génération de la facture a échoué : ${error.message}`
+                : "La génération de la facture a échoué. Réessayez.");
         }
     }
 
@@ -424,6 +432,7 @@ const BillingPage = () => {
                             selectedSeances={selectedSeances}
                             setSelectedSeances={updateSelectedSeances}
                             initialDate={params.get("date")}
+                            billMissedSeances={practitioner === undefined ? undefined : practitioner?.billMissedSeances === true}
                             />
 
                         {/* Preview Button */}

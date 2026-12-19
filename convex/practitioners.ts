@@ -64,3 +64,24 @@ export const upsert = mutation({
     return await ctx.db.insert("practitioners", { userId, ...fields });
   },
 });
+
+/**
+ * Facturer ou non les absences non excusées (étape F1.2). Le réglage est porté par le profil :
+ * il faut l'avoir enregistré avant (nom, profession et e-mail sont obligatoires).
+ */
+export const set_bill_missed_seances = mutation({
+  args: { billMissedSeances: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const existing = await ctx.db
+      .query("practitioners")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+    if (!existing) {
+      throw new ConvexError("Enregistrez d'abord votre profil");
+    }
+    await ctx.db.patch(existing._id, { billMissedSeances: args.billMissedSeances });
+    return null;
+  },
+});

@@ -8,7 +8,7 @@ import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
 import { splitTwinId } from "./lib/split";
-import { attendanceValidator } from "./lib/attendance";
+import { attendanceValidator, isBillableAttendance, occupiesSlot } from "./lib/attendance";
 import { mutationWithTriggers } from "./lib/triggers";
 import { compareSeanceDateTime } from "@/lib/seance";
 import { doc } from "convex-helpers/validators";
@@ -16,7 +16,10 @@ import schema from "./schema";
 
 const seanceDoc = doc(schema, "seances");
 
-/** Séance du même praticien qui chevauche [time, time + minutes[ le jour `date`, hors `excludeId`. */
+/**
+ * Séance du même praticien qui chevauche [time, time + minutes[ le jour `date`, hors `excludeId`.
+ * Une séance annulée libère son créneau (étape F1.2) : elle n'est jamais un conflit.
+ */
 async function findOverlap(
     db: DatabaseReader,
     userId: string,
@@ -34,6 +37,7 @@ async function findOverlap(
 
     return sameDay.find((seance) => {
         if (excludeId && seance._id === excludeId) return false;
+        if (!occupiesSlot(seance.attendance)) return false;
         const existingStart = timeToMinutes(seance.time);
         const existingEnd = existingStart + seance.duration;
         return start < existingEnd && end > existingStart;
@@ -66,7 +70,8 @@ async function findSplitOverlap(
 
 /**
  * Ids des séances facturées au tarif « nouveau patient » : les NEW_PATIENT_SEANCE_COUNT
- * premières séances du patient (date puis heure), hors parties reportées d'une scission.
+ * premières séances du patient (date puis heure), hors parties reportées d'une scission
+ * et hors séances annulées (étape F1.2).
  */
 async function getNewPatientSeanceIds(
     db: DatabaseReader,
@@ -79,7 +84,7 @@ async function getNewPatientSeanceIds(
         .withIndex("by_user_patient_date", (q) => q.eq("userId", userId).eq("patientId", patientId))
         .order("asc");
     for await (const seance of seances) {
-        if (seance.split?.role === "part") continue;
+        if (seance.split?.role === "part" || seance.attendance === "cancelled") continue;
         // L'index ne trie que par date : on lit tout le dernier jour retenu avant de trier par heure.
         const last = candidates[candidates.length - 1];
         if (candidates.length >= NEW_PATIENT_SEANCE_COUNT && last && seance.date !== last.date) break;
@@ -222,6 +227,8 @@ export const mark_billed = mutation({
  * Statut de présence d'une séance (étape F1.1) ; `attendance` absent l'efface.
  * Une séance scindée reçoit le même statut sur ses deux moitiés : une annulation ou une
  * absence porte sur la séance entière.
+ * Une séance annulée libère son créneau (étape F1.2) : la rétablir (ou la passer en absence)
+ * le reprend, ce qui est refusé si une autre séance l'occupe entre-temps.
  */
 export const set_attendance = mutation({
     args: {
@@ -232,14 +239,23 @@ export const set_attendance = mutation({
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         const seance = await getOwned(ctx, "seances", args.id, userId);
-        await ctx.db.patch(args.id, { attendance: args.attendance });
         const twinId = splitTwinId(seance.split);
-        if (twinId) {
-            const twin = await ctx.db.get(twinId);
-            // Défensif, comme dans mark_billed : une moitié absente ne bloque pas la mise à jour.
-            if (twin && twin.userId === userId) {
-                await ctx.db.patch(twinId, { attendance: args.attendance });
+        const twin = twinId ? await ctx.db.get(twinId) : null;
+        // Défensif, comme dans mark_billed : une moitié absente ne bloque pas la mise à jour.
+        const halves = twin && twin.userId === userId ? [seance, twin] : [seance];
+
+        if (!occupiesSlot(seance.attendance) && occupiesSlot(args.attendance)) {
+            for (const half of halves) {
+                // L'autre moitié est encore annulée : findOverlap l'ignore.
+                const overlap = await findOverlap(ctx.db, userId, half.date, half.time, half.duration, half._id);
+                if (overlap) {
+                    throw new ConvexError(`Créneau déjà occupé le ${half.date} (${slotLabel(overlap)})`);
+                }
             }
+        }
+
+        for (const half of halves) {
+            await ctx.db.patch(half._id, { attendance: args.attendance });
         }
         return null;
     }
@@ -530,6 +546,14 @@ export const get_monthly_billing = query({
 
     const { start: startOfMonth, end: endOfMonth } = monthRange(year, month);
 
+    // Étape F1.2 : une séance annulée n'est jamais facturée, une absence non excusée seulement
+    // si le praticien l'a choisi (paramètre absent : non facturée).
+    const practitioner = await ctx.db
+      .query("practitioners")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+    const billMissedSeances = practitioner?.billMissedSeances === true;
+
     // Les parties reportées sont facturées avec leur séance d'origine : on les écarte.
     const seances = (
       await ctx.db
@@ -540,7 +564,8 @@ export const get_monthly_billing = query({
             .lte("date", endOfMonth)
         )
         .collect()
-    ).filter((seance) => seance.split?.role !== "part");
+    ).filter((seance) =>
+      seance.split?.role !== "part" && isBillableAttendance(seance.attendance, billMissedSeances));
 
     // Group seances by patient
     const patientSeances = new Map<Id<"patients">, Doc<"seances">[]>();
