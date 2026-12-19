@@ -1,16 +1,21 @@
 import { ConvexError, v, type Infer } from "convex/values";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
-import { PRICES, type Tariff } from "@/lib/pricing";
+import { PRICES, tariffCategoryOf, type Tariff } from "@/lib/pricing";
 
 /**
  * Tarifs par compte (étape F2.1 de docs/feature-proposals.md). Une ligne par type de séance et
  * par durée ; `duration` absente pour un prix forfaitaire (Bilan, Bilan d'évolution).
- * `type` est un libellé libre : les types de séance s'ouvriront à l'étape F2.4.
+ * `type` est un libellé libre, celui de `seances.type` (étape F2.4). `category` (étape F2.4) donne
+ * la couleur du type dans l'agenda ; absente sur les lignes plus anciennes : tariffCategoryOf
+ * (lib/pricing.ts) la déduit, sans migration.
  * Une ligne utilisée n'est jamais supprimée, elle est archivée (`archived: true`) et continue
  * de tarifer les anciennes séances.
  * Ce module n'exporte aucune query/mutation : il n'est pas appelable depuis le client.
  */
+/** Catégorie d'un type de séance (étape F2.4) : TARIFF_CATEGORIES de lib/pricing.ts. */
+export const tariffCategoryValidator = v.union(v.literal("bilan"), v.literal("suivi"));
+
 export const tariffFields = {
     userId: v.string(),
     type: v.string(),
@@ -18,6 +23,7 @@ export const tariffFields = {
     priceNew: v.number(),
     priceRegular: v.number(),
     archived: v.optional(v.boolean()),
+    category: v.optional(tariffCategoryValidator),
 };
 
 export const tariffRowValidator = v.object({
@@ -25,6 +31,7 @@ export const tariffRowValidator = v.object({
     duration: tariffFields.duration,
     priceNew: tariffFields.priceNew,
     priceRegular: tariffFields.priceRegular,
+    category: tariffFields.category,
 });
 
 /** Une ligne de tarif sans propriétaire ni archivage : la forme des tarifs par défaut. */
@@ -33,30 +40,34 @@ export type TariffRow = Infer<typeof tariffRowValidator>;
 /**
  * Tarifs par défaut, tirés de `PRICES` (lib/pricing.ts) : 4 lignes aujourd'hui (Bilan,
  * Bilan d'évolution, Suivi 30, Suivi 45). Un prix forfaitaire vaut pour un nouveau patient
- * comme pour un patient suivi. Utilisés par convex/migrateTariffs.ts (backfill) et par
+ * comme pour un patient suivi ; c'est un bilan, un prix par durée un suivi. Utilisés par convex/migrateTariffs.ts (backfill) et par
  * readTariffs pour un compte qui n'a encore aucune ligne.
  */
 export function defaultTariffs(): TariffRow[] {
     const rows: TariffRow[] = [];
     for (const [type, entry] of Object.entries(PRICES)) {
         if (typeof entry === "number") {
-            rows.push({ type, priceNew: entry, priceRegular: entry });
+            rows.push({ type, priceNew: entry, priceRegular: entry, category: "bilan" });
             continue;
         }
         for (const [duration, prices] of Object.entries(entry)) {
-            rows.push({ type, duration: Number(duration), priceNew: prices.new, priceRegular: prices.regular });
+            rows.push({ type, duration: Number(duration), priceNew: prices.new, priceRegular: prices.regular, category: "suivi" });
         }
     }
     return rows;
 }
 
-/** Ligne de tarif renvoyée au client pour la tarification : `archived` compris (étape F2.2). */
+/**
+ * Ligne de tarif renvoyée au client : `archived` compris (étape F2.2), et `category` (étape F2.4)
+ * pour la couleur des séances et la liste des types proposés à la réservation.
+ */
 export const pricingTariffValidator = v.object({
     type: tariffFields.type,
     duration: tariffFields.duration,
     priceNew: tariffFields.priceNew,
     priceRegular: tariffFields.priceRegular,
     archived: tariffFields.archived,
+    category: tariffFields.category,
 });
 
 /**
@@ -72,10 +83,11 @@ export async function readTariffs(db: DatabaseReader, userId: string): Promise<T
         .collect();
     if (rows.length === 0) return defaultTariffs();
     // Sans clé à `undefined` : la liste est aussi renvoyée telle quelle par tariffs.for_pricing.
-    return rows.map(({ type, duration, priceNew, priceRegular, archived }) => ({
+    return rows.map(({ type, duration, priceNew, priceRegular, archived, category }) => ({
         type,
         priceNew,
         priceRegular,
+        category: tariffCategoryOf({ duration, category }),
         ...(duration !== undefined && { duration }),
         ...(archived !== undefined && { archived }),
     }));
@@ -165,5 +177,20 @@ export function assertConsistentType(rows: readonly { duration?: number }[]): vo
     const timed = rows.some((row) => row.duration !== undefined);
     if (flat && timed) {
         throw new ConvexError("Un type de séance a soit un prix forfaitaire, soit des prix par durée, pas les deux");
+    }
+}
+
+/**
+ * Refuse une séance dont le type et la durée ne correspondent à aucun tarif actif du compte
+ * (étape F2.4) : un type archivé ou inconnu n'est plus réservable. Un forfait (sans durée)
+ * accepte toute durée, puisque son prix n'en dépend pas. `tariffs` : le résultat de readTariffs.
+ */
+export function assertBookable(tariffs: readonly Tariff[], type: string, duration: number): void {
+    const active = tariffs.filter((tariff) => tariff.type === type && !tariff.archived);
+    if (active.length === 0) {
+        throw new ConvexError(`Type de séance inconnu ou archivé : « ${type} ». Voir Paramètres, section Tarifs`);
+    }
+    if (!active.some((tariff) => tariff.duration === undefined || tariff.duration === duration)) {
+        throw new ConvexError(`Aucun tarif « ${type} » pour une durée de ${duration} min`);
     }
 }

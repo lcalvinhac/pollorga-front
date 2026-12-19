@@ -1,5 +1,5 @@
 import { cn, minutesToTime, timeToMinutes } from "@/lib/utils";
-import { isBilanType } from "@/lib/seance";
+import { useSeanceCategory } from "@/hooks/use-seance-category";
 import { SeanceActions } from "./seance-actions";
 import { Badge } from "@/components/ui/badge";
 import type { AgendaSeance } from "./agenda";
@@ -14,6 +14,8 @@ type SeanceProps = Pick<AgendaSeance, "_id" | "patientId" | "date" | "time" | "d
  */
 const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: boolean }) => {
     const { patient } = seance;
+    // Étape F2.4 : la couleur vient de la catégorie du tarif (bilan en bleu, suivi en or).
+    const isBilan = useSeanceCategory()(seance.type) === "bilan";
     const patientName = patient ? `${patient.firstName} ${patient.lastName}` : null;
     const startMinutes = timeToMinutes(seance.time) - timeToMinutes("08:00");
     const durationMinutes = seance.duration;
@@ -51,10 +53,10 @@ const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: bo
                     "transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-lift",
                     // Sans cela, Chrome imprime sans les fonds : texte clair sur papier blanc.
                     "print:[print-color-adjust:exact]",
-                    isBilanType(seance.type) ? "border-l-brand" : "border-l-gold",
+                    isBilan ? "border-l-brand" : "border-l-gold",
                     isCancelled
                         ? "bg-muted text-foreground/80 line-through"
-                        : isBilanType(seance.type)
+                        : isBilan
                             ? "bg-brand text-primary-foreground"
                             : "bg-primary text-primary-foreground",
                 )}

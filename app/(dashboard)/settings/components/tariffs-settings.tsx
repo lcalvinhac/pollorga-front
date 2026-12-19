@@ -10,7 +10,14 @@ import type { FunctionReturnType } from "convex/server";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { formatEuros } from "@/lib/billing";
-import { NEW_PATIENT_SEANCE_COUNT_MAX, newPatientSeanceCountOf } from "@/lib/pricing";
+import {
+    NEW_PATIENT_SEANCE_COUNT_MAX,
+    TARIFF_CATEGORIES,
+    TARIFF_CATEGORY_LABELS,
+    isTariffCategory,
+    newPatientSeanceCountOf,
+    type TariffCategory,
+} from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,11 +49,34 @@ function parseDuration(value: string): number | null {
 
 const priceToInput = (price: number) => String(price).replace(".", ",");
 
+/** Choix de la catégorie d'un type de séance (étape F2.4) : elle donne sa couleur dans l'agenda. */
+const CategorySelect = ({
+    value,
+    onChange,
+    ...props
+}: Omit<React.ComponentProps<typeof NativeSelect>, "value" | "onChange"> & {
+    value: TariffCategory;
+    onChange: (category: TariffCategory) => void;
+}) => (
+    <NativeSelect
+        {...props}
+        value={value}
+        onChange={(e) => {
+            if (isTariffCategory(e.target.value)) onChange(e.target.value);
+        }}
+    >
+        {TARIFF_CATEGORIES.map((category) => (
+            <option key={category} value={category}>{TARIFF_CATEGORY_LABELS[category]}</option>
+        ))}
+    </NativeSelect>
+);
+
 /** Ligne du tableau, en lecture ou en modification des prix. */
 const TariffRow = ({ row }: { row: TariffListRow }) => {
     const [editing, setEditing] = useState(false);
     const [priceNew, setPriceNew] = useState("");
     const [priceRegular, setPriceRegular] = useState("");
+    const [category, setCategory] = useState<TariffCategory>(row.category);
     const upsert = useApiMutation(api.tariffs.upsert);
     const archive = useApiMutation(api.tariffs.archive);
     const pending = upsert.pending || archive.pending;
@@ -55,6 +85,7 @@ const TariffRow = ({ row }: { row: TariffListRow }) => {
     const startEditing = () => {
         setPriceNew(priceToInput(row.priceNew));
         setPriceRegular(priceToInput(row.priceRegular));
+        setCategory(row.category);
         setEditing(true);
     };
 
@@ -68,6 +99,7 @@ const TariffRow = ({ row }: { row: TariffListRow }) => {
         try {
             await upsert.mutate({
                 type: row.type,
+                category,
                 entries: [{ duration: row.duration, priceNew: parsedNew, priceRegular: parsedRegular }],
             });
             toast.success(`Tarif « ${label} » enregistré`);
@@ -98,6 +130,15 @@ const TariffRow = ({ row }: { row: TariffListRow }) => {
             <TableCell className="tabular">{row.duration !== undefined ? `${row.duration} min` : "Forfait"}</TableCell>
             {editing ? (
                 <>
+                    <TableCell>
+                        <CategorySelect
+                            aria-label={`Catégorie, ${row.type}`}
+                            className="w-28"
+                            value={category}
+                            disabled={pending}
+                            onChange={setCategory}
+                        />
+                    </TableCell>
                     <TableCell>
                         <Input
                             aria-label={`Prix nouveau patient, ${label}`}
@@ -131,6 +172,7 @@ const TariffRow = ({ row }: { row: TariffListRow }) => {
                 </>
             ) : (
                 <>
+                    <TableCell>{TARIFF_CATEGORY_LABELS[row.category]}</TableCell>
                     <TableCell className="tabular">{formatEuros(row.priceNew)}</TableCell>
                     <TableCell className="tabular">{formatEuros(row.priceRegular)}</TableCell>
                     <TableCell>
@@ -172,11 +214,15 @@ type EntryInput = { id: number; duration: string; priceNew: string; priceRegular
 
 const emptyEntry = (id: number): EntryInput => ({ id, duration: "", priceNew: "", priceRegular: "" });
 
-/** Formulaire d'ajout d'un type de séance, au forfait ou avec une ou plusieurs durées. */
-const AddTariffForm = ({ types }: { types: string[] }) => {
+/**
+ * Formulaire d'ajout d'un type de séance, au forfait ou avec une ou plusieurs durées.
+ * `categories` : catégorie de chaque type actif, reprise quand le libellé saisi en est un.
+ */
+const AddTariffForm = ({ categories }: { categories: ReadonlyMap<string, TariffCategory> }) => {
     const formId = useId();
     const [type, setType] = useState("");
     const [pricing, setPricing] = useState<Pricing>("duration");
+    const [category, setCategory] = useState<TariffCategory>("suivi");
     const [entries, setEntries] = useState<EntryInput[]>([emptyEntry(0)]);
     const [nextId, setNextId] = useState(1);
     const upsert = useApiMutation(api.tariffs.upsert);
@@ -223,7 +269,7 @@ const AddTariffForm = ({ types }: { types: string[] }) => {
             parsed.push({ duration, priceNew, priceRegular });
         }
         try {
-            await upsert.mutate({ type, entries: parsed });
+            await upsert.mutate({ type, category, entries: parsed });
             toast.success(`Tarifs « ${type.trim()} » enregistrés`);
             reset();
         } catch (error) {
@@ -236,7 +282,7 @@ const AddTariffForm = ({ types }: { types: string[] }) => {
     return (
         <form onSubmit={(e) => void handleSubmit(e)} noValidate className="flex flex-col gap-4">
             <h3 className="text-sm font-semibold">Ajouter un type de séance</h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="flex flex-col gap-1">
                     <Label htmlFor={`${formId}-type`} className="text-xs font-normal">Type de séance</Label>
                     <Input
@@ -246,10 +292,14 @@ const AddTariffForm = ({ types }: { types: string[] }) => {
                         placeholder="Séance de groupe"
                         value={type}
                         disabled={upsert.pending}
-                        onChange={(e) => setType(e.target.value)}
+                        onChange={(e) => {
+                            setType(e.target.value);
+                            const existing = categories.get(e.target.value.trim().replace(/\s+/g, " "));
+                            if (existing) setCategory(existing);
+                        }}
                     />
                     <datalist id={`${formId}-types`}>
-                        {types.map((existing) => (
+                        {Array.from(categories.keys()).map((existing) => (
                             <option key={existing} value={existing} />
                         ))}
                     </datalist>
@@ -268,6 +318,19 @@ const AddTariffForm = ({ types }: { types: string[] }) => {
                         <option value="duration">Prix par durée</option>
                         <option value="flat">Prix forfaitaire</option>
                     </NativeSelect>
+                </div>
+                <div className="flex flex-col gap-1">
+                    <Label htmlFor={`${formId}-category`} className="text-xs font-normal">Catégorie</Label>
+                    <CategorySelect
+                        id={`${formId}-category`}
+                        aria-describedby={`${formId}-category-hint`}
+                        value={category}
+                        disabled={upsert.pending}
+                        onChange={setCategory}
+                    />
+                    <span id={`${formId}-category-hint`} className="text-xs text-muted-foreground">
+                        Couleur dans l&apos;agenda : bleu pour un bilan, or pour un suivi. Vaut pour toutes les durées du type.
+                    </span>
                 </div>
             </div>
             <div className="flex flex-col gap-3">
@@ -401,6 +464,7 @@ const NewPatientCountSetting = ({ profile }: { profile: Doc<"practitioners"> | n
 /**
  * Section « Tarifs » des paramètres (étape F2.3 de docs/feature-proposals.md) : prix par type
  * et par durée, ajout d'un type, archivage, et nombre de séances au tarif « nouveau patient ».
+ * Étape F2.4 : catégorie de chaque type (bilan ou suivi), et un type actif est réservable.
  */
 export const TariffsSettings = ({ profile }: { profile: Doc<"practitioners"> | null }) => {
     const tariffs = useQuery(api.tariffs.list, {});
@@ -415,7 +479,7 @@ export const TariffsSettings = ({ profile }: { profile: Doc<"practitioners"> | n
         );
     }
 
-    const types = Array.from(new Set(tariffs.filter((row) => !row.archived).map((row) => row.type)));
+    const categories = new Map(tariffs.filter((row) => !row.archived).map((row) => [row.type, row.category] as const));
 
     return (
         <div className="flex flex-col gap-6">
@@ -428,6 +492,7 @@ export const TariffsSettings = ({ profile }: { profile: Doc<"practitioners"> | n
                     <TableRow>
                         <TableHead>Type</TableHead>
                         <TableHead>Durée</TableHead>
+                        <TableHead>Catégorie</TableHead>
                         <TableHead>Nouveau patient</TableHead>
                         <TableHead>Patient suivi</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
@@ -439,7 +504,7 @@ export const TariffsSettings = ({ profile }: { profile: Doc<"practitioners"> | n
                     ))}
                 </TableBody>
             </Table>
-            <AddTariffForm types={types} />
+            <AddTariffForm categories={categories} />
             <div className="border-t border-border pt-6">
                 {/* Remonté quand le profil change, pour repartir de la valeur enregistrée. */}
                 <NewPatientCountSetting key={newPatientSeanceCountOf(profile)} profile={profile} />

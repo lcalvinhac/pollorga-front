@@ -4,7 +4,7 @@ import { mutation, query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { isValidDate, monthRange, isValidTime, minutesToTime, timeToMinutes } from "@/lib/time";
 import { getSeancePrice, newPatientSeanceCountOf } from "@/lib/pricing";
-import { readTariffs } from "./lib/tariffs";
+import { assertBookable, readTariffs } from "./lib/tariffs";
 import { getOwned, requireUserId } from "./lib/auth";
 import { seanceTypeValidator } from "./lib/seanceType";
 import { assertValidDuration, durationValidator } from "./lib/duration";
@@ -122,6 +122,8 @@ export const create = mutationWithTriggers({
         const patient = await getOwned(ctx, "patients", args.patientId, userId);
         assertValidSlot(args.date, args.time);
         const duration = assertValidDuration(args.duration);
+        // Étape F2.4 : le type est libre, mais doit être celui d'un tarif actif du compte.
+        assertBookable(await readTariffs(ctx.db, userId), args.type, duration);
 
         const overlap = await findOverlap(ctx.db, userId, args.date, args.time, duration);
         if (overlap) {

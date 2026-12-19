@@ -9,7 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import MonthNavigator from "./month-navigator";
 import { cn, formatDateToFrLocale, parseLocalDate, toYearMonth } from "@/lib/utils";
-import { compareSeanceDateTime, isBilanType } from "@/lib/seance";
+import { compareSeanceDateTime } from "@/lib/seance";
+import { useSeanceCategory } from "@/hooks/use-seance-category";
 import { isBillableAttendance } from "@/convex/lib/attendance";
 import { MISSED_SEANCE_LABEL } from "@/lib/billing";
 
@@ -34,6 +35,7 @@ const SeanceRow = ({ seance, isSelected, isBillable, onSelect }: {
     isBillable: boolean,
     onSelect: () => void
 }) => {
+    const categoryOf = useSeanceCategory();
 
     return (
         <button
@@ -51,7 +53,7 @@ const SeanceRow = ({ seance, isSelected, isBillable, onSelect }: {
         >
             <span className={cn(
                 "size-2 shrink-0 rounded-full",
-                isBilanType(seance.type) ? "bg-brand" : "bg-gold"
+                categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-gold"
             )} />
             <span className={cn("font-medium", seance.attendance === "cancelled" && "line-through")}>{seance.type}</span>
             {seance.isBilled && (

@@ -6,7 +6,6 @@ import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { NOT_FOUND } from "@/convex/lib/auth";
-import { isSeanceType } from "@/convex/lib/seanceType";
 import { isAttendance, isBillableAttendance } from "@/convex/lib/attendance";
 import type { Tariff } from "@/lib/pricing";
 import { readPractitionerProfile } from "../_lib/practitioner-profile";
@@ -43,7 +42,8 @@ function parseInvoiceRequest(body: unknown): InvoiceRequest | null {
     for (const seance of seances) {
         if (!seance || typeof seance !== "object") return null;
         const { date, type, duration, isNew, attendance } = seance as Record<string, unknown>;
-        if (!isShortString(date) || !isSeanceType(type)) return null;
+        // Type libre (étape F2.4) : un type sans tarif est refusé plus loin en 422 (« Tarif manquant »).
+        if (!isShortString(date) || !isShortString(type)) return null;
         if (typeof duration !== "number" || !Number.isInteger(duration) || duration <= 0) return null;
         if (attendance !== undefined && !isAttendance(attendance)) return null;
         parsed.push({ date, type, duration, isNew: isNew === true, attendance });
