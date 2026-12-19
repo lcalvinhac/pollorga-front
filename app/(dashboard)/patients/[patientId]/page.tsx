@@ -12,6 +12,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import PatientNotes from "../components/patient-notes";
 import PatientSeances from "../components/patient-seances";
+import { PaymentCertificateDialog } from "../components/payment-certificate-dialog";
 import { calculateAge, cn, formatDateToFrLocale } from "@/lib/utils";
 import PatientStatus from "../../_components/patient-status";
 import { toast } from "sonner";
@@ -167,10 +168,17 @@ const PatientPage = () => {
                 )}
                 <div>
                     {!editing ? (
-                        <Button onClick={() => setEditing(true)}>
-                            <Pencil />
-                            Modifier les informations personnelles
-                        </Button>
+                        <div className="flex flex-wrap gap-3">
+                            <Button onClick={() => setEditing(true)}>
+                                <Pencil />
+                                Modifier les informations personnelles
+                            </Button>
+                            <PaymentCertificateDialog
+                                patientId={patient._id}
+                                firstName={patient.firstName}
+                                lastName={patient.lastName}
+                            />
+                        </div>
                     ) : (
                         <div className="flex gap-4">
                             <Button
