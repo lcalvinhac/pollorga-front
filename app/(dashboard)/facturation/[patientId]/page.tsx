@@ -20,6 +20,8 @@ import { LoadingSpinner } from "@/components/auth/loading";
 import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
 import { invoiceRecipient } from "@/convex/lib/invoiceRecipient";
 import { NotFoundState } from "@/components/not-found-state";
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
 import { formatEuros } from "@/lib/billing";
 import { ReminderButton } from "../components/reminder-button";
 
@@ -115,6 +117,8 @@ const BillingPage = () => {
     // Entre le choix et l'arrivée sur la nouvelle page (délai + navigation), la liste nomme déjà le
     // patient suivant mais la page agit encore sur l'actuel.
     const isSwitchingPatient = selectedPatientId !== patientId;
+    // Un seul bouton navy à la fois : « Prévisualiser » tant qu'il n'y a pas d'aperçu, puis « Envoyer ».
+    const hasPreview = invoiceHTML !== null;
 
     // Toute modification de la sélection (ou du changement de mois dans SeanceTable) rend
     // l'aperçu obsolète : on l'efface pour ne pas envoyer une facture qui ne correspond plus
@@ -398,168 +402,167 @@ const BillingPage = () => {
     }
 
     return (
-        <div className="grid grid-cols-1 gap-6 p-8 pb-24 lg:h-full lg:grid-cols-2 lg:pb-8">
+        // Below lg the page scrolls as one; from lg the left column scrolls inside its own box.
+        <PageContainer className="lg:h-full lg:min-h-0">
             {isSending && (
                 <LoadingSpinner size={64} variant="fullscreen" text="Envoi de l'e-mail en cours…"/>
             )}
-            {/* Left Section - Séance Selection */}
-            <div className="flex flex-col gap-8 no-scrollbar lg:min-h-0 lg:overflow-auto">
+            <PageHeader
+                title={`Facturation de ${patient.firstName} ${patient.lastName}`}
+                description="Sélectionnez les séances à inclure dans la facture."
+                actions={
+                    <NativeSelect
+                        className="w-[220px]"
+                        aria-label="Patient"
+                        placeholder="Sélectionner un patient…"
+                        value={selectedPatientId ?? ""}
+                        onChange={(e) => {
+                            const nextId = e.target.value;
+                            setSelectedPatientId(nextId);
+                            if (navigateTimer.current) clearTimeout(navigateTimer.current);
+                            navigateTimer.current = setTimeout(() => {
+                                navigateTimer.current = null;
+                                if (nextId !== patientId) router.push(`/facturation/${nextId}`);
+                            }, PATIENT_SWITCH_DELAY_MS);
+                        }}
+                        onKeyDown={(e) => {
+                            // Liste fermée, une flèche change la valeur dans certains navigateurs : on
+                            // parcourrait les patients et la page changerait après le délai. Elle ouvre
+                            // donc la liste pour choisir.
+                            if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey) return;
+                            if (!("showPicker" in e.currentTarget)) return;
+                            e.preventDefault();
+                            e.currentTarget.showPicker();
+                        }}
+                    >
+                        {sortedPatients?.map((patient) => (
+                            <option key={patient._id} value={patient._id} className="text-foreground">
+                                {patient.firstName} {patient.lastName}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                }
+            />
+            <div className="grid grid-cols-1 gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-2">
+                {/* Left Section - Séance Selection */}
+                <div className="flex flex-col gap-8 no-scrollbar lg:min-h-0 lg:overflow-auto">
 
-                {/* SeanceTable */}
-                <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-end justify-between gap-4">
-                        <div className="flex flex-col gap-1">
-                            <h1 className="text-2xl font-semibold tracking-tight">Séances à facturer</h1>
-                            <p className="text-sm text-muted-foreground">Sélectionnez les séances à inclure dans la facture.</p>
-                        </div>
-                        <div className="flex gap-2">
-                            <div className="w-[220px]">
-                                <NativeSelect
-                                    aria-label="Patient"
-                                    placeholder="Sélectionner un patient…"
-                                    value={selectedPatientId ?? ""}
-                                    onChange={(e) => {
-                                        const nextId = e.target.value;
-                                        setSelectedPatientId(nextId);
-                                        if (navigateTimer.current) clearTimeout(navigateTimer.current);
-                                        navigateTimer.current = setTimeout(() => {
-                                            navigateTimer.current = null;
-                                            if (nextId !== patientId) router.push(`/facturation/${nextId}`);
-                                        }, PATIENT_SWITCH_DELAY_MS);
-                                    }}
-                                    onKeyDown={(e) => {
-                                        // Liste fermée, une flèche change la valeur dans certains navigateurs : on
-                                        // parcourrait les patients et la page changerait après le délai. Elle ouvre
-                                        // donc la liste pour choisir.
-                                        if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey) return;
-                                        if (!("showPicker" in e.currentTarget)) return;
-                                        e.preventDefault();
-                                        e.currentTarget.showPicker();
-                                    }}
-                                >
-                                    {sortedPatients?.map((patient) => (
-                                        <option key={patient._id} value={patient._id} className="text-foreground">
-                                            {patient.lastName} {patient.firstName}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                    {/* SeanceTable */}
+                    <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card">
+                            <SeanceTable
+                                patientId={patient._id}
+                                selectedSeances={selectedSeances}
+                                setSelectedSeances={updateSelectedSeances}
+                                initialDate={params.get("date")}
+                                billMissedSeances={practitioner === undefined ? undefined : practitioner?.billMissedSeances === true}
+                                />
+
+                            {/* Preview Button: the main action until a preview exists, then « Envoyer » takes over. */}
+                            <div className="flex items-center justify-end border-t pt-4">
+                                <Button variant={hasPreview ? "outline" : "default"} onClick={handlePreview} disabled={newPatientSeanceIds === undefined || isSwitchingPatient}>
+                                    <Eye />
+                                    Prévisualiser la facture
+                                </Button>
                             </div>
                         </div>
-                    </div>
-
-                    <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card">
-                        <SeanceTable
-                            patientId={patient._id}
-                            selectedSeances={selectedSeances}
-                            setSelectedSeances={updateSelectedSeances}
-                            initialDate={params.get("date")}
-                            billMissedSeances={practitioner === undefined ? undefined : practitioner?.billMissedSeances === true}
-                            />
-
-                        {/* Preview Button */}
-                        <div className="flex items-center justify-end border-t pt-4">
-                            <Button variant="secondary" onClick={handlePreview} disabled={newPatientSeanceIds === undefined || isSwitchingPatient}>
-                                <Eye />
-                                Prévisualiser la facture
-                            </Button>
-                        </div>
-                    </div>
-                    {/* Download Button */}
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                        {!isSendEnabled && (
-                            <ConfirmModal
-                                header={sendHeader}
-                                description={sendDescription}
-                                onConfirm={handleSendEmail}
-                                disabled={!invoiceHTML || !recipient || isSwitchingPatient}
-                            >
-                                <Button className="w-full">
-                                    <Send />
-                                    Envoyer par e-mail
-                                </Button>
-                            </ConfirmModal>
-                        )}
-                        <Button variant="outline" className="w-full" onClick={handleDownload} disabled={isDownloading || isSwitchingPatient}>
-                            <Download />
-                            {isDownloading ? "Génération du PDF…" : "Télécharger le PDF"}
-                        </Button>
-                    </div>
-                    {reminderStatus && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 shadow-card">
-                            <p className="text-sm text-muted-foreground">
-                                Facture {reminderStatus.number} : reste dû {formatEuros(reminderStatus.amountDue)}.
-                            </p>
-                            <ReminderButton
-                                invoiceId={reminderStatus.invoiceId}
-                                number={reminderStatus.number}
-                                amountDue={reminderStatus.amountDue}
-                                missingTariffCount={reminderStatus.missingTariffCount}
-                                lastReminderAt={reminderStatus.lastReminderAt}
-                                patientName={`${patient.firstName} ${patient.lastName}`}
-                                hasRecipient={recipient !== null}
-                                disabled={isSwitchingPatient}
-                            />
-                        </div>
-                    )}
-                </div>
-
-
-                {/* Email Section */}
-                <div className="flex flex-col gap-3 w-full">
-                    <h2>
-                        <button
-                            type="button"
-                            aria-expanded={isSendEnabled}
-                            onClick={() => setIsSendEnabled(!isSendEnabled)}
-                            className="flex items-center gap-2 text-lg font-semibold transition-colors hover:text-brand"
-                        >
-                            <ChevronDown className={cn("size-5 transition-transform duration-200", isSendEnabled && "rotate-180")} />
-                            Envoyer un e-mail personnalisé
-                        </button>
-                    </h2>
-                    {
-                        isSendEnabled && (
-                            <>
-                                <Textarea className="min-h-32" placeholder="Rédigez un message…" aria-label="Message personnalisé" />
+                        {/* Download Button */}
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                            {!isSendEnabled && (
                                 <ConfirmModal
                                     header={sendHeader}
                                     description={sendDescription}
                                     onConfirm={handleSendEmail}
                                     disabled={!invoiceHTML || !recipient || isSwitchingPatient}
                                 >
-                                    <Button type="button" className="self-start">
+                                    <Button variant={hasPreview ? "default" : "outline"} className="w-full">
                                         <Send />
-                                        Envoyer avec ce message
+                                        Envoyer par e-mail
                                     </Button>
                                 </ConfirmModal>
-                            </>
+                            )}
+                            <Button variant="outline" className="w-full" onClick={handleDownload} disabled={isDownloading || isSwitchingPatient}>
+                                <Download />
+                                {isDownloading ? "Génération du PDF…" : "Télécharger le PDF"}
+                            </Button>
+                        </div>
+                        {reminderStatus && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 shadow-card">
+                                <p className="text-sm text-muted-foreground">
+                                    Facture {reminderStatus.number} : reste dû {formatEuros(reminderStatus.amountDue)}.
+                                </p>
+                                <ReminderButton
+                                    invoiceId={reminderStatus.invoiceId}
+                                    number={reminderStatus.number}
+                                    amountDue={reminderStatus.amountDue}
+                                    missingTariffCount={reminderStatus.missingTariffCount}
+                                    lastReminderAt={reminderStatus.lastReminderAt}
+                                    patientName={`${patient.firstName} ${patient.lastName}`}
+                                    hasRecipient={recipient !== null}
+                                    disabled={isSwitchingPatient}
+                                />
+                            </div>
+                        )}
+                    </div>
 
-                        )
-                    }
+
+                    {/* Email Section */}
+                    <div className="flex flex-col gap-3 w-full">
+                        <h2>
+                            <button
+                                type="button"
+                                aria-expanded={isSendEnabled}
+                                onClick={() => setIsSendEnabled(!isSendEnabled)}
+                                className="flex items-center gap-2 text-lg font-semibold transition-colors hover:text-brand"
+                            >
+                                <ChevronDown className={cn("size-5 transition-transform duration-200", isSendEnabled && "rotate-180")} />
+                                Envoyer un e-mail personnalisé
+                            </button>
+                        </h2>
+                        {
+                            isSendEnabled && (
+                                <>
+                                    <Textarea className="min-h-32" placeholder="Rédigez un message…" aria-label="Message personnalisé" />
+                                    <ConfirmModal
+                                        header={sendHeader}
+                                        description={sendDescription}
+                                        onConfirm={handleSendEmail}
+                                        disabled={!invoiceHTML || !recipient || isSwitchingPatient}
+                                    >
+                                        <Button type="button" variant={hasPreview ? "default" : "outline"} className="self-start">
+                                            <Send />
+                                            Envoyer avec ce message
+                                        </Button>
+                                    </ConfirmModal>
+                                </>
+
+                            )
+                        }
+                    </div>
+                </div>
+
+                {/* Right Section - Invoice Preview */}
+                <div ref={previewRef} className="h-full min-h-[480px] overflow-y-auto rounded-xl border bg-card p-6 shadow-card">
+                    {
+                    invoiceHTML ? (
+                        // sandbox="" : pas de script, origine opaque, styles isolés de la page.
+                        <iframe
+                            title="Aperçu de la facture"
+                            sandbox=""
+                            srcDoc={invoiceHTML}
+                            className="h-full min-h-[432px] w-full border-0"
+                        />
+                    ) : (
+                        <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+                            <p className="font-medium">Aucune facture générée</p>
+                            <p className="max-w-xs text-sm text-muted-foreground">
+                                Sélectionnez des séances puis cliquez sur « Prévisualiser la facture ».
+                            </p>
+                        </div>
+                    )}
                 </div>
             </div>
-
-            {/* Right Section - Invoice Preview */}
-            <div ref={previewRef} className="h-full min-h-[480px] overflow-y-auto rounded-xl border bg-card p-6 shadow-card">
-                {
-                invoiceHTML ? (
-                    // sandbox="" : pas de script, origine opaque, styles isolés de la page.
-                    <iframe
-                        title="Aperçu de la facture"
-                        sandbox=""
-                        srcDoc={invoiceHTML}
-                        className="h-full min-h-[432px] w-full border-0"
-                    />
-                ) : (
-                    <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-                        <p className="font-medium">Aucune facture générée</p>
-                        <p className="max-w-xs text-sm text-muted-foreground">
-                            Sélectionnez des séances puis cliquez sur « Prévisualiser la facture ».
-                        </p>
-                    </div>
-                )}
-            </div>
-        </div>
+        </PageContainer>
     )
 }
 

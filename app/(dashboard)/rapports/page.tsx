@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,15 +62,15 @@ export default function ReportsPage() {
     : null;
 
   return (
-    <div className="flex flex-col gap-6 p-8">
+    <PageContainer>
       <PageHeader
         title="Rapports"
         description="Chiffre d'affaires de l'année, règlements reçus et absences."
         actions={
-          <div className="flex flex-wrap items-center gap-3">
+          <>
             <YearNavigator year={year} onChange={showYear} />
             <ExportCsvButton year={year} />
-          </div>
+          </>
         }
       />
 
@@ -207,6 +208,6 @@ export default function ReportsPage() {
           </TableFooter>
         </Table>
       )}
-    </div>
+    </PageContainer>
   );
 }

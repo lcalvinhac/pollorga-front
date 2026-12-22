@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
 
 interface NotFoundStateProps {
     title: string;
@@ -11,10 +13,10 @@ interface NotFoundStateProps {
 
 /** Page ou ressource introuvable : message en français et lien de retour. */
 export const NotFoundState = ({ title, description, backHref, backLabel }: NotFoundStateProps) => (
-    <div className="flex h-full items-center justify-center p-8">
-        <div className="flex max-w-sm flex-col items-center gap-4 rounded-xl border border-dashed bg-card p-12 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-            <p className="text-sm text-muted-foreground">{description}</p>
+    <PageContainer>
+        <PageHeader title={title} />
+        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed bg-card p-12 text-center">
+            <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
             <Button asChild variant="outline">
                 <Link href={backHref}>
                     <ArrowLeft />
@@ -22,5 +24,5 @@ export const NotFoundState = ({ title, description, backHref, backLabel }: NotFo
                 </Link>
             </Button>
         </div>
-    </div>
+    </PageContainer>
 );

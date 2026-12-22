@@ -2,6 +2,7 @@ import { api } from "@/convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
+import { Check } from "lucide-react";
 import { useMemo, useState, useEffect, useId } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,19 @@ const SeanceRow = ({ seance, isSelected, isBillable, onSelect }: {
             )}
             onClick={onSelect}
         >
+            {/* Case visuelle seulement (même rendu que Checkbox, qui est un <button> et ne peut pas
+                être dans celui-ci) : l'état est porté par aria-pressed du bouton. */}
+            {isBillable && (
+                <span
+                    aria-hidden
+                    className={cn(
+                        "flex size-4 shrink-0 items-center justify-center rounded-sm border border-input bg-card",
+                        isSelected && "border-primary bg-primary text-primary-foreground"
+                    )}
+                >
+                    {isSelected && <Check className="size-4" />}
+                </span>
+            )}
             <span className={cn(
                 "size-2 shrink-0 rounded-full",
                 categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-gold"
