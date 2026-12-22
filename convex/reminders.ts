@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { invoiceRecipient } from "./lib/invoiceRecipient";
 import { isInWindow, reminderEmail, reminderWindow, type LocalSlot } from "./lib/seanceReminder";
+import { DEFAULT_TIME_ZONE } from "./lib/timeZone";
 import { billingSender } from "@/lib/practitioner";
 
 /**
@@ -18,7 +19,7 @@ import { billingSender } from "@/lib/practitioner";
  */
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
-/** Plafond d'envois par passage : le reste part au passage suivant (fenêtre de 22 h). */
+/** Plafond d'envois par passage : le reste part aux passages suivants tant que la séance reste dans la fenêtre. */
 const MAX_SENDS_PER_RUN = 200;
 
 const dueReminderValidator = v.object({
@@ -46,17 +47,19 @@ function isRemindable(seance: Doc<"seances">, patient: Doc<"patients"> | null, u
 /** Séances à rappeler à l'instant `nowMs`, pour les seuls comptes qui ont activé les rappels. */
 export const due = internalQuery({
     args: { nowMs: v.number() },
-    returns: v.array(dueReminderValidator),
+    returns: v.object({ reminders: v.array(dueReminderValidator), noRecipient: v.number() }),
     handler: async (ctx, args) => {
-        const window = reminderWindow(args.nowMs);
         const practitioners = await ctx.db
             .query("practitioners")
             .withIndex("by_seance_reminders", (q) => q.eq("seanceReminders", true))
             .collect();
 
         const due = [];
+        let noRecipient = 0;
         for (const practitioner of practitioners) {
             const { userId } = practitioner;
+            // Heure locale du cabinet : les séances y sont saisies (ex. La Réunion, UTC+4).
+            const window = reminderWindow(args.nowMs, practitioner.timeZone ?? DEFAULT_TIME_ZONE);
             const seances = await ctx.db
                 .query("seances")
                 .withIndex("by_user_date", (q) =>
@@ -68,7 +71,10 @@ export const due = internalQuery({
                 if (!isRemindable(seance, patient, userId)) continue;
                 // Même destinataire que les factures (F1.4) : le responsable légal s'il a un e-mail.
                 const recipient = invoiceRecipient(patient);
-                if (!recipient) continue;
+                if (!recipient) {
+                    noRecipient++;
+                    continue;
+                }
                 due.push({
                     seanceId: seance._id,
                     date: seance.date,
@@ -80,7 +86,7 @@ export const due = internalQuery({
                 });
             }
         }
-        return due;
+        return { reminders: due, noRecipient };
     },
 });
 
@@ -128,7 +134,7 @@ async function sendWithResend(apiKey: string, reminder: LocalSlot & {
     practitionerName: string;
     practitionerAddress?: string;
     contactEmail: string;
-}): Promise<{ ok: true } | { ok: false; reason: string }> {
+}): Promise<{ ok: true } | { ok: false; reason: string; retryable: boolean }> {
     const { subject, html, text } = reminderEmail(reminder);
     try {
         const response = await fetch(RESEND_ENDPOINT, {
@@ -148,9 +154,13 @@ async function sendWithResend(apiKey: string, reminder: LocalSlot & {
                 text,
             }),
         });
-        return response.ok ? { ok: true } : { ok: false, reason: `http_${response.status}` };
+        if (response.ok) return { ok: true };
+        // 4xx (hors 408 et 429) : requête refusée (adresse invalide, domaine non vérifié, clé
+        // d'idempotence réutilisée...). Un nouvel essai échouerait pareil chaque heure.
+        const retryable = response.status >= 500 || response.status === 408 || response.status === 429;
+        return { ok: false, reason: `http_${response.status}`, retryable };
     } catch (error) {
-        return { ok: false, reason: error instanceof Error ? error.name : "unknown" };
+        return { ok: false, reason: `network_${error instanceof Error ? error.name : "unknown"}`, retryable: true };
     }
 }
 
@@ -161,38 +171,51 @@ export const sendDue = internalAction({
     handler: async (ctx) => {
         const apiKey = process.env.RESEND_API_KEY;
         if (!apiKey) {
-            console.error("Rappels de séance : RESEND_API_KEY absente des variables d'environnement Convex");
-            return null;
+            // Lever plutôt que retourner : le passage apparaît en échec dans le tableau de bord Convex.
+            throw new Error("Rappels de séance : RESEND_API_KEY absente des variables d'environnement Convex");
         }
         const nowMs = Date.now();
-        const due = await ctx.runQuery(internal.reminders.due, { nowMs });
+        const { reminders: due, noRecipient } = await ctx.runQuery(internal.reminders.due, { nowMs });
 
         let sent = 0;
         let skipped = 0;
         const failures: Record<string, number> = {};
+        const countFailure = (reason: string) => {
+            failures[reason] = (failures[reason] ?? 0) + 1;
+        };
         for (const reminder of due.slice(0, MAX_SENDS_PER_RUN)) {
-            const claimed = await ctx.runMutation(internal.reminders.claim, {
-                seanceId: reminder.seanceId,
-                date: reminder.date,
-                time: reminder.time,
-                nowMs,
-            });
-            if (!claimed) {
-                skipped++;
-                continue;
-            }
-            const result = await sendWithResend(apiKey, reminder);
-            if (result.ok) {
-                sent++;
-            } else {
-                failures[result.reason] = (failures[result.reason] ?? 0) + 1;
-                await ctx.runMutation(internal.reminders.release, { seanceId: reminder.seanceId, nowMs });
+            // Une erreur sur un rappel (conflit, erreur transitoire) n'arrête pas les suivants.
+            try {
+                const claimed = await ctx.runMutation(internal.reminders.claim, {
+                    seanceId: reminder.seanceId,
+                    date: reminder.date,
+                    time: reminder.time,
+                    nowMs,
+                });
+                if (!claimed) {
+                    skipped++;
+                    continue;
+                }
+                const result = await sendWithResend(apiKey, reminder);
+                if (result.ok) {
+                    sent++;
+                } else if (result.retryable) {
+                    countFailure(result.reason);
+                    await ctx.runMutation(internal.reminders.release, { seanceId: reminder.seanceId, nowMs });
+                } else {
+                    // Échec définitif : la réservation reste posée, pas de nouvel essai.
+                    countFailure(`${result.reason}_permanent`);
+                }
+            } catch (error) {
+                countFailure(`error_${error instanceof Error ? error.name : "unknown"}`);
             }
         }
 
         const failed = Object.values(failures).reduce((total, count) => total + count, 0);
-        if (due.length > 0) {
-            console.log("Rappels de séance", { due: due.length, sent, skipped, failed, failures });
+        const deferred = Math.max(0, due.length - MAX_SENDS_PER_RUN);
+        if (due.length > 0 || noRecipient > 0) {
+            // Des nombres et des types d'erreur uniquement.
+            console.log("Rappels de séance", { due: due.length, sent, skipped, failed, deferred, noRecipient, failures });
         }
         return null;
     },

@@ -6,6 +6,7 @@ import { seanceTypeValidator } from "./lib/seanceType";
 import { durationValidator } from "./lib/duration";
 import { splitValidator } from "./lib/split";
 import { attendanceValidator } from "./lib/attendance";
+import { timeZoneValidator } from "./lib/timeZone";
 import { tariffFields } from "./lib/tariffs";
 import { paymentMethodValidator } from "./lib/paymentMethod";
 
@@ -25,7 +26,8 @@ export default defineSchema({
         // Facultatif : aucun document existant n'a besoin de migration.
         attendance: v.optional(attendanceValidator),
         // Étape F4.1 : envoi du rappel par e-mail (ms), pour ne pas l'envoyer deux fois. Effacé quand
-        // la séance est déplacée. Facultatif : aucune migration.
+        // la séance est déplacée (seance.update_date) ou que l'envoi échoue de façon transitoire
+        // (reminders.release). Facultatif : aucune migration.
         reminderSentAt: v.optional(v.number()),
     })
     .index("by_patient_by_date", ["patientId", "date"])
@@ -87,6 +89,9 @@ export default defineSchema({
       // Étape F4.1 : rappels de séance par e-mail (convex/reminders.ts). Absent : désactivés.
       // Facultatif : aucune migration.
       seanceReminders: v.optional(v.boolean()),
+      // Fuseau horaire du cabinet (convex/lib/timeZone.ts), dans lequel les séances sont saisies :
+      // le cron des rappels en dépend. Absent : Europe/Paris. Facultatif : aucune migration.
+      timeZone: v.optional(timeZoneValidator),
     })
     .index("by_user", ["userId"])
     // Comptes qui ont activé les rappels : seuls ceux-là sont lus par le cron (étape F4.1).

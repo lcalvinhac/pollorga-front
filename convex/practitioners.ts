@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
 import { validatePractitionerFields } from "./lib/practitionerValidation";
+import { timeZoneValidator } from "./lib/timeZone";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
 import { NEW_PATIENT_SEANCE_COUNT_MAX } from "@/lib/pricing";
@@ -130,6 +131,27 @@ export const set_seance_reminders = mutation({
       throw new ConvexError("Enregistrez d'abord votre profil");
     }
     await ctx.db.patch(existing._id, { seanceReminders: args.seanceReminders });
+    return null;
+  },
+});
+
+/**
+ * Fuseau horaire du cabinet (convex/lib/timeZone.ts) : les heures des séances y sont lues par le
+ * cron des rappels. Liste fermée, validée par `timeZoneValidator`.
+ */
+export const set_time_zone = mutation({
+  args: { timeZone: timeZoneValidator },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const existing = await ctx.db
+      .query("practitioners")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+    if (!existing) {
+      throw new ConvexError("Enregistrez d'abord votre profil");
+    }
+    await ctx.db.patch(existing._id, { timeZone: args.timeZone });
     return null;
   },
 });

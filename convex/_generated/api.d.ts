@@ -31,6 +31,7 @@ import type * as lib_seanceType from "../lib/seanceType.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_split from "../lib/split.js";
 import type * as lib_tariffs from "../lib/tariffs.js";
+import type * as lib_timeZone from "../lib/timeZone.js";
 import type * as lib_triggers from "../lib/triggers.js";
 import type * as migrateOrphanNotes from "../migrateOrphanNotes.js";
 import type * as migratePatientStatus from "../migratePatientStatus.js";
@@ -77,6 +78,7 @@ declare const fullApi: ApiFromModules<{
   "lib/search": typeof lib_search;
   "lib/split": typeof lib_split;
   "lib/tariffs": typeof lib_tariffs;
+  "lib/timeZone": typeof lib_timeZone;
   "lib/triggers": typeof lib_triggers;
   migrateOrphanNotes: typeof migrateOrphanNotes;
   migratePatientStatus: typeof migratePatientStatus;

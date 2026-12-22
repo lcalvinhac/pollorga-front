@@ -10,6 +10,12 @@ import {
     type PractitionerFieldErrors,
     type PractitionerFields,
 } from "@/convex/lib/practitionerValidation";
+import {
+    DEFAULT_TIME_ZONE,
+    TIME_ZONES,
+    TIME_ZONE_LABELS,
+    isTimeZone,
+} from "@/convex/lib/timeZone";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { PageHeader } from "@/components/layout/page-header";
@@ -19,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { NativeSelect } from "@/components/ui/native-select";
 import { FieldError } from "@/components/field-error";
 import { TariffsSettings } from "./components/tariffs-settings";
 
@@ -159,34 +166,76 @@ const BillingSettings = ({ profile }: { profile: Doc<"practitioners"> | null }) 
 const ReminderSettings = ({ profile }: { profile: Doc<"practitioners"> | null }) => {
     const switchId = useId();
     const hintId = useId();
+    const timeZoneId = useId();
+    const timeZoneHintId = useId();
     const setReminders = useApiMutation(api.practitioners.set_seance_reminders);
+    const setTimeZone = useApiMutation(api.practitioners.set_time_zone);
 
     const onCheckedChange = async (checked: boolean) => {
         try {
             await setReminders.mutate({ seanceReminders: checked });
+            // Premier réglage : le fuseau du navigateur s'il est dans la liste (ex. La Réunion),
+            // pour que les heures des séances ne soient pas lues à l'heure de Paris par défaut.
+            if (checked && profile && profile.timeZone === undefined) {
+                const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                if (isTimeZone(browserTimeZone) && browserTimeZone !== DEFAULT_TIME_ZONE) {
+                    await setTimeZone.mutate({ timeZone: browserTimeZone });
+                }
+            }
             toast.success(checked ? "Les rappels de séance sont activés" : "Les rappels de séance sont désactivés");
         } catch (error) {
             toast.error(convexErrorMessage(error, "Le réglage n'a pas pu être enregistré. Réessayez."));
         }
     };
 
+    const onTimeZoneChange = async (value: string) => {
+        if (!isTimeZone(value)) return;
+        try {
+            await setTimeZone.mutate({ timeZone: value });
+            toast.success("Le fuseau horaire est enregistré");
+        } catch (error) {
+            toast.error(convexErrorMessage(error, "Le réglage n'a pas pu être enregistré. Réessayez."));
+        }
+    };
+
     return (
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-6">
+            <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                    <Label htmlFor={switchId}>Envoyer un rappel par e-mail avant chaque séance</Label>
+                    <span id={hintId} className="text-xs text-muted-foreground">
+                        {profile
+                            ? "Environ 24 h avant, le patient (ou son responsable légal) reçoit la date, l'heure, votre nom et votre adresse, et votre e-mail de contact pour prévenir d'un empêchement. Jamais le type de séance. Un patient peut être désinscrit depuis son dossier."
+                            : "Enregistrez d'abord votre profil pour modifier ce réglage."}
+                    </span>
+                </div>
+                <Switch
+                    id={switchId}
+                    aria-describedby={hintId}
+                    checked={profile?.seanceReminders === true}
+                    disabled={!profile || setReminders.pending || setTimeZone.pending}
+                    onCheckedChange={(checked) => void onCheckedChange(checked)}
+                />
+            </div>
             <div className="flex flex-col gap-1">
-                <Label htmlFor={switchId}>Envoyer un rappel par e-mail avant chaque séance</Label>
-                <span id={hintId} className="text-xs text-muted-foreground">
-                    {profile
-                        ? "Environ 24 h avant, le patient (ou son responsable légal) reçoit la date, l'heure, votre nom et votre adresse, et votre e-mail de contact pour prévenir d'un empêchement. Jamais le type de séance. Un patient peut être désinscrit depuis son dossier."
-                        : "Enregistrez d'abord votre profil pour modifier ce réglage."}
+                <Label htmlFor={timeZoneId}>Fuseau horaire du cabinet</Label>
+                <NativeSelect
+                    id={timeZoneId}
+                    aria-describedby={timeZoneHintId}
+                    value={profile?.timeZone ?? DEFAULT_TIME_ZONE}
+                    disabled={!profile || setTimeZone.pending}
+                    onChange={(event) => void onTimeZoneChange(event.target.value)}
+                >
+                    {TIME_ZONES.map((timeZone) => (
+                        <option key={timeZone} value={timeZone}>
+                            {TIME_ZONE_LABELS[timeZone]}
+                        </option>
+                    ))}
+                </NativeSelect>
+                <span id={timeZoneHintId} className="text-xs text-muted-foreground">
+                    Les heures de vos séances sont lues dans ce fuseau pour envoyer les rappels au bon moment.
                 </span>
             </div>
-            <Switch
-                id={switchId}
-                aria-describedby={hintId}
-                checked={profile?.seanceReminders === true}
-                disabled={!profile || setReminders.pending}
-                onCheckedChange={(checked) => void onCheckedChange(checked)}
-            />
         </div>
     );
 };

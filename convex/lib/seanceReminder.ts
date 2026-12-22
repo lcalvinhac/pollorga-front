@@ -2,8 +2,10 @@
  * Rappels de séance par e-mail (étape F4.1 de docs/feature-proposals.md) : fenêtre d'envoi et
  * contenu de l'e-mail. Utilisé par convex/reminders.ts (cron horaire, convex/crons.ts).
  * Ce module n'exporte aucune query/mutation : il n'est pas appelable depuis le client.
- * Aucun import : pas de dépendance au fuseau du runtime ni à `Intl`.
+ * Pas de dépendance au fuseau du runtime ni à `Intl` : le décalage horaire vient de ./timeZone.
  */
+
+import { timeZoneOffsetMs, type TimeZone } from "./timeZone";
 
 /** Un rappel part au plus tôt 24 h avant le début de la séance... */
 export const REMINDER_LEAD_MAX_MS = 24 * 60 * 60 * 1000;
@@ -15,27 +17,9 @@ export type LocalSlot = { date: string; time: string };
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-/** Dernier dimanche du mois (`month` 0-11) en UTC, à 01:00 UTC : bascule d'heure en Europe. */
-function lastSundayAt1Utc(year: number, month: number): number {
-    const lastDay = new Date(Date.UTC(year, month + 1, 0));
-    const day = lastDay.getUTCDate() - lastDay.getUTCDay();
-    return Date.UTC(year, month, day, 1);
-}
-
-/**
- * Décalage de l'heure de Paris (Europe/Paris) à l'instant `ms` : +2 h entre le dernier dimanche
- * de mars et le dernier dimanche d'octobre à 01:00 UTC, +1 h sinon. Les séances sont saisies en
- * heure locale du cabinet (France métropolitaine) ; les fonctions Convex tournent en UTC.
- */
-export function parisOffsetMs(ms: number): number {
-    const year = new Date(ms).getUTCFullYear();
-    const summer = ms >= lastSundayAt1Utc(year, 2) && ms < lastSundayAt1Utc(year, 9);
-    return (summer ? 2 : 1) * 60 * 60 * 1000;
-}
-
-/** Instant `ms` -> date et heure locales à Paris, aux formats des séances. */
-export function toParisSlot(ms: number): LocalSlot {
-    const local = new Date(ms + parisOffsetMs(ms));
+/** Instant `ms` -> date et heure locales dans `timeZone`, aux formats des séances. */
+export function toLocalSlot(ms: number, timeZone: TimeZone): LocalSlot {
+    const local = new Date(ms + timeZoneOffsetMs(timeZone, ms));
     return {
         date: `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}`,
         time: `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`,
@@ -47,17 +31,17 @@ export const slotKey = (slot: LocalSlot) => `${slot.date} ${slot.time}`;
 
 /**
  * Fenêtre des séances à rappeler lors d'un passage du cron à l'instant `nowMs` : début dans
- * ]now + 2 h, now + 24 h]. Le cron est horaire : une séance y entre environ 24 h avant son début,
+ * ]now + 2 h, now + 24 h], en heure locale du cabinet (`timeZone`). Le cron est horaire : une séance y entre environ 24 h avant son début,
  * et un passage manqué est rattrapé au suivant (`reminderSentAt` évite les doublons).
  */
-export function reminderWindow(nowMs: number): { from: LocalSlot; to: LocalSlot } {
+export function reminderWindow(nowMs: number, timeZone: TimeZone): { from: LocalSlot; to: LocalSlot } {
     return {
-        from: toParisSlot(nowMs + REMINDER_LEAD_MIN_MS),
-        to: toParisSlot(nowMs + REMINDER_LEAD_MAX_MS),
+        from: toLocalSlot(nowMs + REMINDER_LEAD_MIN_MS, timeZone),
+        to: toLocalSlot(nowMs + REMINDER_LEAD_MAX_MS, timeZone),
     };
 }
 
-/** La séance commence-t-elle dans la fenêtre (bornes exclue / incluse) ? */
+/** La séance commence-t-elle dans la fenêtre (borne basse exclue, borne haute incluse) ? */
 export function isInWindow(slot: LocalSlot, window: { from: LocalSlot; to: LocalSlot }): boolean {
     const key = slotKey(slot);
     return key > slotKey(window.from) && key <= slotKey(window.to);
@@ -120,7 +104,7 @@ export function reminderEmail(input: ReminderEmailInput): { subject: string; htm
     const text = `${lines.join("\n\n")}\n\n${input.practitionerName}\n`;
 
     // Style en ligne (les clients mail ignorent les feuilles de style), palette Pollorga
-    // comme app/api/send/reminder-email-template.tsx.
+    // comme app/api/send/email-template.tsx.
     const paragraph = 'style="color:#1D2734;font-size:16px;line-height:1.6;margin:0 0 16px 0;"';
     const body = lines.map((line) => `<p ${paragraph}>${escapeHtml(line)}</p>`).join("");
     const html =
