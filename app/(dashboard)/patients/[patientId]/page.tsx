@@ -14,6 +14,7 @@ import PatientNotes from "../components/patient-notes";
 import PatientSeances from "../components/patient-seances";
 import { PaymentCertificateDialog } from "../components/payment-certificate-dialog";
 import { PatientReminders } from "../components/patient-reminders";
+import { PatientWaitlist } from "../components/patient-waitlist";
 import { calculateAge, cn, formatDateToFrLocale } from "@/lib/utils";
 import PatientStatus from "../../_components/patient-status";
 import { toast } from "sonner";
@@ -168,6 +169,7 @@ const PatientPage = () => {
                     <>
                         <PatientDetails patient={patient} isMinor={age !== null && age < 18} />
                         <PatientReminders patientId={patient._id} reminders={patient.reminders} />
+                        <PatientWaitlist patientId={patient._id} status={patient.status} waitlist={patient.waitlist} />
                     </>
                 )}
                 <div>

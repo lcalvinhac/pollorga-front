@@ -6,6 +6,8 @@ import { addDays, isSameDay, startOfISOWeek } from "date-fns";
 import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
 import { capitalize, cn, formatDate, isValidDate, minutesToTime, parseLocalDate, timeToMinutes } from "@/lib/utils";
 import Day, { type SlotSelectHandler } from "./day";
+import type { ProposeSlotHandler } from "./seance-actions";
+import type { Id } from "@/convex/_generated/dataModel";
 import SeanceModal from "@/components/modals/seance-create-modal";
 import { useSeanceModal } from "@/store/use-seance-modal";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -79,7 +81,8 @@ const Agenda = () => {
     // Un seul modal de création pour toute la grille : son ouverture est partagée
     // (store global), un modal par créneau s'ouvrirait en même temps que celui-ci.
     const { onOpen } = useSeanceModal();
-    const [slot, setSlot] = useState<{ date?: string; time?: string }>({});
+    // `patientId` : patient présélectionné quand le créneau est proposé depuis la liste d'attente (F4.3).
+    const [slot, setSlot] = useState<{ date?: string; time?: string; patientId?: Id<"patients"> }>({});
     // Créneau qui a ouvert le modal : le focus y revient à la fermeture
     // (par défaut, Radix le rend au déclencheur du Dialog, le bouton « Ajouter une séance »).
     const slotTriggerRef = useRef<HTMLElement | null>(null);
@@ -87,6 +90,14 @@ const Agenda = () => {
     const openSlot: SlotSelectHandler = (date, time, trigger) => {
         slotTriggerRef.current = trigger;
         setSlot({ date, time });
+        onOpen();
+    };
+
+    // Étape F4.3 : après une annulation, « Proposer ce créneau » ouvre le modal sur le créneau
+    // libéré avec le patient en attente présélectionné (modifiable).
+    const proposeSlot: ProposeSlotHandler = ({ patientId, date, time }) => {
+        slotTriggerRef.current = null;
+        setSlot({ date, time, patientId });
         onOpen();
     };
 
@@ -278,6 +289,7 @@ const Agenda = () => {
                         description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
                         defaultDate={slot.date}
                         defaultTime={slot.time}
+                        defaultPatientId={slot.patientId}
                         onCloseAutoFocus={returnFocusToSlot}
                         onCreated={scrollSeanceIntoView}
                     >
@@ -343,6 +355,7 @@ const Agenda = () => {
                                 day={day}
                                 seances={weekSeances?.filter((seance) => seance.date === day.iso)}
                                 onSlotSelect={openSlot}
+                                onProposeSlot={proposeSlot}
                                 isPhone={isPhone}
                                 closure={weekClosures ? closureOn(weekClosures, day.iso) : undefined}
                                 openingHours={workingHours

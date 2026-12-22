@@ -1,7 +1,5 @@
-import AddPatientButton from "../_components/add-patient-btn";
-import PatientsList from "../_components/patients-list";
-import SearchInput from "../_components/search-input";
 import { PageHeader } from "@/components/layout/page-header";
+import { PatientsView } from "./components/patients-view";
 
 export default function PatientsPage() {
   return (
@@ -10,13 +8,7 @@ export default function PatientsPage() {
         title="Patients"
         description="Suivi, dernier rendez-vous et état de facturation de chaque patient."
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchInput />
-        <AddPatientButton />
-      </div>
-      <div className="min-h-0 flex-1">
-        <PatientsList />
-      </div>
+      <PatientsView />
     </div>
   );
 }

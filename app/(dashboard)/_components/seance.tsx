@@ -1,6 +1,6 @@
 import { cn, minutesToTime, timeToMinutes } from "@/lib/utils";
 import { useSeanceCategory } from "@/hooks/use-seance-category";
-import { SeanceActions } from "./seance-actions";
+import { SeanceActions, type ProposeSlotHandler } from "./seance-actions";
 import { Badge } from "@/components/ui/badge";
 import type { AgendaSeance } from "./agenda";
 import { MISSED_SEANCE_LABEL } from "@/lib/billing";
@@ -12,7 +12,11 @@ type SeanceProps = Pick<AgendaSeance, "_id" | "patientId" | "date" | "time" | "d
  * `isPhone` : la colonne du jour prend toute la largeur, il n'y a de place ni à droite ni à gauche :
  * le menu s'ouvre alors sous la séance (Radix le retourne au-dessus en bas de l'écran).
  */
-const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: boolean }) => {
+const Seance = ({ seance, isPhone = false, onProposeSlot }: {
+    seance: SeanceProps;
+    isPhone?: boolean;
+    onProposeSlot: ProposeSlotHandler;
+}) => {
     const { patient } = seance;
     // Étape F2.4 : la couleur vient de la catégorie du tarif (bilan en bleu, suivi en or).
     const isBilan = useSeanceCategory()(seance.type) === "bilan";
@@ -42,6 +46,7 @@ const Seance = ({ seance, isPhone = false }: { seance: SeanceProps; isPhone?: bo
             existingNote={seance.note}
             isSplit={seance.split !== undefined}
             attendance={seance.attendance}
+            onProposeSlot={onProposeSlot}
         >
             <button
                 className={cn(
