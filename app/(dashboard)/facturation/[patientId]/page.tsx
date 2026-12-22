@@ -20,6 +20,8 @@ import { LoadingSpinner } from "@/components/auth/loading";
 import { PROFILE_INCOMPLETE } from "@/lib/practitioner";
 import { invoiceRecipient } from "@/convex/lib/invoiceRecipient";
 import { NotFoundState } from "@/components/not-found-state";
+import { formatEuros } from "@/lib/billing";
+import { ReminderButton } from "../components/reminder-button";
 
 // Erreur dont le message vient du code (textes fixes de /api/generate-invoice ou /api/generate-pdf) : affichable tel quel.
 class PdfGenerationError extends Error {
@@ -153,6 +155,18 @@ const BillingPage = () => {
 
     const alreadyBilled: boolean = selectedSeances.some((seance) => seance.isBilled);
 
+    // Étape F3.2 : une relance d'impayé passe uniquement par ReminderButton (app/api/send, mode
+    // `reminder`), comme dans la liste « Impayés ». Ici, pour la facture du mois facturé (celui de
+    // la première séance, comme fetchInvoice) quand la sélection contient des séances déjà facturées.
+    const firstSelected = alreadyBilled ? [...selectedSeances].sort(compareSeanceDateTime)[0] : undefined;
+    const billedPeriod = firstSelected ? parseLocalDate(firstSelected.date) : null;
+    const reminderStatus = useQuery(
+        api.invoices.reminder_status,
+        patient && billedPeriod
+            ? { patientId: patient._id, year: billedPeriod.getFullYear(), month: billedPeriod.getMonth() + 1 }
+            : "skip",
+    );
+
     if (patient === undefined) return null;
     if (patient === null) {
         return (
@@ -169,11 +183,12 @@ const BillingPage = () => {
     // (désactivée tant qu'il n'y a ni aperçu ni adresse e-mail valide). Étape F1.4 : même règle
     // que /api/send, qui choisit l'adresse côté serveur (responsable légal, sinon patient).
     const recipient = invoiceRecipient(patient);
-    const sendHeader = alreadyBilled ? "Envoyer une relance par e-mail ?" : "Envoyer la facture par e-mail";
+    // Séances déjà facturées : la facture est renvoyée (copie), ce n'est pas une relance.
+    const sendHeader = alreadyBilled ? "Renvoyer la facture par e-mail ?" : "Envoyer la facture par e-mail";
     const recipientLabel = recipient
         ? `${recipient.email}${recipient.guardianName ? ` (responsable légal : ${recipient.guardianName})` : ""}`
         : "";
-    const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées. " : ""}Envoyer à ${recipientLabel} ?`;
+    const sendDescription = `${alreadyBilled ? "Ces séances ont déjà été facturées : la facture sera renvoyée, sans changer leur état « payé ». Pour réclamer un impayé, utilisez « Relancer ». " : ""}Envoyer à ${recipientLabel} ?`;
 
     // Requête vers /api/generate-invoice pour la sélection courante. Le mois facturé est celui
     // de la première séance (toutes viennent du mois affiché par SeanceTable). `issue` : attribuer
@@ -469,6 +484,23 @@ const BillingPage = () => {
                             {isDownloading ? "Génération du PDF…" : "Télécharger le PDF"}
                         </Button>
                     </div>
+                    {reminderStatus && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 shadow-card">
+                            <p className="text-sm text-muted-foreground">
+                                Facture {reminderStatus.number} : reste dû {formatEuros(reminderStatus.amountDue)}.
+                            </p>
+                            <ReminderButton
+                                invoiceId={reminderStatus.invoiceId}
+                                number={reminderStatus.number}
+                                amountDue={reminderStatus.amountDue}
+                                missingTariffCount={reminderStatus.missingTariffCount}
+                                lastReminderAt={reminderStatus.lastReminderAt}
+                                patientName={`${patient.firstName} ${patient.lastName}`}
+                                hasRecipient={recipient !== null}
+                                disabled={isSwitchingPatient}
+                            />
+                        </div>
+                    )}
                 </div>
 
 

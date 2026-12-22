@@ -77,7 +77,10 @@ export const issue = mutation({
 const UNPAID_LOOKBACK_YEARS = 2;
 
 interface UnpaidBalance {
-  /** Reste dû sur les séances facturées non payées du mois, en centimes. */
+  /**
+   * Reste dû en centimes : prix des séances facturées non payées du mois, moins le crédit des
+   * règlements non imputé ; les séances sans tarif comptent 0 (voir `missingTariffCount`).
+   */
   dueCents: number;
   /** Séances facturées et non payées. */
   unpaidCount: number;
@@ -217,12 +220,56 @@ export const reminder_details = query({
     if (!balance || balance.dueCents === 0) {
       throw new ConvexError("Aucun montant à relancer pour cette facture");
     }
+    // Une séance sans tarif compte 0 : la relance annoncerait un montant trop bas.
+    if (balance.missingTariffCount > 0) {
+      throw new ConvexError("Tarif manquant pour certaines séances : complétez-le avant de relancer");
+    }
     return {
       patientId: invoice.patientId,
       number: invoice.number,
       year: invoice.year,
       month: invoice.month,
       amountDue: balance.dueCents / 100,
+    };
+  },
+});
+
+/**
+ * Relance possible pour un patient et un mois, pour /facturation/[patientId] : même facture et même
+ * reste dû que la liste « Impayés » (`unpaid`), envoyée par le même chemin (app/api/send, mode
+ * `reminder`). `null` sans facture pour ce mois ou sans séance facturée impayée.
+ */
+export const reminder_status = query({
+  args: { patientId: v.id("patients"), year: v.number(), month: v.number() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      invoiceId: v.id("invoices"),
+      number: v.string(),
+      lastReminderAt: v.optional(v.number()),
+      /** Reste dû, en euros. */
+      amountDue: v.number(),
+      missingTariffCount: v.number(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const patient = await getOwned(ctx, "patients", args.patientId, userId);
+    const invoice = await ctx.db
+      .query("invoices")
+      .withIndex("by_user_patient_month", (q) =>
+        q.eq("userId", userId).eq("patientId", patient._id).eq("year", args.year).eq("month", args.month),
+      )
+      .first();
+    if (!invoice) return null;
+    const balance = await unpaidBalance(ctx.db, userId, invoice, await readPricingContext(ctx.db, userId));
+    if (!balance) return null;
+    return {
+      invoiceId: invoice._id,
+      number: invoice.number,
+      ...(invoice.lastReminderAt !== undefined ? { lastReminderAt: invoice.lastReminderAt } : {}),
+      amountDue: balance.dueCents / 100,
+      missingTariffCount: balance.missingTariffCount,
     };
   },
 });
