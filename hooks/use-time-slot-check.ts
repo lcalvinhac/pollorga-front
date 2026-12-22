@@ -4,14 +4,16 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useApiMutation } from "@/hooks/use-api-mutation";
+import type { SlotWarning } from "@/convex/lib/unavailability";
 
 export type TimeSlotConflict = Extract<
   FunctionReturnType<typeof api.seance.check_time_slot>,
   { result: true }
 >;
 
+/** `warning` (étape F4.2) : fermeture ou hors horaires, affiché sans bloquer l'enregistrement. */
 export type TimeSlotState =
-  | { status: "free" }
+  | { status: "free"; warning?: SlotWarning }
   | { status: "checking" }
   | { status: "conflict"; conflict: TimeSlotConflict }
   | { status: "error" };
@@ -57,7 +59,9 @@ export const useTimeSlotCheck = ({
     let stale = false;
     checkTimeSlot({ date, time, duration, excludeId, splitFromId })
       .then((check) => {
-        if (!stale) setTimeSlot(check.result ? { status: "conflict", conflict: check } : { status: "free" });
+        if (!stale) {
+          setTimeSlot(check.result ? { status: "conflict", conflict: check } : { status: "free", warning: check.warning });
+        }
       })
       .catch((error: unknown) => {
         console.error("Error checking time slot:", error instanceof ConvexError ? error.data : error);

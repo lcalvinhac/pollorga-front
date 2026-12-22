@@ -31,6 +31,7 @@ export const NOT_FOUND: Record<OwnedTable, string> = {
     invoices: "Facture introuvable",
     tariffs: "Tarif introuvable",
     payments: "Règlement introuvable",
+    unavailability: "Fermeture introuvable",
 };
 
 /**

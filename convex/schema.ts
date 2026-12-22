@@ -9,6 +9,7 @@ import { attendanceValidator } from "./lib/attendance";
 import { timeZoneValidator } from "./lib/timeZone";
 import { tariffFields } from "./lib/tariffs";
 import { paymentMethodValidator } from "./lib/paymentMethod";
+import { unavailabilityFields, workingHoursValidator } from "./lib/unavailability";
 
 export default defineSchema({
     seances: defineTable({
@@ -92,6 +93,9 @@ export default defineSchema({
       // Fuseau horaire du cabinet (convex/lib/timeZone.ts), dans lequel les séances sont saisies :
       // le cron des rappels en dépend. Absent : Europe/Paris. Facultatif : aucune migration.
       timeZone: v.optional(timeZoneValidator),
+      // Étape F4.2 : horaires d'ouverture, une plage par jour de la semaine (convex/lib/unavailability.ts).
+      // Absent : aucune restriction. Facultatif : aucune migration.
+      workingHours: v.optional(workingHoursValidator),
     })
     .index("by_user", ["userId"])
     // Comptes qui ont activé les rappels : seuls ceux-là sont lus par le cron (étape F4.1).
@@ -131,5 +135,10 @@ export default defineSchema({
     })
     .index("by_user_date", ["userId", "date"])
     .index("by_user_patient", ["userId", "patientId"]),
+    // Fermetures du cabinet (étape F4.2, voir convex/unavailability.ts) : jours entiers, de `from`
+    // à `to` inclus. Ombrées dans l'agenda, avertissement (jamais bloquant) à la prise de séance.
+    // Nouvelle table : aucune migration.
+    unavailability: defineTable(unavailabilityFields)
+    .index("by_user_to", ["userId", "to"]),
 });
 
