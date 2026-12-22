@@ -26,12 +26,13 @@ export interface AgendaDay {
 }
 
 // Colonnes partagées par l'en-tête et la grille : gouttière des heures puis
-// un jour (téléphone) ou 7 jours de même largeur.
+// un jour (téléphone et tablette) ou 7 jours de même largeur.
 const GRID_COLUMNS_DAY = "grid grid-cols-[4rem_minmax(0,1fr)]";
 const GRID_COLUMNS_WEEK = "grid grid-cols-[4rem_repeat(7,minmax(0,1fr))]";
 
-/** Sous le point de rupture `md` de Tailwind (768px), l'agenda n'affiche qu'un jour. */
-const PHONE_QUERY = "(max-width: 767.98px)";
+/** Sous le point de rupture `lg` de Tailwind (1024px), l'agenda n'affiche qu'un jour :
+ * à 768px, sept colonnes de 45px ne laissent pas lire les noms. */
+const PHONE_QUERY = "(max-width: 1023.98px)";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -278,7 +279,7 @@ const Agenda = () => {
     };
 
     // Flèches rendues à deux endroits : à côté du titre au téléphone, en bout d'en-tête
-    // à partir de md, où le titre change de largeur d'une semaine à l'autre et les
+    // à partir de lg, où le titre change de largeur d'une semaine à l'autre et les
     // déplacerait sous le curseur. Une seule des deux est affichée (l'autre est en display: none).
     const navArrows = (className: string) => (
         <div className={cn("flex shrink-0 items-center rounded-md border border-input bg-card", className)}>
@@ -299,7 +300,7 @@ const Agenda = () => {
                     <h1 className="text-2xl font-semibold tracking-tight">
                         {capitalize(formatWeekHeader())}
                     </h1>
-                    {navArrows("md:hidden print:hidden")}
+                    {navArrows("lg:hidden print:hidden")}
                 </div>
                 <div className="flex items-center gap-2 print:hidden">
                     <SeanceModal
@@ -330,7 +331,7 @@ const Agenda = () => {
                     <Button variant="outline" onClick={goToToday}>
                         Aujourd&apos;hui
                     </Button>
-                    {navArrows("hidden md:flex")}
+                    {navArrows("hidden lg:flex")}
                 </div>
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card print:overflow-visible">
