@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, isSameDay, startOfISOWeek } from "date-fns";
 import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
@@ -276,14 +277,10 @@ const Agenda = () => {
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-6 print:h-auto">
-            <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-                <div className="flex min-w-0 items-center gap-3">
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        {capitalize(formatWeekHeader())}
-                    </h1>
-                    {navArrows("md:hidden print:hidden")}
-                </div>
-                <div className="flex items-center gap-2 print:hidden">
+            <PageHeader
+                title={capitalize(formatWeekHeader())}
+                titleAside={navArrows("md:hidden print:hidden")}
+                actions={<>
                     <SeanceModal
                         header="Ajouter une séance"
                         description="Choisissez d'ajouter une séance de suivi ou un bilan pour le patient"
@@ -295,6 +292,7 @@ const Agenda = () => {
                     >
                         <Button
                             aria-label="Ajouter une séance"
+                            className="print:hidden"
                             onClick={() => {
                                 slotTriggerRef.current = null;
                                 // Sur une autre semaine (ou un autre jour au téléphone), propose
@@ -309,12 +307,12 @@ const Agenda = () => {
                             <span className="hidden sm:inline">Ajouter une séance</span>
                         </Button>
                     </SeanceModal>
-                    <Button variant="outline" onClick={goToToday}>
+                    <Button variant="outline" onClick={goToToday} className="print:hidden">
                         Aujourd&apos;hui
                     </Button>
-                    {navArrows("hidden md:flex")}
-                </div>
-            </header>
+                    {navArrows("hidden md:flex print:hidden")}
+                </>}
+            />
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card print:overflow-visible">
                 <div ref={scrollRef} className="relative flex flex-1 flex-col overflow-y-auto print:h-auto print:overflow-visible">
                     <div className={cn(gridColumns, "sticky top-0 z-10 border-b bg-card")}>
