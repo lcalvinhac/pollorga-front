@@ -14,11 +14,11 @@ import MonthNavigator from "./components/month-navigator";
 import PractitionerProfileBanner from "./components/practitioner-profile-banner";
 import { PaymentDialog } from "./components/payment-dialog";
 import { UnpaidList } from "./components/unpaid-list";
-import { Button } from "@/components/ui/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/components/layout/page-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn, formatDate, toYearMonth, type YearMonth } from "@/lib/utils";
 import { computeBillingStats, formatEuros, formatPercent, MISSING_TARIFF_LABEL } from "@/lib/billing";
 
@@ -105,13 +105,19 @@ export default function BillingPage() {
     window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
   };
 
-  const setUnpaidView = (unpaid: boolean) => {
+  // Liens « Par mois » / « Impayés » (étape 36.1) : ils gardent `?month=` et les autres paramètres,
+  // et ajoutent une entrée d'historique pour que « Précédent » revienne à la vue d'avant.
+  const viewHref = (unpaid: boolean) => {
     const params = new URLSearchParams(searchParams.toString());
     if (unpaid) params.set("view", UNPAID_VIEW);
     else params.delete("view");
     const query = params.toString();
-    window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
+    return query ? `${pathname}?${query}` : pathname;
   };
+  const viewItems = [
+    { href: viewHref(false), label: "Par mois", current: !showUnpaid },
+    { href: viewHref(true), label: "Impayés", current: showUnpaid },
+  ];
 
   // Jour local : les séances en paiement direct ne comptent comme encaissées qu'une fois passées.
   const today = formatDate(new Date());
@@ -146,34 +152,17 @@ export default function BillingPage() {
         title="Facturation"
         description="Séances du mois, factures envoyées et paiements reçus."
         actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center rounded-md border border-input bg-card p-0.5" role="group" aria-label="Affichage">
-              <Button
-                variant={showUnpaid ? "ghost" : "secondary"}
-                size="sm"
-                aria-pressed={!showUnpaid}
-                onClick={() => setUnpaidView(false)}
-              >
-                Par mois
-              </Button>
-              <Button
-                variant={showUnpaid ? "secondary" : "ghost"}
-                size="sm"
-                aria-pressed={showUnpaid}
-                onClick={() => setUnpaidView(true)}
-              >
-                Impayés
-              </Button>
-            </div>
-            {!showUnpaid && (
-              <MonthNavigator
-                currentDate={date}
-                onChange={showMonth}
-              />
-            )}
-          </div>
+          !showUnpaid && (
+            <MonthNavigator
+              currentDate={date}
+              onChange={showMonth}
+            />
+          )
         }
       />
+
+      {/* Sous l'en-tête, comme sur Patients : la bascule ne bouge pas quand le navigateur de mois disparaît. */}
+      <SegmentedControl label="Affichage de la facturation" items={viewItems} />
 
       <PractitionerProfileBanner />
 

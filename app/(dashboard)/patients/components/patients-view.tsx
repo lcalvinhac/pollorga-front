@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import AddPatientButton from "../../_components/add-patient-btn";
 import PatientsList from "../../_components/patients-list";
 import SearchInput from "../../_components/search-input";
@@ -22,24 +21,10 @@ export function PatientsView() {
 
     return (
         <>
-            <nav aria-label="Vues des patients" className="flex w-fit rounded-md border border-input bg-card p-1">
-                {VIEWS.map((view) => {
-                    const current = view.waitlist === isWaitlist;
-                    return (
-                        <Link
-                            key={view.href}
-                            href={view.href}
-                            aria-current={current ? "page" : undefined}
-                            className={cn(
-                                "rounded-sm px-3 py-1.5 text-sm font-medium transition-colors duration-150 ease-out",
-                                current ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-                            )}
-                        >
-                            {view.label}
-                        </Link>
-                    );
-                })}
-            </nav>
+            <SegmentedControl
+                label="Vues des patients"
+                items={VIEWS.map((view) => ({ href: view.href, label: view.label, current: view.waitlist === isWaitlist }))}
+            />
             {!isWaitlist && (
                 <div className="flex flex-wrap items-center gap-3">
                     <SearchInput />
