@@ -1,6 +1,8 @@
 # pollorga-front: audit and upgrade plan
 
-Latest `ux-audit`: 2026-12-18, of `main` at `4b881b7`, after phases 22 to 26 (prompt 8 of `docs/ui-upgrade-prompts.md`). It checks every V, T and U29, and U60 to U65. Its results are in 1.7 and 2.15, and phase 27 fixes them. Report: `.audit/reports/2026-12-18-final-ux-audit.md`. No code was modified during this audit.
+Latest audit: 2026-12-22, a visual audit (`ui-ux-pro-max`) of `main` at `3760c17`, after features F1 to F4.3. Its results are in 1.8 and 2.17, and phases 34 to 37 fix them. Report: `.audit/reports/2026-12-22-visual-audit.md`. No code was modified during this audit.
+
+Previous `ux-audit`: 2026-12-18, of `main` at `4b881b7`, after phases 22 to 26 (prompt 8 of `docs/ui-upgrade-prompts.md`). It checks every V, T and U29, and U60 to U65. Its results are in 1.7 and 2.15, and phase 27 fixes them. Report: `.audit/reports/2026-12-18-final-ux-audit.md`. No code was modified during this audit.
 
 Previous audits: 2026-12-17, of `main` at `57d940a`, after phase 21. A visual audit (`ui-ux-pro-max`), a brand charter and a design-system audit, written up in `.audit/reports/2026-12-17-visual-audit.md`, `docs/brand-guidelines.md` and `docs/design-system.md`. Their results are in 1.6 and 2.14, and phases 22 to 26 fix them. No code was modified during these audits.
 
@@ -123,6 +125,19 @@ Prompt 8 of `docs/ui-upgrade-prompts.md`, same method as prompt 0 (1.5).
 | Convex | not pushed: since phase 21 the only change under `convex/` is the wording of `EMAIL_INVALID` |
 | `ux-audit` skill, persona `solo-practitioner` | Fail: 1 High (axe serious `scrollable-region-focusable` on `/facturation` for a month without séances at 375 px), 3 Medium, 3 Low. 91 axe runs (34 on routes, 57 with a menu, dialog, list, picker or state open), no other critical or serious violation. 0 reportable console error or warning, 0 5xx, no layout collapse from 375 to 1920 px. Performance on `/agenda`: LCP 1.58-1.63 s, CLS 0, INP 56-80 ms. Accounts « Audit A » (503 patients) and « audit-solo » (no patient). Findings U66 to U72 in 2.15 |
 | V, T, U29, U60 to U65 | V1 to V16 fixed except V8 (partly fixed, still open: U67). T1 to T17 fixed. U29 fixed. U60 to U65 fixed. No regression. Proof per ID in the report; before/after montages in `.audit/evidence/2026-12-18-final/compare/` |
+
+### 1.8 Visual audit after features F1 to F4.3 (2026-12-22, `main` at `3760c17`)
+
+Skill `ui-ux-pro-max` 2.15.0, priorities 1 to 10, without `--design-system` (the brand exists). Report: `.audit/reports/2026-12-22-visual-audit.md`.
+
+| Check | Result |
+|---|---|
+| `npm run build` | exit 0, served by `next start -p 3002` (port 3001 was held by the `next-server` of an earlier session, left running) |
+| Accounts | « Audit A » (503 patients on 2026-12-18) and « audit-solo » were both found empty on the Convex dev deployment. Empty states were captured as found. For the normal state, a synthetic set was created on « Audit A » through the Convex mutations (12 patients with accents and one very long name, 25 séances from October to December, one payment, one note, one missed séance, two waitlist entries), then deleted: 0 patient and 0 séance left, payment removed, no e-mail sent |
+| Coverage | Home, agenda, patient list and waitlist, patient page, billing overview and « Impayés », billing for one patient, reports, settings, 404, at 375, 768 and 1440 px; normal, empty, loading (throttled network) and error (unknown id, invalid query parameters) states; séance, patient, deletion and payment dialogs, row and séance menus; `/sign-in` signed out. `error.tsx` could not be triggered and was judged from the code |
+| Skill searches | 2 to 5 words each, `--domain ux`, `chart`, `icons` and `--stack nextjs`, `shadcn`. Off-topic results discarded; three searches without a usable result fell back on the rules of `references/quick-reference.md` (`bottom-nav-limit`, `icon-style-consistent`, `empty-data-state`) |
+| Earlier findings | U67 fixed (the patient list fits 375 px). U66 partly fixed: no empty table any more, but an empty month still says « Aucune séance ce mois-ci » three times (A23) |
+| Result | 25 findings, A1 to A25 in 2.17. Evidence: `.audit/evidence/2026-12-22-visual/` (`shots/`, `empty/`, contact sheets, `sweep.json`, `dialogs.json`, `scripts/` including `seed.mjs` and `cleanup.mjs`) |
 
 Impact: **H** means security, data loss or wrong money. **M** means a visible bug, performance cost or a class of bugs. **L** means hygiene.
 Effort: **S** is under half a day. **M** is one to two days. **L** is more than two days or needs a data migration.
@@ -493,6 +508,42 @@ Already in place, to keep: per-account isolation (`requireUserId` and `getOwned`
 | G9 | Security measures | The Clerk issuer is the hardcoded dev domain | `convex/auth.config.js:4` | M | S |
 | G10 | Information, formalities, DPA, support access | No processing register, privacy policy, sub-processor list, patient notice, support access procedure or AIPD | `docs/` | H | M |
 | G11 | Anonymised test environments | The rule "no production copy in dev or preview" is not written down | `CLAUDE.md` | M | S |
+
+### 2.17 Visual audit after features F1 to F4.3 (main at `3760c17`)
+
+Rows follow the report's ranking (impact, then effort). The report's « Élevé » and « Moyen » map to **M** here (visible bugs; none touches security, data or money), « Faible » to **L**; its XS and S map to **S**. Measurements and evidence for each ID are in the report.
+
+| # | Finding | Where | Impact | Effort |
+|---|---|---|---|---|
+| A1 | The whole document scrolls, so the sidebar scrolls away on long pages: at the bottom of Settings it is at `top: -2113 px`, with no navigation on screen. Agenda and the patient page scroll in an inner container instead: two scroll models. | `app/(dashboard)/layout.tsx:14-26` | M | S |
+| A2 | At 375 px the home page scrolls sideways when a patient has a long name: the grid track sizes on the `nowrap` name, the « Aujourd'hui » card is 437 px wide. | `_components/today-overview.tsx:34` | M | S |
+| A3 | Billing by month at 375 and 768 px: the table needs 481 px in 294 (569 in 452); « Méthode » and « Total » are off-screen, « Partiellement payé » is cut. At 1440 px « Paiement direct » wraps and makes one row taller. | `facturation/page.tsx:322-395` | M | S |
+| A4 | Settings, tariffs at 375 px: the table needs 469 px in 244; the eight « Modifier » and « Archiver » buttons are off-screen. | `settings/components/tariffs-settings.tsx:123-150`, `settings/page.tsx:288` | M | S |
+| A5 | The bottom bar has six items; « Paramètres », a top-level link on desktop, is only reachable through the Clerk avatar (28x28 px, no visible label, accessible name « Open user menu »). The avatar appears late and shifts every label. | `_components/mobile-nav.tsx:20-48`, `_components/user-menu.tsx:8-14` | M | S |
+| A6 | The agenda opens one hour before now: at 13:40 the day's séances of 08:30, 09:30 and 11:00 are above the visible area, and a 09:30 séance shows as a strip cut by the sticky header. Nothing says there is more above. | `_components/agenda.tsx:216-232` | M | M |
+| A7 | At 768 px the agenda shows seven 45 px columns: blocks read « C… 09:00 ». | `_components/agenda.tsx:34,159-161` | M | S |
+| A8 | Each page places its title and margins differently: home `max-w-6xl` and 30 px title (x 304), agenda title 5 px lower and no `PageHeader`, patient page title inside a card (y 121), billing for one patient titled « Séances à facturer » without the patient; side padding 16 px on Patients and 32 px elsewhere at 375 px; no page but home limits its width. Phone toolbars stack controls of uneven widths (A21). | `app/(dashboard)/page.tsx:35-42`, `agenda/page.tsx:5`, `agenda.tsx:279-285`, `patients/page.tsx:6`, `patients/[patientId]/page.tsx:144-160`, `facturation/page.tsx:144`, `rapports/page.tsx:64`, `settings/page.tsx:248` | M | S |
+| A9 | Two segmented controls: Patients (links, navy active, 14 px, `p-1`) and Billing (buttons, cream active, 12 px, 32 px high beside a 40 px month navigator). Switching to « Impayés » removes the month navigator and moves the toggle 243 px right. | `patients/components/patients-view.tsx:25-42`, `facturation/page.tsx:149-175` | M | S |
+| A10 | Patient list at 768 px: e-mail wraps on two or three lines, two headers on two lines; rows double in height. | `_components/patients-list.tsx:84-86,100-104` | M | S |
+| A11 | Loading: every page shows a centred « Chargement… » spinner with no title, then the whole page at once. The page skeletons are never seen, because `AuthLoading` hides them and the data comes with the auth. | `_components/auth-content.tsx:15-24`, `components/auth/loading.tsx` | M | M |
+| A12 | Four empty-state treatments: dashed full-height card with illustration (patients), the same without illustration (waitlist), a one-line card (unpaid), grey text in each card (billing, reports). An empty month repeats its sentence three times (A23); an empty year shows twelve rows at 0 €. | `empty-patients.tsx`, `patients/components/waitlist-list.tsx:37`, `facturation/components/unpaid-list.tsx`, `facturation/page.tsx`, `rapports/page.tsx` | M | M |
+| A13 | Dialogs close three ways: link « Annuler » (séance, patient, note), outline « Annuler » (`AlertDialogCancel`: deletion, split), link « Fermer » (payment). At 375 px the patient dialog title is left-aligned (no `DialogHeader`), the others centred. | `components/ui/alert-dialog.tsx:113-126`, `components/modals/patient-create-modal.tsx` | M | S |
+| A14 | Patient page at 375 px: 32 px page padding plus 32 px card padding (247 px of text width), and the inner scroller overflows by 2 px with a visible sideways scrollbar. | `patients/[patientId]/page.tsx:144,154` | M | S |
+| A15 | Billing for one patient: the first action, « Prévisualiser », is `secondary` while the disabled « Envoyer » is the heaviest block; rows are selected by clicking (no checkbox) under a « Tout sélectionner » checkbox, and look like the static rows of the patient page; the patient reads « N'Diaye Chloé » here, « Chloé N'Diaye » elsewhere. | `facturation/[patientId]/page.tsx:401-545`, `facturation/components/seance-table.tsx:41-75` | M | S |
+| A16 | Billing ring: « À facturer » (18 of 20) is drawn in the track colour, so the ring looks empty. | `facturation/page.tsx:31-51` | L | S |
+| A17 | Settings: four cards at `max-w-xl` then Tariffs at `max-w-4xl` (ragged right edge); the profile card has no title; labels at 12 and 14 px; example placeholders (« Prénom Nom », « Psychomotricien », and « Jeanne », « Dupont » in the patient dialog) read as values; native `datalist` triangle beside lucide chevrons; day, month and year lists wrap on two rows. | `settings/page.tsx:253-293`, `settings/components/*`, `components/date-select.tsx:118-140` | M | S |
+| A18 | Section titles at three sizes: `h2` 16 px (home), `h2` 18 px (settings, patient page), 14 px `CardTitle` that is not a heading (billing and reports chart cards); « Envoyer un e-mail personnalisé » at weight 400. | `components/ui/card.tsx:32-42`, pages listed | L | S |
+| A19 | At 375 px the séance menu runs over the bottom bar; « Supprimer » touches it. | `_components/seance-actions.tsx:180`, `components/patient-actions.tsx:72` | M | S |
+| A20 | Patient row menu: « Statut du suivi » has a 4 px `Dot` icon where the other items have 16 px icons. | `components/patient-actions.tsx:93` | L | S |
+| A21 | Phone toolbars stack controls of uneven widths (145 then 232 px on Billing, 162 then 278 px on Reports). | `components/layout/page-header.tsx:15` | L | S |
+| A22 | Suivi is a gold dot on home and in lists, a navy block with a gold edge in the agenda; 45 min blocks have tight line spacing, 60 and 90 min blocks loose. | `_components/seance.tsx`, `today-overview.tsx:71-76`, `seance-table.tsx:54`, `patient-seances.tsx` | L | S |
+| A23 | Empty billing month: « Aucune séance ce mois-ci » three times (rest of U66). | `facturation/page.tsx:220-252,312-317` | L | S |
+| A24 | Reports: payment methods show three 0 % bars; cards of one row have different heights (same on the billing chart card). | `rapports/components/method-split.tsx`, `rapports/page.tsx:144-160` | L | S |
+| A25 | « Introuvable » pages are a centred dashed card without header; `error.tsx` has a header and a full-width dashed card. | `components/not-found-state.tsx:14-15`, `app/(dashboard)/error.tsx:25-32` | L | S |
+
+Not kept as separate steps: A21 is fixed with A8 (35.3), A23 with A12 (36.2), the empty part of A24 with A12 (36.2). Not findings: invalid query parameters (`?date=zzz`, `?month=99-9999`) fall back to the current week or month without a message, which is correct; the agenda's 16 px slots at 1440 px meet the WCAG 2.5.8 spacing exception.
+
+Status since 2.15: U67 fixed; U66 partly fixed (A23).
 
 ## 3. Phased plan
 
@@ -1063,6 +1114,86 @@ These steps need choices outside the repo (host, contracts). Write a dedicated p
 5. **Authentication.** Clerk holds only practitioner identities: decide to keep it (with a DPA) or replace it; target Pro Santé Connect (e-CPS) for health professionals.
 6. **Contracts and log storage.** Signed DPA with each sub-processor, `docs/rgpd/sous-traitants.md` updated, access log copied to write-once storage.
 
+### Phases 34 to 37: visual consistency after F1 to F4
+
+These phases fix the findings of 2.17: quick wins first, then the app shell and navigation, then shared components, then the screens. None of them changes the schema or adds a dependency.
+
+Every step follows `CLAUDE.md`, `front-conventions`, `docs/brand-guidelines.md` and `docs/design-system.md`. Primitives in `components/ui/` are extended, not duplicated; tokens stay in `app/globals.css` and `tailwind.config.ts`. PRs that change the look include before and after screenshots at 375 and 1440 px (and 768 px when the step names it), with test data only.
+
+One step needs a decision before it starts: **37.6** (the colour of « suivi »). The bottom-bar choice of 35.2 was made on 2026-12-22: a labelled « Paramètres » link replaces the avatar.
+
+### Phase 34: Quick wins
+
+Six independent steps, each a few lines.
+
+1. **Home fits a phone.** In `app/(dashboard)/_components/today-overview.tsx:34`, `grid grid-cols-1 gap-4 lg:grid-cols-3` (`grid-cols-1` is `minmax(0, 1fr)`, so the `truncate` on the name takes effect). Fixes A2. Check by hand: at 375 px with a patient named « Maëlle de La Rochefoucauld-Montbazon » today, the name is truncated, the page does not scroll sideways and « Voir l'agenda » is on screen.
+2. **Tariff actions on a phone.** In `app/(dashboard)/settings/components/tariffs-settings.tsx:123-150`, « Catégorie » and « Durée » heads and cells in `hidden sm:table-cell`; below `sm`, append the duration to the type cell (« Suivi 30 min »). Card of `settings/page.tsx:288` in `p-4 sm:p-6`. Fixes A4. Check by hand: at 375 px every row shows its prices and its two buttons without sideways scrolling; at 1440 px the table is unchanged.
+3. **Patient list at 768 px.** In `app/(dashboard)/_components/patients-list.tsx:84-86,100-104`, the e-mail head and cell in `hidden lg:table-cell` (status and last séance stay at `md`); `whitespace-nowrap` on the heads. Fixes A10. Check by hand: at 768 px every row is one line high; at 1440 px the e-mail column is back.
+4. **Patient page padding on a phone.** In `app/(dashboard)/patients/[patientId]/page.tsx`, `px-4 py-6 md:p-8` on the grid (`:144`) and `p-5 md:p-8` on the card (`:154`), and `min-w-0` on the grid. Fixes A14 (35.1 then removes the grid's own scroller). Check by hand: at 375 px no sideways scrollbar, « Rappels de séance par e-mail » on one line beside its switch.
+5. **Menus clear of the bottom bar, one icon style.** `collisionPadding={{ bottom: 72 }}` (bar height plus 8 px) on the `DropdownMenuContent` of `app/(dashboard)/_components/seance-actions.tsx:180` and `components/patient-actions.tsx:72`. In `patient-actions.tsx:93`, replace the `Dot` icon of « Statut du suivi » with a 16 px lucide icon like its siblings (check the name exists in the installed `lucide-react`). Fixes A19 and A20. Check by hand: at 375 px, the menu of a séance at 16:00 ends above the bottom bar, scrolling if needed; at 1440 px menus open as before.
+6. **Billing ring in the badge colours.** In `app/(dashboard)/facturation/page.tsx:31-51`, follow the charter (§2: gold waits for the practitioner, blue is in progress, green is done): « À facturer » `--chart-2` (gold), « Facturées, en attente » `--chart-1` (blue), « Payées » `--chart-4` (green); align `LEGEND_DOT_CLASS`; the track stays `muted`. Fixes A16. Check by hand: with 18 séances to bill out of 20, most of the ring is gold and the legend dots match the segments.
+
+### Phase 35: Shell and navigation
+
+35.1 goes first, then 35.3. 35.2 is independent. 35.4 comes after 35.3 (it uses `PageContainer`).
+
+1. **One scroll container.** In `app/(dashboard)/layout.tsx:14-26`, `main` in `h-dvh overflow-hidden`, and the wrapper of `AuthContent` in `min-h-0 flex-1 overflow-y-auto print:overflow-visible`, so only the content scrolls and the sidebar stays. Remove the scrollers that become redundant (patient page grid, `patients/[patientId]/page.tsx:144`); keep the agenda's and the patient list's, which fill the height. Fixes A1. Check by hand: at 1440 px, at the bottom of `/settings`, `/facturation` and `/rapports`, the sidebar is fully visible; going from a scrolled `/settings` to `/patients` lands at the top; the agenda prints as before; at 375 px the bottom bar still covers nothing.
+2. **Bottom bar with a « Paramètres » link.** In `app/(dashboard)/_components/mobile-nav.tsx`, remove the `UserButton` and add `{ label: "Paramètres", href: "/settings", icon: SettingsIcon }` as a sixth labelled link in the same style (`isNavActive` already handles it). In `app/(dashboard)/settings/page.tsx`, add a « Compte » section with `<UserButton showName />` (sign-out and Clerk profile), shown at every width. Fixes A5 and the bar shift of A11. Check by hand: at 375 px the six labels fit on one line and each link is at least 44 px high; nothing moves while the page loads; signing out works from Settings at 375 and 1440 px.
+3. **One page container and one header.** Add `components/layout/page-container.tsx`: `mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:p-8`, with a `fill` variant (`h-full min-h-0`) for Agenda and Patients. Use it on every dashboard page, `error.tsx` and the not-found state included, and use `PageHeader` everywhere:
+   - Home: title « Bienvenue sur Pollorga » at 24 px, `TodayLabel` as the description (`app/(dashboard)/page.tsx:35-42`).
+   - Agenda: `PageHeader` with the month as title and the arrows, « Aujourd'hui » and « Ajouter une séance » as actions (`agenda.tsx:279-285`); keep the phone layout of 24.1.
+   - Patient page: back link above the header, outside the card; name and age as the `h1` (`patients/[patientId]/page.tsx:144-160`).
+   - Billing for one patient: title « Facturation de Prénom Nom », the patient picker as an action.
+   - `components/layout/page-header.tsx:15`: below `sm`, actions in `w-full` and their children full width, so phone toolbars line up (A21).
+   - Fixes A8 and A21. Check by hand: rerun `.audit/evidence/2026-12-22-visual/scripts/sweep.mjs`; the `h1` has the same x and y on every page at 375 and at 1440 px, side padding is 16 px at 375 px everywhere, and toolbar controls share the full width on a phone.
+4. **Loading shows the page's shape.** In `app/(dashboard)/_components/auth-content.tsx:15-24`, render under `AuthLoading` a `PageContainer` with a header skeleton (`Skeleton` for the title and the description) and three block skeletons, instead of the centred spinner. Fixes A11. Check by hand: with the network throttled in DevTools, every route shows the skeleton header, then its content in place, with no jump of the header or of the bottom bar.
+
+### Phase 36: Shared components
+
+The five steps are independent; 36.2 comes after 35.3.
+
+1. **One segmented control.** Add `components/ui/segmented-control.tsx`: links with `href` and `aria-current`, in the style of the Patients tabs (navy active, `p-1`, 40 px high, 14 px text). Use it in `app/(dashboard)/patients/components/patients-view.tsx:25-42` and `app/(dashboard)/facturation/page.tsx:149-175` (links to `?view=impayes`, keeping `month`). On Billing, place it below the header, as on Patients, so it does not move when the month navigator disappears. Fixes A9. Check by hand: switching between « Par mois » and « Impayés » leaves the control in place; both pages render it the same way; Back returns to the previous view.
+2. **One empty state.** Add `components/ui/empty-state.tsx`: `icon` (lucide) or `illustration`, `title`, `description`, optional `action`, sizes `page` and `card`. Use it in `empty-patients.tsx`, `no-patients-found.tsx`, `patients/components/waitlist-list.tsx:37`, `facturation/components/unpaid-list.tsx`, `components/not-found-state.tsx` and `app/(dashboard)/error.tsx:25-32` (« Réessayer » as the action). Billing, empty month: one card with the sentence, no ring and no table (`facturation/page.tsx:220-252,312-317`). Reports, empty year: hide the monthly table. Fixes A12, A23, A25 and the empty part of A24. Check by hand: on the empty account, `/patients`, the waitlist, « Impayés », an empty month, an empty year, `/patients/abc` and `/nope` share one look; the empty month says its sentence once.
+3. **Dialogs end the same way.** As decided in 23.7, « Annuler » is a link: give `AlertDialogCancel` in `components/ui/alert-dialog.tsx:113-126` `buttonVariants({ variant: "link" })` (deletion and « Séance écourtée ? » dialogs). Wrap the title of `components/modals/patient-create-modal.tsx` in `DialogHeader`. « Fermer » in the payment dialog stays: it closes, it does not cancel. Fixes A13. Check by hand: at 375 and 1440 px, the patient, séance, note, deletion and split dialogs end with the main action then « Annuler » as a link, and their titles align the same way.
+4. **One title size per level.** Section titles of cards are `h2` in `text-base font-semibold`: the chart cards of Billing and Reports (today `CardTitle`), the sections of Settings and of the patient page (18 to 16 px), and « Envoyer un e-mail personnalisé » (weight 600). `CardTitle` stays the label of the figure cards. Fixes A18. Check by hand: every page has one `h1` and its section titles are `h2` of the same size.
+5. **Day, month and year on one row.** In `components/date-select.tsx:118-140`, `grid grid-cols-[4.5rem_1fr_5.5rem] gap-2` instead of `flex flex-wrap` and fixed widths. Part of A17; it also changes the séance, patient and payment dialogs and the closures form. Check by hand: at 375 px the three lists sit on one row in each of these places; at 1440 px nothing wraps.
+
+### Phase 37: Screens
+
+37.2 then 37.3 (same file). 37.6 waits for its decision. The others are independent.
+
+1. **Billing table on a phone.** In `app/(dashboard)/facturation/page.tsx:322-395`, « Méthode » in `hidden lg:table-cell` (the « Payé » column already shows a dash for direct payment), « Séances » in `hidden sm:table-cell`, `whitespace-nowrap` on « Méthode ». If 375 px still overflows, show « Partiel » instead of « Partiellement payé » below `sm` (the `aria-label` keeps the full label). Fixes A3. Check by hand: at 375 and 768 px, patient, payment badge and total show for every row without sideways scrolling; at 1440 px « Paiement direct » is on one line.
+2. **The agenda opens on the day's first séance.** In `app/(dashboard)/_components/agenda.tsx:216-232`, when the shown range contains today, scroll to the higher of « now minus `SCROLL_LEAD_MINUTES` » and « today's first séance minus `SCROLL_MARGIN_MINUTES` » (the week's séances are already loaded); otherwise keep today's behaviour. Fixes A6. Check by hand: with séances at 08:30 and 11:00, opened at 13:40, 08:30 is visible just below the header with no cut block, at 375 and 1440 px; on an empty day the agenda opens as before.
+3. **Day view up to the tablet.** In `agenda.tsx:34`, `PHONE_QUERY = "(max-width: 1023.98px)"`: below `lg` the agenda shows one day, with the menu side, header and half-hour slots of 22.2, 24.1 and 24.2. Fixes A7. Check by hand: at 768 px one day with readable names, the day arrows move by one day; at 1024 and 1440 px the week is unchanged.
+4. **Billing for one patient.** In `app/(dashboard)/facturation/[patientId]/page.tsx:401-545`: « Prévisualiser la facture » is the `default` (navy) button until a preview exists; then « Envoyer par e-mail » is `default` and « Prévisualiser » `outline`. The patient picker reads « Prénom Nom ». In `facturation/components/seance-table.tsx:41-75`, a visual `Checkbox` (`aria-hidden`; the row button keeps `aria-pressed`) at the start of each billable row. Fixes A15. Check by hand: at each stage one navy button only; selecting by click and by keyboard works as before; the picker and the title show « Chloé N'Diaye ».
+5. **Settings in one column width.** In `app/(dashboard)/settings/page.tsx:253-293`, every card in `max-w-4xl`; title « Profil » on the first card; labels of `:96` in `text-sm`; example placeholders prefixed « Ex. : » here and in `components/patient-form.tsx`; in `settings/components/tariffs-settings.tsx:290` hide the native `datalist` indicator and show a `ChevronDown` like the other lists. Fixes the rest of A17. Check by hand: at 1440 px the card edges line up; with an empty profile, every field reads as empty; at 375 px the form is unchanged otherwise.
+6. **Séance colours and block spacing (decision).** Proposed: the « suivi » dot in navy (`bg-primary`) in `today-overview.tsx:71-76`, `facturation/components/seance-table.tsx:54` and `patients/components/patient-seances.tsx`, to match the agenda blocks; in `app/(dashboard)/_components/seance.tsx`, the same line spacing at every duration, content aligned to the top. Alternative: light gold blocks for « suivi » in the agenda. Fixes A22. Check by hand: home, agenda, patient page and billing page show one colour per type; 45, 60 and 90 min blocks share the same spacing.
+7. **Report cards.** In `app/(dashboard)/rapports/components/method-split.tsx`, show only the methods used, and one line for the others (« Aucun virement, espèces ni carte »). Cards of one row stretch to the same height (`rapports/page.tsx:144`; remove `self-start` from the billing chart card). Fixes the rest of A24. Check by hand: with one cheque payment, one bar and one line; the two cards of each row end at the same height.
+
+After phase 37, rerun the visual audit's scripts (`.audit/evidence/2026-12-22-visual/scripts/sweep.mjs`, `states.mjs`, `dialogs.mjs`, `menus.mjs`) on a production build, with test data from `seed.mjs` removed afterwards by `cleanup.mjs`.
+
+### Files shared by steps 34 to 37
+
+| File | Steps, in merge order |
+|---|---|
+| `app/(dashboard)/facturation/page.tsx` | 34.6, 35.3, 36.1, 36.2, 36.4, 37.1, 37.7 |
+| `app/(dashboard)/_components/agenda.tsx` | 35.3, 37.2, 37.3 |
+| `app/(dashboard)/patients/[patientId]/page.tsx` | 34.4, 35.1, 35.3, 36.4 |
+| `app/(dashboard)/settings/page.tsx` | 34.2, 35.2, 35.3, 36.4, 37.5 |
+| `app/(dashboard)/settings/components/tariffs-settings.tsx` | 34.2, 37.5 |
+| `app/(dashboard)/facturation/[patientId]/page.tsx` | 35.3, 36.4, 37.4 |
+| `app/(dashboard)/rapports/page.tsx` | 35.3, 36.2, 36.4, 37.7 |
+| `app/(dashboard)/layout.tsx`, `_components/auth-content.tsx` | 35.1, 35.4 |
+| `components/patient-actions.tsx` | 34.5 |
+| `app/(dashboard)/_components/today-overview.tsx` | 34.1, 37.6 |
+| `app/(dashboard)/facturation/components/seance-table.tsx` | 37.4, 37.6 |
+
+### Better not to do (phases 34 to 37)
+
+- **No skeleton per page** under `AuthLoading`: one generic header and blocks are enough (35.4).
+- **No three-day view and no hidden weekends** in the agenda: the day view below `lg` is enough (37.3).
+- **No card layout for tables on a phone**: hiding columns is enough (34.2, 34.3, 37.1).
+
 ## 4. Suggested order and parallelism
 
 - Phase 1 goes first and in full. Steps 1.2 to 1.6 can be done in parallel after 1.1.
@@ -1092,3 +1223,4 @@ These steps need choices outside the repo (host, contracts). Write a dedicated p
 - See « Files shared by several steps » under phase 26 before running steps in parallel.
 - Phases 28 to 32 (RGPD, issue #80) can start now. 28.1 goes first, since later steps refer to its documents; 28.2 to 28.5 are independent. Phase 29 goes in order, and 30.1 and 30.2 come after 29.3 (they log exports). 31.2 comes after 31.1, 31.3 after 31.2 is deployed, 31.4 only after the audit of 31.3 reports 0 on prod. 32.1 comes after 29.1.
 - Phase 33 is planned on its own once an HDS host is chosen. No real patient data before it is done.
+- Phases 34 to 37 (visual audit of 2026-12-22) are independent of the RGPD phases. Phase 34's six steps can run in parallel now. Phase 35: 35.1, then 35.3; 35.2 is independent; 35.4 after 35.3. Phase 36 after 35.3, its steps in parallel. Phase 37 after phase 36: 37.2 then 37.3; 37.6 waits for its decision. See « Files shared by steps 34 to 37 » before running steps in parallel.
