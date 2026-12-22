@@ -115,9 +115,9 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy, o
     const selectedYear = parts.year?.toString() ?? "";
 
     return (
-        <div className="flex flex-wrap gap-2" role="group" aria-labelledby={labelledBy}>
+        <div className="grid grid-cols-[4.5rem_1fr_5.5rem] gap-2" role="group" aria-labelledby={labelledBy}>
             <NativeSelect
-                className="w-20"
+                className="min-w-0"
                 placeholder="Jour"
                 value={selectedDay}
                 disabled={disabled}
@@ -132,7 +132,7 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy, o
             </NativeSelect>
 
             <NativeSelect
-                className="w-32"
+                className="min-w-0"
                 placeholder="Mois"
                 value={selectedMonth}
                 disabled={disabled}
@@ -145,7 +145,7 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy, o
             </NativeSelect>
 
             <NativeSelect
-                className="w-32"
+                className="min-w-0"
                 placeholder="Année"
                 value={selectedYear}
                 disabled={disabled}
@@ -158,7 +158,7 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy, o
             </NativeSelect>
 
             {showDayHint && (
-                <p id={dayHintId} className="w-full text-xs text-destructive">Choisissez le jour</p>
+                <p id={dayHintId} className="col-span-full text-xs text-destructive">Choisissez le jour</p>
             )}
         </div>
     )
