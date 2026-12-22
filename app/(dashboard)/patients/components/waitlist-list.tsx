@@ -5,6 +5,8 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { formatDesiredSlot } from "@/convex/lib/waitlist";
 import { formatDate, formatDateToFrLocale } from "@/lib/utils";
+import { Hourglass } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
     Table,
@@ -34,13 +36,16 @@ export function WaitlistList() {
 
     if (!patients.length) {
         return (
-            <div className="flex h-full flex-col items-center justify-center gap-4 rounded-xl border border-dashed bg-card p-12 text-center">
-                <h2 className="text-xl font-semibold">Aucun patient en attente</h2>
-                <p className="max-w-sm text-sm text-muted-foreground">
-                    Inscrivez un patient sans séance depuis son dossier, avec les créneaux qu&apos;il souhaite :
-                    quand une séance est annulée sur l&apos;un d&apos;eux, il vous sera proposé.
-                </p>
-            </div>
+            <EmptyState
+                icon={Hourglass}
+                title="Aucun patient en attente"
+                description={
+                    <>
+                        Inscrivez un patient sans séance depuis son dossier, avec les créneaux qu&apos;il souhaite :
+                        quand une séance est annulée sur l&apos;un d&apos;eux, il vous sera proposé.
+                    </>
+                }
+            />
         );
     }
 

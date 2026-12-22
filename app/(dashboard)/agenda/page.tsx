@@ -1,10 +1,11 @@
+import { PageContainer } from "@/components/layout/page-container";
 import Agenda from "../_components/agenda";
 
 const AgendaPage = () => {
     return (
-        <div className="flex h-full flex-col p-8">
+        <PageContainer fill className="print:h-auto">
             <Agenda />
-        </div>
+        </PageContainer>
     )
 }
 

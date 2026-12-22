@@ -1,6 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
 import TodayLabel from "./_components/today-label";
 import TodayOverview from "./_components/today-overview";
 
@@ -30,14 +32,8 @@ const sections = [
 
 export default function DashboardPage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-8">
-      <header className="flex flex-col gap-1">
-        <TodayLabel className="text-sm font-medium text-brand" />
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Bienvenue sur Pollorga</h1>
-        <p className="hidden max-w-xl text-sm text-muted-foreground sm:block">
-          L&apos;agenda, la patientèle et la facturation du cabinet, au même endroit.
-        </p>
-      </header>
+    <PageContainer>
+      <PageHeader title="Bienvenue sur Pollorga" description={<TodayLabel />} />
 
       <TodayOverview />
 
@@ -72,6 +68,6 @@ export default function DashboardPage() {
           </Link>
         ))}
       </nav>
-    </div>
+    </PageContainer>
   );
 }

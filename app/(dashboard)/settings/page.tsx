@@ -18,6 +18,7 @@ import {
 } from "@/convex/lib/timeZone";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -245,7 +246,7 @@ export default function SettingsPage() {
     const profile = useQuery(api.practitioners.get, {});
 
     return (
-        <div className="flex h-full flex-col gap-6 p-8">
+        <PageContainer>
             <PageHeader
                 title="Paramètres"
                 description="Votre profil de praticien, utilisé sur les factures et les e-mails envoyés aux patients, et vos tarifs."
@@ -262,7 +263,7 @@ export default function SettingsPage() {
                 )}
             </Card>
             <Card className="w-full max-w-xl p-6">
-                <h2 className="mb-4 text-lg font-semibold">Facturation</h2>
+                <h2 className="mb-4 text-base font-semibold">Facturation</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
                 ) : (
@@ -270,7 +271,7 @@ export default function SettingsPage() {
                 )}
             </Card>
             <Card className="w-full max-w-xl p-6">
-                <h2 className="mb-4 text-lg font-semibold">Rappels</h2>
+                <h2 className="mb-4 text-base font-semibold">Rappels</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
                 ) : (
@@ -278,7 +279,7 @@ export default function SettingsPage() {
                 )}
             </Card>
             <Card className="w-full max-w-xl p-6">
-                <h2 className="mb-4 text-lg font-semibold">Horaires et fermetures</h2>
+                <h2 className="mb-4 text-base font-semibold">Horaires et fermetures</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des horaires" />
                 ) : (
@@ -286,13 +287,13 @@ export default function SettingsPage() {
                 )}
             </Card>
             <Card className="w-full max-w-4xl p-6">
-                <h2 className="mb-4 text-lg font-semibold">Tarifs</h2>
+                <h2 className="mb-4 text-base font-semibold">Tarifs</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des tarifs" />
                 ) : (
                     <TariffsSettings profile={profile} />
                 )}
             </Card>
-        </div>
+        </PageContainer>
     );
 }
