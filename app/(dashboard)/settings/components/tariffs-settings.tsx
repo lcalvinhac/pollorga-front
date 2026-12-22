@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useQuery } from "convex/react";
 import { toast } from "sonner";
-import { Archive, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { Archive, ChevronDown, Pencil, Plus, RotateCcw, X } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
@@ -285,19 +285,27 @@ const AddTariffForm = ({ categories }: { categories: ReadonlyMap<string, TariffC
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="flex flex-col gap-1">
                     <Label htmlFor={`${formId}-type`} className="text-xs font-normal">Type de séance</Label>
-                    <Input
-                        id={`${formId}-type`}
-                        list={`${formId}-types`}
-                        maxLength={60}
-                        placeholder="Séance de groupe"
-                        value={type}
-                        disabled={upsert.pending}
-                        onChange={(e) => {
-                            setType(e.target.value);
-                            const existing = categories.get(e.target.value.trim().replace(/\s+/g, " "));
-                            if (existing) setCategory(existing);
-                        }}
-                    />
+                    {/* L'indicateur natif du datalist reste cliquable mais invisible, sous le même chevron que les autres listes. */}
+                    <div className="relative">
+                        <Input
+                            id={`${formId}-type`}
+                            list={`${formId}-types`}
+                            maxLength={60}
+                            placeholder="Séance de groupe"
+                            value={type}
+                            disabled={upsert.pending}
+                            className="[&::-webkit-calendar-picker-indicator]:opacity-0"
+                            onChange={(e) => {
+                                setType(e.target.value);
+                                const existing = categories.get(e.target.value.trim().replace(/\s+/g, " "));
+                                if (existing) setCategory(existing);
+                            }}
+                        />
+                        <ChevronDown
+                            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50"
+                            aria-hidden="true"
+                        />
+                    </div>
                     <datalist id={`${formId}-types`}>
                         {Array.from(categories.keys()).map((existing) => (
                             <option key={existing} value={existing} />

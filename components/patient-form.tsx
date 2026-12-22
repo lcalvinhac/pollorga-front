@@ -60,10 +60,10 @@ const GUARDIAN_FIELDS: {
     placeholder: string;
     span: boolean;
 }[] = [
-    { key: "name", label: "Nom et prénom", type: "text", placeholder: "Marie Dupont", span: false },
-    { key: "relation", label: "Lien avec le patient", type: "text", placeholder: "Mère, père, tuteur…", span: false },
-    { key: "email", label: "E-mail (facultatif)", type: "email", placeholder: "marie.dupont@exemple.fr", span: true },
-    { key: "phone", label: "Téléphone (facultatif)", type: "tel", placeholder: "06 12 34 56 78", span: true },
+    { key: "name", label: "Nom et prénom", type: "text", placeholder: "Ex. : Marie Dupont", span: false },
+    { key: "relation", label: "Lien avec le patient", type: "text", placeholder: "Ex. : Mère, père, tuteur…", span: false },
+    { key: "email", label: "E-mail (facultatif)", type: "email", placeholder: "Ex. : marie.dupont@exemple.fr", span: true },
+    { key: "phone", label: "Téléphone (facultatif)", type: "tel", placeholder: "Ex. : 06 12 34 56 78", span: true },
 ];
 
 const OPTIONAL_FIELDS: {
@@ -73,10 +73,10 @@ const OPTIONAL_FIELDS: {
     placeholder: string;
     autoComplete?: string;
 }[] = [
-    { name: "phone", label: "Téléphone (facultatif)", type: "tel", placeholder: "06 12 34 56 78", autoComplete: "off" },
-    { name: "address", label: "Adresse (facultatif)", type: "text", placeholder: "12 rue de la Paix, 75002 Paris", autoComplete: "off" },
-    { name: "referrer", label: "Médecin prescripteur (facultatif)", type: "text", placeholder: "Dr Martin" },
-    { name: "reason", label: "Motif de consultation (facultatif)", type: "text", placeholder: "Bilan demandé par l'école" },
+    { name: "phone", label: "Téléphone (facultatif)", type: "tel", placeholder: "Ex. : 06 12 34 56 78", autoComplete: "off" },
+    { name: "address", label: "Adresse (facultatif)", type: "text", placeholder: "Ex. : 12 rue de la Paix, 75002 Paris", autoComplete: "off" },
+    { name: "referrer", label: "Médecin prescripteur (facultatif)", type: "text", placeholder: "Ex. : Dr Martin" },
+    { name: "reason", label: "Motif de consultation (facultatif)", type: "text", placeholder: "Ex. : Bilan demandé par l'école" },
 ];
 
 interface PatientFormProps {
@@ -153,7 +153,7 @@ const PatientForm = ({
                     aria-invalid={!!errors.firstName}
                     aria-describedby={errors.firstName ? "firstName-error" : undefined}
                     value={patientInfo.firstName}
-                    placeholder="Jeanne"
+                    placeholder="Ex. : Jeanne"
                     onChange={handleChange}
                 />
                 <FieldError id="firstName-error" message={errors.firstName} />
@@ -170,7 +170,7 @@ const PatientForm = ({
                     aria-invalid={!!errors.lastName}
                     aria-describedby={errors.lastName ? "lastName-error" : undefined}
                     value={patientInfo.lastName}
-                    placeholder="Dupont"
+                    placeholder="Ex. : Dupont"
                     onChange={handleChange}
                 />
                 <FieldError id="lastName-error" message={errors.lastName} />
@@ -188,7 +188,7 @@ const PatientForm = ({
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "email-error" : undefined}
                     value={patientInfo.email}
-                    placeholder="jeanne.dupont@exemple.fr"
+                    placeholder="Ex. : jeanne.dupont@exemple.fr"
                     onChange={handleChange}
                 />
                 <FieldError id="email-error" message={errors.email} />

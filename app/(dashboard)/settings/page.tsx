@@ -35,12 +35,12 @@ import { AvailabilitySettings } from "./components/availability-settings";
 type FormValues = Required<PractitionerFields>;
 
 const FIELDS = [
-    { name: "name", label: "Nom affiché", type: "text", required: true, maxLength: 100, placeholder: "Prénom Nom", hint: "Signe vos factures et vos e-mails." },
-    { name: "profession", label: "Profession", type: "text", required: true, maxLength: 100, placeholder: "Psychomotricien", hint: "Affichée sous votre nom sur les factures." },
-    { name: "contactEmail", label: "E-mail de contact", type: "email", required: true, maxLength: 100, placeholder: "vous@exemple.fr", hint: "Les patients qui répondent à un e-mail de facturation vous écrivent à cette adresse." },
-    { name: "siret", label: "SIRET (facultatif)", type: "text", required: false, maxLength: 20, placeholder: "123 456 789 00012", hint: "14 chiffres, imprimés sur vos factures." },
-    { name: "adeliOrRpps", label: "N° ADELI ou RPPS (facultatif)", type: "text", required: false, maxLength: 20, placeholder: "123456789", hint: "ADELI : 9 chiffres ; RPPS : 11 chiffres. Imprimé sur vos factures." },
-    { name: "address", label: "Adresse du cabinet (facultatif)", type: "text", required: false, maxLength: 200, placeholder: "12 rue de la Paix, 75002 Paris", hint: "Imprimée sur vos factures." },
+    { name: "name", label: "Nom affiché", type: "text", required: true, maxLength: 100, placeholder: "Ex. : Prénom Nom", hint: "Signe vos factures et vos e-mails." },
+    { name: "profession", label: "Profession", type: "text", required: true, maxLength: 100, placeholder: "Ex. : Psychomotricien", hint: "Affichée sous votre nom sur les factures." },
+    { name: "contactEmail", label: "E-mail de contact", type: "email", required: true, maxLength: 100, placeholder: "Ex. : vous@exemple.fr", hint: "Les patients qui répondent à un e-mail de facturation vous écrivent à cette adresse." },
+    { name: "siret", label: "SIRET (facultatif)", type: "text", required: false, maxLength: 20, placeholder: "Ex. : 123 456 789 00012", hint: "14 chiffres, imprimés sur vos factures." },
+    { name: "adeliOrRpps", label: "N° ADELI ou RPPS (facultatif)", type: "text", required: false, maxLength: 20, placeholder: "Ex. : 123456789", hint: "ADELI : 9 chiffres ; RPPS : 11 chiffres. Imprimé sur vos factures." },
+    { name: "address", label: "Adresse du cabinet (facultatif)", type: "text", required: false, maxLength: 200, placeholder: "Ex. : 12 rue de la Paix, 75002 Paris", hint: "Imprimée sur vos factures." },
 ] as const satisfies readonly { name: keyof FormValues; label: string; type: string; required: boolean; maxLength: number; placeholder: string; hint: string }[];
 
 const EMPTY_PROFILE: FormValues = { name: "", profession: "", contactEmail: "", siret: "", adeliOrRpps: "", address: "" };
@@ -94,7 +94,7 @@ const PractitionerForm = ({ profile }: { profile: Doc<"practitioners"> | null })
                 const hintId = `${name}-hint`;
                 return (
                     <div key={name} className="flex flex-col gap-1">
-                        <Label htmlFor={name} className="text-xs font-normal">{label}</Label>
+                        <Label htmlFor={name} className="font-normal">{label}</Label>
                         <Input
                             id={name}
                             name={name}
@@ -251,7 +251,8 @@ export default function SettingsPage() {
                 title="Paramètres"
                 description="Votre profil de praticien, utilisé sur les factures et les e-mails envoyés aux patients, et vos tarifs."
             />
-            <Card className="w-full max-w-xl p-6">
+            <Card className="w-full max-w-4xl p-6">
+                <h2 className="mb-4 text-base font-semibold">Profil</h2>
                 {profile === undefined ? (
                     <div className="flex flex-col gap-4" aria-busy="true" aria-label="Chargement du profil">
                         <Skeleton />
@@ -262,7 +263,7 @@ export default function SettingsPage() {
                     <PractitionerForm profile={profile} />
                 )}
             </Card>
-            <Card className="w-full max-w-xl p-6">
+            <Card className="w-full max-w-4xl p-6">
                 <h2 className="mb-4 text-base font-semibold">Facturation</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
@@ -270,7 +271,7 @@ export default function SettingsPage() {
                     <BillingSettings profile={profile} />
                 )}
             </Card>
-            <Card className="w-full max-w-xl p-6">
+            <Card className="w-full max-w-4xl p-6">
                 <h2 className="mb-4 text-base font-semibold">Rappels</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
@@ -278,7 +279,7 @@ export default function SettingsPage() {
                     <ReminderSettings profile={profile} />
                 )}
             </Card>
-            <Card className="w-full max-w-xl p-6">
+            <Card className="w-full max-w-4xl p-6">
                 <h2 className="mb-4 text-base font-semibold">Horaires et fermetures</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des horaires" />
