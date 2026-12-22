@@ -13,6 +13,8 @@ import { Label, PolarRadiusAxis, RadialBar, RadialBarChart, Sector, type SectorP
 import MonthNavigator from "./components/month-navigator";
 import PractitionerProfileBanner from "./components/practitioner-profile-banner";
 import { PaymentDialog } from "./components/payment-dialog";
+import { UnpaidList } from "./components/unpaid-list";
+import { Button } from "@/components/ui/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -47,6 +49,9 @@ const LEGEND_DOT_CLASS: Record<keyof typeof chartConfig, string> = {
   billedSeances: "bg-chart-2",
   unbilledSeances: "bg-muted ring-1 ring-inset ring-input",
 };
+
+/** Valeur de `?view=` du filtre « Impayés » (étape F3.2). */
+const UNPAID_VIEW = "impayes";
 
 const MONTH_PARAM_REGEX = /^(\d{4})-(\d{2})$/;
 
@@ -86,6 +91,9 @@ export default function BillingPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const monthParam = searchParams.get("month");
+  // Étape F3.2 : `?view=impayes` affiche les factures impayées de l'année en cours et des
+  // UNPAID_LOOKBACK_YEARS années précédentes (convex/invoices.ts), tous mois confondus.
+  const showUnpaid = searchParams.get("view") === UNPAID_VIEW;
 
   // Mois affiché, lu dans `?month=YYYY-MM` pour survivre à un rechargement.
   const date = useMemo(() => parseMonthParam(monthParam), [monthParam]);
@@ -97,10 +105,18 @@ export default function BillingPage() {
     window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
   };
 
+  const setUnpaidView = (unpaid: boolean) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (unpaid) params.set("view", UNPAID_VIEW);
+    else params.delete("view");
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
+  };
+
   // Jour local : les séances en paiement direct ne comptent comme encaissées qu'une fois passées.
   const today = formatDate(new Date());
 
-  const monthlySeances = useQuery(api.seance.get_monthly_billing, {
+  const monthlySeances = useQuery(api.seance.get_monthly_billing, showUnpaid ? "skip" : {
     month: date.month,
     year: date.year,
     today,
@@ -130,15 +146,38 @@ export default function BillingPage() {
         title="Facturation"
         description="Séances du mois, factures envoyées et paiements reçus."
         actions={
-          <MonthNavigator
-            currentDate={date}
-            onChange={showMonth}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center rounded-md border border-input bg-card p-0.5" role="group" aria-label="Affichage">
+              <Button
+                variant={showUnpaid ? "ghost" : "secondary"}
+                size="sm"
+                aria-pressed={!showUnpaid}
+                onClick={() => setUnpaidView(false)}
+              >
+                Par mois
+              </Button>
+              <Button
+                variant={showUnpaid ? "secondary" : "ghost"}
+                size="sm"
+                aria-pressed={showUnpaid}
+                onClick={() => setUnpaidView(true)}
+              >
+                Impayés
+              </Button>
+            </div>
+            {!showUnpaid && (
+              <MonthNavigator
+                currentDate={date}
+                onChange={showMonth}
+              />
+            )}
+          </div>
         }
       />
 
       <PractitionerProfileBanner />
 
+      {showUnpaid ? <UnpaidList /> : (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card className="flex flex-col gap-3 p-5">
           <CardTitle>Séances du mois</CardTitle>
@@ -367,6 +406,7 @@ export default function BillingPage() {
           )}
         </div>
       </div>
+      )}
 
       {paymentTarget && (
         <PaymentDialog
