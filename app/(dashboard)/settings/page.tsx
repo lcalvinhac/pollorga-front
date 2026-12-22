@@ -28,6 +28,7 @@ import { Switch } from "@/components/ui/switch";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FieldError } from "@/components/field-error";
 import { TariffsSettings } from "./components/tariffs-settings";
+import { AvailabilitySettings } from "./components/availability-settings";
 
 /** Valeurs du formulaire : un champ facultatif non renseigné vaut "". */
 type FormValues = Required<PractitionerFields>;
@@ -274,6 +275,14 @@ export default function SettingsPage() {
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
                 ) : (
                     <ReminderSettings profile={profile} />
+                )}
+            </Card>
+            <Card className="w-full max-w-xl p-6">
+                <h2 className="mb-4 text-lg font-semibold">Horaires et fermetures</h2>
+                {profile === undefined ? (
+                    <Skeleton aria-busy="true" aria-label="Chargement des horaires" />
+                ) : (
+                    <AvailabilitySettings profile={profile} />
                 )}
             </Card>
             <Card className="w-full max-w-4xl p-6">

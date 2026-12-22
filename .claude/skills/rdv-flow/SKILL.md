@@ -26,6 +26,10 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 5. Si une création échoue malgré tout (conflit concurrent, réseau), la boucle s'arrête et le toast indique `X/N séance(s) créée(s)`, la date en échec et le motif. Pas de rollback des séances déjà créées.
 6. Trigger Convex (`convex/lib/triggers.ts`) : à l'insertion, le patient passe en `status: "active"` ; à la suppression de sa **dernière** séance il repasse en `"pending"`. `isPayed` est initialisé à `patient.directPayment`.
 
+### Horaires d'ouverture et fermetures (F4.2)
+
+`practitioners.workingHours` (facultatif : une plage `{ weekday 1-7, start, end }` par jour ouvert ; absent = aucune restriction) et la table `unavailability` (fermetures en jours entiers, `from`/`to` inclus, `label`), gérés dans la section « Horaires et fermetures » de `/settings` (`convex/unavailability.ts`, `practitioners.set_working_hours`). Règles pures dans `convex/lib/unavailability.ts` (`slotWarning`, `slotWarningMessage`). L'agenda (`day.tsx`) ombre les jours fermés et les heures hors horaires, à l'échelle de la grille (1rem par quart d'heure), sans bloquer le clic. `check_time_slot` renvoie un champ `warning` (`closed`, `closed_weekday`, `outside_hours`) **qui n'est jamais bloquant** : `TimeSlotStatus` l'affiche dans les trois modales. `create` ne contrôle ni fermetures ni horaires. Dans une récurrence, la modale de création saute les dates de fermeture (sauf la première, déjà signalée) et les liste dans un toast.
+
 ### Règles côté serveur (`convex/seance.ts`)
 
 - Helper `findOverlap` : chevauchement `[début, début+durée[` sur le même jour, **filtré par `userId`**, avec `excludeId` pour ignorer la séance déplacée. Utilisé par `create`, `update_date` et `check_time_slot`. Le garde-fou serveur est donc le même que celui de l'UI.
@@ -40,7 +44,7 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 - Si `check_time_slot` échoue (réseau, auth) dans l'écran de saisie, la modale affiche « Impossible de vérifier la disponibilité du créneau, réessayez. » mais **laisse « Enregistrer » actif** : la soumission revérifie toutes les dates et le serveur contrôle de toute façon le chevauchement.
 - Soumission sans date ou sans heure : toast d'avertissement (« Veuillez choisir une date » / « Veuillez choisir une heure »). Sans patient ou sans durée, rien ne se passe (bouton sans effet).
 - Avant le choix de la durée, aucun contrôle n'est fait (créneau considéré libre dans l'UI ; le serveur, lui, contrôle toujours avec la durée envoyée).
-- Pas de gestion des jours fériés, des horaires d'ouverture ni des séances à cheval sur deux jours.
+- Pas de séances à cheval sur deux jours.
 - `remove` retire le lien de scission de l'autre moitié (elle redevient une séance simple) ; le trigger `"seances"` (`convex/lib/triggers.ts`) supprime les notes de la séance. `split_seance` refuse une séance déjà scindée ; l'agenda masque alors l'action « Séance écourtée ? ». Supprimer un patient supprime ses séances, et donc leurs notes (triggers, `convex/lib/triggers.ts`).
 
 ## 2. Rappels de séance par e-mail (F4.1)

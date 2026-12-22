@@ -197,14 +197,23 @@ const SeanceModal = ({
     const errorMessage = (error: unknown) => convexErrorMessage(error, "erreur inattendue");
 
     try {
-      const dates = isRecurring && recurrenceFrequency
+      const candidates = isRecurring && recurrenceFrequency
         ? recurringDates(date, RECURRENCE_INTERVAL_WEEKS[recurrenceFrequency], recurrenceCount)
         : [date];
 
       // 1. Vérifier TOUTES les dates avant de créer quoi que ce soit : un conflit annule l'ensemble.
+      // Étape F4.2 : une récurrence saute les jours de fermeture du cabinet (sauf la première date,
+      // choisie en connaissance de cause : la modale l'a signalée) et les liste à la fin.
       const conflicts: string[] = [];
-      for (const day of dates) {
+      const skipped: string[] = [];
+      const dates: string[] = [];
+      for (const [index, day] of candidates.entries()) {
         const check = await checkTimeSlot({ date: day, time, duration });
+        if (index > 0 && check.warning?.kind === "closed") {
+          skipped.push(`${formatDateToFrLocale(day)} (${check.warning.label})`);
+          continue;
+        }
+        dates.push(day);
         if (check.result) {
           conflicts.push(`${day} (${check.startTime}-${check.endTime}, ${check.patientName})`);
         }
@@ -231,6 +240,9 @@ const SeanceModal = ({
       toast.success(dates.length > 1
         ? `${dates.length} séances ajoutées à partir du ${formatDateToFrLocale(date)} à ${time}`
         : `Séance ajoutée le ${formatDateToFrLocale(date)} à ${time}`);
+      if (skipped.length > 0) {
+        toast.info(`${skipped.length} date(s) sautée(s), cabinet fermé : ${skipped.join(" ; ")}`, { duration: 10000 });
+      }
       onClose();
       onCreated?.({ date, time, duration });
     } catch (error) {

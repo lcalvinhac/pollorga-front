@@ -13,6 +13,7 @@ import useMediaQuery from "@/hooks/use-media-query";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
+import { closureOn, weekdayOf } from "@/convex/lib/unavailability";
 
 export type AgendaSeance = FunctionReturnType<typeof api.agenda.week>[number];
 
@@ -136,6 +137,13 @@ const Agenda = () => {
         from: formatDate(startOfWeek),
         to: formatDate(addDays(startOfWeek, 6)),
     });
+
+    // Étape F4.2 : fermetures de la semaine et horaires d'ouverture, ombrés dans chaque jour.
+    const weekClosures = useQuery(api.unavailability.list, {
+        from: formatDate(startOfWeek),
+        to: formatDate(addDays(startOfWeek, 6)),
+    });
+    const workingHours = useQuery(api.practitioners.get, {})?.workingHours;
 
     const shownDays = isPhone ? weekCalendar.slice(dayIndex, dayIndex + 1) : weekCalendar;
     const gridColumns = isPhone ? GRID_COLUMNS_DAY : GRID_COLUMNS_WEEK;
@@ -336,6 +344,10 @@ const Agenda = () => {
                                 seances={weekSeances?.filter((seance) => seance.date === day.iso)}
                                 onSlotSelect={openSlot}
                                 isPhone={isPhone}
+                                closure={weekClosures ? closureOn(weekClosures, day.iso) : undefined}
+                                openingHours={workingHours
+                                    ? workingHours.find((hours) => hours.weekday === weekdayOf(day.iso)) ?? null
+                                    : undefined}
                             />
                         ))}
                     </div>

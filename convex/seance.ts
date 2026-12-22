@@ -12,6 +12,8 @@ import { splitTwinId } from "./lib/split";
 import { attendanceValidator, isBillableAttendance, occupiesSlot } from "./lib/attendance";
 import { mutationWithTriggers } from "./lib/triggers";
 import { paymentsCovering, toCents } from "./lib/payments";
+import { slotWarning, slotWarningValidator } from "./lib/unavailability";
+import { unavailabilityBetween } from "./unavailability";
 import { compareSeanceDateTime } from "@/lib/seance";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
@@ -459,19 +461,34 @@ export const check_time_slot = mutation({
         /** Séance scindée : le créneau vérifié est celui de la partie reportée. */
         splitFromId: v.optional(v.id("seances")),
     },
+    // `warning` (étape F4.2) : jour de fermeture ou créneau hors des horaires d'ouverture.
+    // Jamais bloquant : la séance peut être posée, la modale l'affiche.
     returns: v.union(
-        v.object({ result: v.literal(false) }),
+        v.object({ result: v.literal(false), warning: v.optional(slotWarningValidator) }),
         v.object({
             result: v.literal(true),
             startTime: v.string(),
             endTime: v.string(),
             patientName: v.string(),
+            warning: v.optional(slotWarningValidator),
         }),
     ),
     handler: async (ctx, args) => {
         const userId = await requireUserId(ctx);
         assertValidSlot(args.date, args.time);
         const duration = assertValidDuration(args.duration);
+
+        const practitioner = await ctx.db
+            .query("practitioners")
+            .withIndex("by_user", (q) => q.eq("userId", userId))
+            .unique();
+        const warning = slotWarning(
+            await unavailabilityBetween(ctx.db, userId, args.date, args.date),
+            practitioner?.workingHours,
+            args.date,
+            args.time,
+            duration,
+        ) ?? undefined;
 
         const overlap = args.splitFromId
             ? await findSplitOverlap(
@@ -484,7 +501,7 @@ export const check_time_slot = mutation({
             )
             : await findOverlap(ctx.db, userId, args.date, args.time, duration, args.excludeId);
         if (!overlap) {
-            return { result: false as const };
+            return { result: false as const, warning };
         }
 
         const patient = await ctx.db.get(overlap.patientId);
@@ -494,6 +511,7 @@ export const check_time_slot = mutation({
             startTime: minutesToTime(start),
             endTime: minutesToTime(start + overlap.duration),
             patientName: patient ? `${patient.firstName} ${patient.lastName}` : "patient inconnu",
+            warning,
         };
     }
 });

@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
 import { validatePractitionerFields } from "./lib/practitionerValidation";
 import { timeZoneValidator } from "./lib/timeZone";
+import { workingHoursError, workingHoursValidator } from "./lib/unavailability";
 import { doc } from "convex-helpers/validators";
 import schema from "./schema";
 import { NEW_PATIENT_SEANCE_COUNT_MAX } from "@/lib/pricing";
@@ -152,6 +153,34 @@ export const set_time_zone = mutation({
       throw new ConvexError("Enregistrez d'abord votre profil");
     }
     await ctx.db.patch(existing._id, { timeZone: args.timeZone });
+    return null;
+  },
+});
+
+/**
+ * Horaires d'ouverture du cabinet (étape F4.2), une plage par jour de la semaine ; `null` les
+ * retire (aucune restriction). Une séance hors horaires reste possible : la modale avertit.
+ */
+export const set_working_hours = mutation({
+  args: { workingHours: v.union(workingHoursValidator, v.null()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const workingHours = args.workingHours
+      ? [...args.workingHours].sort((a, b) => a.weekday - b.weekday)
+      : undefined;
+    const error = workingHours ? workingHoursError(workingHours) : null;
+    if (error) {
+      throw new ConvexError(error);
+    }
+    const existing = await ctx.db
+      .query("practitioners")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+    if (!existing) {
+      throw new ConvexError("Enregistrez d'abord votre profil");
+    }
+    await ctx.db.patch(existing._id, { workingHours });
     return null;
   },
 });
