@@ -23,6 +23,11 @@ import type { AgendaSeance } from "./agenda";
 import { formatDateToFrLocale } from "@/lib/utils";
 import type { Attendance } from "@/convex/lib/attendance";
 import { MISSED_SEANCE_LABEL } from "@/lib/billing";
+import { useConvex } from "convex/react";
+import { WaitlistSuggestionsModal, type WaitingPatient } from "@/components/modals/waitlist-suggestions-modal";
+
+/** Ouvre la modale de création de séance sur ce créneau, pour ce patient (étape F4.3). */
+export type ProposeSlotHandler = (slot: { patientId: Id<"patients">; date: string; time: string }) => void;
 
 interface SeanceActionsProps {
   children: React.ReactNode;
@@ -42,6 +47,11 @@ interface SeanceActionsProps {
   isSplit: boolean;
   /** Statut de présence (étape F1.1) ; absent : séance prévue ou effectuée. */
   attendance: Attendance | undefined;
+  /**
+   * Étape F4.3 : après une annulation, les patients de la liste d'attente qui souhaitent ce
+   * créneau sont proposés ; « Proposer ce créneau » appelle ce handler.
+   */
+  onProposeSlot: ProposeSlotHandler;
 }
 
 /** Message de succès de set_attendance, selon le nouveau statut. */
@@ -64,6 +74,7 @@ export const SeanceActions = ({
   existingNote,
   isSplit,
   attendance,
+  onProposeSlot,
 }: SeanceActionsProps) => {
   const removeSeance = useApiMutation(api.seance.remove);
   const updateSeance = useApiMutation(api.seance.update_date);
@@ -76,6 +87,9 @@ export const SeanceActions = ({
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isSplitModalOpen, setIsSplitModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [waitlistSuggestions, setWaitlistSuggestions] = useState<WaitingPatient[]>([]);
+  const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
+  const convex = useConvex();
   // Les modales sont hors du menu, sans déclencheur : on leur indique où rendre le focus.
   const triggerRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
@@ -125,8 +139,25 @@ export const SeanceActions = ({
   // annulée reprend son créneau : refusé si une autre séance l'occupe entre-temps.
   const onSetAttendance = (next: "cancelled" | "missed" | undefined) => {
     setAttendance.mutate({ id, attendance: next })
-      .then(() => toast.success(ATTENDANCE_TOASTS[next ?? "restored"]))
+      .then(() => {
+        toast.success(ATTENDANCE_TOASTS[next ?? "restored"]);
+        if (next === "cancelled") void suggestWaitingPatients();
+      })
       .catch((error) => toast.error(convexErrorMessage(error, "Le statut de la séance n'a pas pu être modifié. Réessayez.")));
+  };
+
+  // Étape F4.3 : le créneau libéré est proposé aux patients en attente qui le souhaitent. Rien ne
+  // s'affiche s'il n'y en a aucun ; un échec de lecture n'annule pas l'annulation, déjà faite.
+  const suggestWaitingPatients = async () => {
+    try {
+      const matches = await convex.query(api.waitlist.matches, { seanceId: id });
+      if (matches.length > 0) {
+        setWaitlistSuggestions(matches);
+        setIsWaitlistModalOpen(true);
+      }
+    } catch (error) {
+      toast.error(convexErrorMessage(error, "La liste d'attente n'a pas pu être consultée."));
+    }
   };
 
   const onSplitSeance = (newDate: string, newTime: string, newDuration: number) => {
@@ -261,6 +292,16 @@ export const SeanceActions = ({
           originalDuration={duration}
         />
       )}
+
+      <WaitlistSuggestionsModal
+        open={isWaitlistModalOpen}
+        onOpenChange={setIsWaitlistModalOpen}
+        returnFocusRef={triggerRef}
+        date={date}
+        time={time}
+        suggestions={waitlistSuggestions}
+        onPropose={(waitingPatientId) => onProposeSlot({ patientId: waitingPatientId, date, time })}
+      />
 
       <ConfirmModal
         open={isDeleteModalOpen}

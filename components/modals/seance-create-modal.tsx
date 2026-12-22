@@ -46,6 +46,11 @@ interface SeanceModalProps {
   description?: string;
   defaultDate?: string;  // Changed from Date to string
   defaultTime?: string;
+  /**
+   * Patient présélectionné, qui reste modifiable (étape F4.3 : « Proposer ce créneau » à un patient
+   * de la liste d'attente). Ignoré si `patientId` est fourni.
+   */
+  defaultPatientId?: Id<"patients">;
   /** Transmis à DialogContent : permet de rendre le focus à un autre élément que le déclencheur. */
   onCloseAutoFocus?: (event: Event) => void;
   /** Appelé après une création réussie, avec la première séance créée (l'agenda la fait défiler à l'écran). */
@@ -59,13 +64,14 @@ const SeanceModal = ({
   description,
   defaultDate,
   defaultTime,
+  defaultPatientId,
   onCloseAutoFocus,
   onCreated
 }: SeanceModalProps) => {
 
   const { isOpen, onClose, onOpen, seanceInfo, setSeanceInfo} = useSeanceModal();
 
-  const [selectedPatientId, setSelectedPatientId] = useState<Id<"patients"> | "">(patientId ?? "");
+  const [selectedPatientId, setSelectedPatientId] = useState<Id<"patients"> | "">(patientId ?? defaultPatientId ?? "");
   // Source unique pour la date et l'heure : l'état local du modal (le store ne les porte plus).
   const [date, setDate] = useState<string | undefined>(defaultDate);
   const [time, setTime] = useState<string | undefined>(defaultTime);
@@ -75,12 +81,13 @@ const SeanceModal = ({
   const [patientPickerOpen, setPatientPickerOpen] = useState(false);
   const [patientSearch, setPatientSearch] = useState("");
 
-  // À chaque ouverture, repartir du créneau cliqué : patient (celui de la fiche, sinon aucun),
+  // À chaque ouverture, repartir du créneau cliqué : patient (celui de la fiche, sinon celui
+  // proposé depuis la liste d'attente, sinon aucun),
   // date, heure, récurrence et erreurs. Le composant reste monté entre deux ouvertures dans
   // l'agenda (un seul modal pour toute la grille). Type et durée sont remis à zéro par onClose du store.
   useEffect(() => {
     if (isOpen) {
-      setSelectedPatientId(patientId ?? "");
+      setSelectedPatientId(patientId ?? defaultPatientId ?? "");
       setDate(defaultDate);
       setTime(defaultTime);
       setIsRecurring(false);
@@ -89,7 +96,7 @@ const SeanceModal = ({
       setPatientPickerOpen(false);
       setPatientSearch("");
     }
-  }, [isOpen, patientId, defaultDate, defaultTime]);
+  }, [isOpen, patientId, defaultPatientId, defaultDate, defaultTime]);
 
   // Un champ modifié efface son message d'erreur.
   const clearError = (field: SeanceField) =>

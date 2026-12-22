@@ -1,6 +1,7 @@
 import { cn, timeToMinutes } from "@/lib/utils"
 import type { AgendaDay, AgendaSeance } from "./agenda"
 import Seance from "./seance";
+import type { ProposeSlotHandler } from "./seance-actions";
 
 /**
  * Ouvre le modal de création de séance sur ce créneau (date "YYYY-MM-DD", heure "HH:MM").
@@ -12,6 +13,8 @@ interface DayProps {
     day: AgendaDay;
     seances: AgendaSeance[] | undefined;
     onSlotSelect: SlotSelectHandler;
+    /** « Proposer ce créneau » à un patient en attente, après une annulation (étape F4.3). */
+    onProposeSlot: ProposeSlotHandler;
     /** Vue d'un jour sur téléphone : créneaux d'une demi-heure, et menu des séances placé en dessous. */
     isPhone?: boolean;
     /** Fermeture du cabinet ce jour-là (étape F4.2) : toute la colonne est ombrée. */
@@ -108,6 +111,7 @@ const Day = ({
     day,
     seances,
     onSlotSelect,
+    onProposeSlot,
     isPhone = false,
     closure,
     openingHours,
@@ -138,7 +142,7 @@ const Day = ({
                     </p>
                 )}
                 {seances?.map((seance) => (
-                    <Seance key={seance._id} seance={seance} isPhone={isPhone} />
+                    <Seance key={seance._id} seance={seance} isPhone={isPhone} onProposeSlot={onProposeSlot} />
                 ))}
             </div>
         </div>

@@ -10,6 +10,7 @@ import { timeZoneValidator } from "./lib/timeZone";
 import { tariffFields } from "./lib/tariffs";
 import { paymentMethodValidator } from "./lib/paymentMethod";
 import { unavailabilityFields, workingHoursValidator } from "./lib/unavailability";
+import { waitlistValidator } from "./lib/waitlist";
 
 export default defineSchema({
     seances: defineTable({
@@ -58,6 +59,9 @@ export default defineSchema({
         // Étape F4.1 : `false` = le patient ne reçoit pas les rappels de séance. Absent : il les
         // reçoit si le praticien les a activés. Facultatif : aucune migration.
         reminders: v.optional(v.boolean()),
+        // Étape F4.3 : inscription sur la liste d'attente (convex/lib/waitlist.ts). Absent : pas en
+        // attente. N'est affichée que pour un patient `pending`. Facultatif : aucune migration.
+        waitlist: v.optional(waitlistValidator),
     })
     .index("by_user", ["userId"]),
     notes: defineTable({

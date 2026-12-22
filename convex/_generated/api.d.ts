@@ -34,6 +34,7 @@ import type * as lib_tariffs from "../lib/tariffs.js";
 import type * as lib_timeZone from "../lib/timeZone.js";
 import type * as lib_triggers from "../lib/triggers.js";
 import type * as lib_unavailability from "../lib/unavailability.js";
+import type * as lib_waitlist from "../lib/waitlist.js";
 import type * as migrateOrphanNotes from "../migrateOrphanNotes.js";
 import type * as migratePatientStatus from "../migratePatientStatus.js";
 import type * as migratePractitioner from "../migratePractitioner.js";
@@ -52,6 +53,7 @@ import type * as reports from "../reports.js";
 import type * as seance from "../seance.js";
 import type * as tariffs from "../tariffs.js";
 import type * as unavailability from "../unavailability.js";
+import type * as waitlist from "../waitlist.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -83,6 +85,7 @@ declare const fullApi: ApiFromModules<{
   "lib/timeZone": typeof lib_timeZone;
   "lib/triggers": typeof lib_triggers;
   "lib/unavailability": typeof lib_unavailability;
+  "lib/waitlist": typeof lib_waitlist;
   migrateOrphanNotes: typeof migrateOrphanNotes;
   migratePatientStatus: typeof migratePatientStatus;
   migratePractitioner: typeof migratePractitioner;
@@ -101,6 +104,7 @@ declare const fullApi: ApiFromModules<{
   seance: typeof seance;
   tariffs: typeof tariffs;
   unavailability: typeof unavailability;
+  waitlist: typeof waitlist;
 }>;
 export declare const api: FilterApi<
   typeof fullApi,
