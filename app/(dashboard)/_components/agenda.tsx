@@ -212,23 +212,41 @@ const Agenda = () => {
     // ne s'exécute qu'à l'ouverture de l'agenda et quand on change de semaine ou de jour.
     const shownRangeKey = shownDays.map((day) => day.iso).join(",");
 
-    // Si la plage affichée contient aujourd'hui, l'ouvrir une heure avant l'heure actuelle ;
-    // sinon, à 08:00. Sans animation : c'est la position d'ouverture, pas un déplacement.
+    // Plage pour laquelle la position d'ouverture a déjà été appliquée : les mises à jour
+    // suivantes des séances (création, déplacement) ne font pas défiler l'agenda.
+    const openedRangeRef = useRef<string | null>(null);
+
+    // Si la plage affichée contient aujourd'hui, l'ouvrir une heure avant l'heure actuelle,
+    // ou plus haut si la première séance du jour commence avant (étape 37.2) : elle est alors
+    // visible juste sous l'en-tête, avec une marge. Sinon, à 08:00.
+    // Sans animation : c'est la position d'ouverture, pas un déplacement.
     useEffect(() => {
+        if (openedRangeRef.current === shownRangeKey) return;
         const container = scrollRef.current;
         const grid = gridRef.current;
         if (!container || !grid) return;
         const now = new Date();
-        const showsToday = shownRangeKey.split(",").includes(formatDate(now));
+        const todayIso = formatDate(now);
+        const showsToday = shownRangeKey.split(",").includes(todayIso);
         if (!showsToday) {
+            openedRangeRef.current = shownRangeKey;
             container.scrollTo({ top: 0, behavior: "auto" });
             return;
         }
-        const target = offsetOfMinutes(now.getHours() * 60 + now.getMinutes() - SCROLL_LEAD_MINUTES);
+        // Attendre les séances de la semaine pour connaître la première du jour.
+        if (!weekSeances) return;
+        let targetMinutes = now.getHours() * 60 + now.getMinutes() - SCROLL_LEAD_MINUTES;
+        for (const seance of weekSeances) {
+            if (seance.date !== todayIso) continue;
+            targetMinutes = Math.min(targetMinutes, timeToMinutes(seance.time) - SCROLL_MARGIN_MINUTES);
+        }
+        const target = offsetOfMinutes(targetMinutes);
         if (target === null) return;
-        // Avant 09:00, la cible est au-dessus de 08:00 : on reste en haut.
+        openedRangeRef.current = shownRangeKey;
+        // Cible au-dessus de 08:00 (avant 09:00, ou séance à 08:00) : on reste en haut.
         container.scrollTo({ top: Math.max(0, target - grid.offsetTop), behavior: "auto" });
-    }, [shownRangeKey]);
+        // Les mises à jour suivantes de `weekSeances` ne refont pas défiler (voir `openedRangeRef`).
+    }, [shownRangeKey, weekSeances]);
 
     /**
      * Après une création depuis l'agenda : si la (première) séance est dans la plage affichée
