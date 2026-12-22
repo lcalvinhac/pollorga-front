@@ -22,14 +22,14 @@ import { billedDuration, getNewPatientSeanceIds } from "./seance";
  * Une séance payée avant cette étape (sans règlement) garde sa valeur et n'entre dans aucun calcul.
  */
 
-export interface PricingContext {
+interface PricingContext {
     billMissedSeances: boolean;
     newPatientSeanceCount: number;
     tariffs: Tariff[];
 }
 
 /** Réglages de facturation du compte, comme dans get_monthly_billing (convex/seance.ts). */
-export async function readPricingContext(db: DatabaseReader, userId: string): Promise<PricingContext> {
+async function readPricingContext(db: DatabaseReader, userId: string): Promise<PricingContext> {
     const practitioner = await db
         .query("practitioners")
         .withIndex("by_user", (q) => q.eq("userId", userId))
@@ -42,17 +42,17 @@ export async function readPricingContext(db: DatabaseReader, userId: string): Pr
 }
 
 /** Séance facturée par get_monthly_billing : ni partie reportée d'une scission, ni annulée (F1.2). */
-export const isBilledSeance = (seance: Doc<"seances">, pricing: PricingContext) =>
+const isBilledSeance = (seance: Doc<"seances">, pricing: PricingContext) =>
     seance.split?.role !== "part" && isBillableAttendance(seance.attendance, pricing.billMissedSeances);
 
-export interface PricedSeance {
+interface PricedSeance {
     seance: Doc<"seances">;
     /** Prix en centimes, ou `null` sans tarif (étape F2.2). */
     priceCents: number | null;
 }
 
 /** Prix des séances d'un patient, triées par date puis heure, avec les règles de get_monthly_billing. */
-export async function priceSeances(
+async function priceSeances(
     db: DatabaseReader,
     userId: string,
     patientId: Id<"patients">,
