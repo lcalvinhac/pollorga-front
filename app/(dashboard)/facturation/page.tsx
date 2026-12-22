@@ -260,7 +260,7 @@ export default function BillingPage() {
         ) : (
           <>
             {/* Diagramme état de facturation */}
-            <Card className="flex flex-col gap-3 self-start p-5">
+            <Card className="flex flex-col gap-3 p-5">
               <h2 className="text-base font-semibold">État de la facturation</h2>
               <div className="relative flex items-center">
                 {isLoading && (

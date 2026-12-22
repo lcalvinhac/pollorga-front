@@ -161,7 +161,7 @@ export default function ReportsPage() {
           )}
         </Card>
 
-        <Card className="flex flex-col gap-4 self-start p-5">
+        <Card className="flex flex-col gap-4 p-5">
           <h2 className="text-base font-semibold">Règlements par moyen de paiement</h2>
           {isLoading ? (
             <div className="flex flex-col gap-3">
