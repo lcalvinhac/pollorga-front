@@ -506,12 +506,12 @@ const BillingPage = () => {
 
                     {/* Email Section */}
                     <div className="flex flex-col gap-3 w-full">
-                        <h2>
+                        <h2 className="text-base font-semibold">
                             <button
                                 type="button"
                                 aria-expanded={isSendEnabled}
                                 onClick={() => setIsSendEnabled(!isSendEnabled)}
-                                className="flex items-center gap-2 text-lg font-semibold transition-colors hover:text-brand"
+                                className="flex items-center gap-2 transition-colors hover:text-brand"
                             >
                                 <ChevronDown className={cn("size-5 transition-transform duration-200", isSendEnabled && "rotate-180")} />
                                 Envoyer un e-mail personnalisé

@@ -151,7 +151,7 @@ export default function ReportsPage() {
       ) : (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="flex flex-col gap-4 p-5 lg:col-span-2">
-          <CardTitle>Facturé et encaissé par mois</CardTitle>
+          <h2 className="text-base font-semibold">Facturé et encaissé par mois</h2>
           {isLoading ? (
             <Skeleton className="h-72 w-full" />
           ) : billedTotal === 0 && collectedTotal === 0 ? (
@@ -162,7 +162,7 @@ export default function ReportsPage() {
         </Card>
 
         <Card className="flex flex-col gap-4 self-start p-5">
-          <CardTitle>Règlements par moyen de paiement</CardTitle>
+          <h2 className="text-base font-semibold">Règlements par moyen de paiement</h2>
           {isLoading ? (
             <div className="flex flex-col gap-3">
               <Skeleton className="h-8 w-full" />

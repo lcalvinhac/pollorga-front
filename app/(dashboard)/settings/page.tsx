@@ -263,7 +263,7 @@ export default function SettingsPage() {
                 )}
             </Card>
             <Card className="w-full max-w-xl p-6">
-                <h2 className="mb-4 text-lg font-semibold">Facturation</h2>
+                <h2 className="mb-4 text-base font-semibold">Facturation</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
                 ) : (
@@ -271,7 +271,7 @@ export default function SettingsPage() {
                 )}
             </Card>
             <Card className="w-full max-w-xl p-6">
-                <h2 className="mb-4 text-lg font-semibold">Rappels</h2>
+                <h2 className="mb-4 text-base font-semibold">Rappels</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
                 ) : (
@@ -279,7 +279,7 @@ export default function SettingsPage() {
                 )}
             </Card>
             <Card className="w-full max-w-xl p-6">
-                <h2 className="mb-4 text-lg font-semibold">Horaires et fermetures</h2>
+                <h2 className="mb-4 text-base font-semibold">Horaires et fermetures</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des horaires" />
                 ) : (
@@ -287,7 +287,7 @@ export default function SettingsPage() {
                 )}
             </Card>
             <Card className="w-full max-w-4xl p-6">
-                <h2 className="mb-4 text-lg font-semibold">Tarifs</h2>
+                <h2 className="mb-4 text-base font-semibold">Tarifs</h2>
                 {profile === undefined ? (
                     <Skeleton aria-busy="true" aria-label="Chargement des tarifs" />
                 ) : (
