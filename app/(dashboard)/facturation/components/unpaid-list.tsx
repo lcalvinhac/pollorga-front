@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Card } from "@/components/ui/card";
+import { CircleCheck } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatEuros, MISSING_TARIFF_LABEL } from "@/lib/billing";
@@ -45,9 +46,11 @@ export function UnpaidList() {
 
   if (rows.length === 0) {
     return (
-      <Card>
-        <p className="py-6 text-center text-sm text-muted-foreground">Aucune facture impayée.</p>
-      </Card>
+      <EmptyState
+        size="card"
+        icon={CircleCheck}
+        title="Aucune facture impayée"
+      />
     );
   }
 
