@@ -21,7 +21,7 @@ const SeanceRow = ({ seance }: { seance: Doc<"seances"> }) => {
             >
                 <span className={cn(
                     "size-2 shrink-0 rounded-full",
-                    categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-gold"
+                    categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-primary"
                 )} />
                 <span className="font-medium">{seance.type}</span>
                 {seance.isBilled && (
