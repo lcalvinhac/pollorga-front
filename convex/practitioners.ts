@@ -159,7 +159,7 @@ export const set_time_zone = mutation({
 
 /**
  * Horaires d'ouverture du cabinet (étape F4.2), une plage par jour de la semaine ; `null` les
- * retire (aucune restriction). Une séance hors horaires reste possible : la modale avertit.
+ * retire (aucune restriction). Un tableau vide est refusé (`workingHoursError`). Une séance hors horaires reste possible : la modale avertit.
  */
 export const set_working_hours = mutation({
   args: { workingHours: v.union(workingHoursValidator, v.null()) },

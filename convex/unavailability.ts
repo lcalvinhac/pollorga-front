@@ -26,9 +26,9 @@ export async function unavailabilityBetween(
 }
 
 /**
- * Fermetures de l'utilisateur connecté. Avec `from` et `to` : celles qui touchent cette période
- * (l'agenda, pour la semaine affichée). Sans : celles qui ne sont pas terminées avant `from`, ou
- * toutes si `from` est absent (Paramètres).
+ * Fermetures de l'utilisateur connecté qui touchent [from, to] (dates incluses), chaque borne
+ * étant facultative. Avec les deux : l'agenda, pour la semaine affichée. Avec `from` seul :
+ * celles qui finissent ce jour-là ou après (Paramètres, `from` = aujourd'hui). Sans : toutes.
  */
 export const list = query({
     args: { from: v.optional(v.string()), to: v.optional(v.string()) },

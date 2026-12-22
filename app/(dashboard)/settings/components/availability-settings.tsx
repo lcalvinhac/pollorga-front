@@ -66,10 +66,6 @@ const WorkingHoursSettings = ({ profile }: { profile: Doc<"practitioners"> | nul
             start: days[weekday].start,
             end: days[weekday].end,
         }));
-        if (workingHours.length === 0) {
-            toast.error("Cochez au moins un jour d'ouverture, ou retirez les horaires");
-            return;
-        }
         const error = workingHoursError(workingHours);
         if (error) {
             toast.error(error);
@@ -203,6 +199,17 @@ const ClosuresSettings = () => {
     const create = useApiMutation(api.unavailability.create);
     const [from, setFrom] = useState<string | undefined>();
     const [to, setTo] = useState<string | undefined>();
+    // « Au » partiellement rempli : ne pas le prendre pour « un seul jour ».
+    const [toIncomplete, setToIncomplete] = useState(false);
+    // Change de valeur pour remonter le sélecteur « Au » et vider sa saisie partielle.
+    const [toResetKey, setToResetKey] = useState(0);
+
+    const clearTo = () => {
+        setTo(undefined);
+        setToIncomplete(false);
+        setToResetKey((key) => key + 1);
+        setError(undefined);
+    };
     const [label, setLabel] = useState("");
     const [error, setError] = useState<string | undefined>();
 
@@ -214,6 +221,10 @@ const ClosuresSettings = () => {
             setError("Choisissez le premier jour de fermeture");
             return;
         }
+        if (toIncomplete) {
+            setError("Complétez la date de fin, ou effacez-la pour un seul jour");
+            return;
+        }
         // Sans date de fin : un seul jour.
         const period = { from, to: to ?? from, label };
         const message = unavailabilityError(period);
@@ -223,7 +234,7 @@ const ClosuresSettings = () => {
             await create.mutate(period);
             toast.success("Fermeture ajoutée");
             setFrom(undefined);
-            setTo(undefined);
+            clearTo();
             setLabel("");
         } catch (err) {
             toast.error(convexErrorMessage(err, "La fermeture n'a pas pu être ajoutée. Réessayez."));
@@ -265,6 +276,7 @@ const ClosuresSettings = () => {
                     <div className="flex flex-col gap-1">
                         <Label id={toLabelId} className="text-xs font-normal">Au (inclus, facultatif pour un seul jour)</Label>
                         <DateSelect
+                            key={toResetKey}
                             labelledBy={toLabelId}
                             value={to}
                             minYear={currentYear - 1}
@@ -273,7 +285,16 @@ const ClosuresSettings = () => {
                                 setTo(date ? formatDate(date) : undefined);
                                 setError(undefined);
                             }}
+                            onIncompleteChange={(incomplete) => {
+                                setToIncomplete(incomplete);
+                                setError(undefined);
+                            }}
                         />
+                        {(to || toIncomplete) && (
+                            <Button type="button" variant="link" className="h-auto self-start p-0 text-xs" onClick={clearTo}>
+                                Effacer la date de fin
+                            </Button>
+                        )}
                     </div>
                 </div>
                 <div className="flex flex-col gap-1">

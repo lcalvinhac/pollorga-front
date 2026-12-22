@@ -13,6 +13,12 @@ interface DateSelectProps {
     maxYear?: number;
     /** Id of the visible label naming the whole date (e.g. "Date de naissance"). */
     labelledBy?: string;
+    /**
+     * Called with `true` when some parts are picked but no full date is stored yet (day, month
+     * or year missing, or a day that does not fit the month), and `false` once a full date is
+     * stored. Lets a form tell an empty picker from a half-filled one.
+     */
+    onIncompleteChange?: (incomplete: boolean) => void;
 }
 
 interface DateParts {
@@ -64,7 +70,7 @@ const dayFits = ({ day, month, year }: DateParts): boolean =>
 // empty and asked for again, and `onChange(null)` clears the stored date. The draft
 // keeps the day, though: a native select fires `change` on each arrow key, so
 // passing through février on the way from janvier to mars gives 31 mars back.
-const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }: DateSelectProps) => {
+const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy, onIncompleteChange }: DateSelectProps) => {
     const [draft, setDraft] = useState<DateParts>({});
     const dayHintId = useId();
 
@@ -90,15 +96,18 @@ const DateSelect = ({ onChange, disabled, value, minYear, maxYear, labelledBy }:
             // Do not move the day to the end of the month: ask for it again.
             setDraft(next);
             if (valueParts) onChange(null);
+            onIncompleteChange?.(true);
             return;
         }
 
         if (next.day === undefined || next.month === undefined || next.year === undefined) {
             setDraft(next);
+            onIncompleteChange?.(true);
             return;
         }
         setDraft({});
         onChange(new Date(next.year, next.month, next.day));
+        onIncompleteChange?.(false);
     };
 
     const selectedDay = showDayHint ? "" : parts.day?.toString() ?? "";

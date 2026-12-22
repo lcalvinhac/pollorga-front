@@ -12,7 +12,11 @@ import { formatDateToFrLocale, isValidDate, isValidTime, timeToMinutes } from "@
  *   semaine. Absents : aucune restriction. Présents, un jour sans plage est un jour fermé.
  *
  * Ni l'un ni l'autre n'empêche de poser une séance : `seance.check_time_slot` renvoie un
- * avertissement, jamais une erreur. Seule la récurrence saute les jours de fermeture.
+ * avertissement, jamais une erreur. Seule la récurrence de la modale de création
+ * (`components/modals/seance-create-modal.tsx`) saute les jours de fermeture.
+ *
+ * Le schéma ne porte que la forme : les règles (jour 1-7 unique, `start` < `end`, `from` <= `to`,
+ * au plus un an) sont dans `workingHoursError` et `unavailabilityError`, que toute écriture appelle.
  */
 
 /** Jour de la semaine ISO : 1 = lundi ... 7 = dimanche. */
@@ -86,11 +90,14 @@ export function daysBetween(from: string, to: string): number {
 
 /** Message d'erreur pour des horaires invalides, ou `null`. Partagé par Paramètres et le serveur. */
 export function workingHoursError(hours: WorkingHours): string | null {
+    // `[]` voudrait dire « fermé tous les jours » : on retire plutôt les horaires (`null`).
+    if (hours.length === 0) return "Cochez au moins un jour d'ouverture, ou retirez les horaires";
     const seen = new Set<number>();
     for (const range of hours) {
-        if (!isWeekday(range.weekday) || seen.has(range.weekday)) return "Jour de la semaine invalide";
-        seen.add(range.weekday);
+        if (!isWeekday(range.weekday)) return "Jour de la semaine invalide";
         const label = WEEKDAY_LABELS[range.weekday];
+        if (seen.has(range.weekday)) return `${label} : une seule plage par jour`;
+        seen.add(range.weekday);
         if (!isValidTime(range.start) || !isValidTime(range.end)) return `${label} : heure invalide`;
         if (timeToMinutes(range.end) <= timeToMinutes(range.start)) {
             return `${label} : l'heure de fin doit suivre l'heure de début`;

@@ -7,7 +7,8 @@ interface TimeSlotStatusProps {
 
 /**
  * Message de disponibilité du créneau (conflit, vérification en cours, erreur), puis l'avertissement
- * de fermeture ou d'horaires (étape F4.2), qui ne bloque pas l'enregistrement. Rien si libre.
+ * de fermeture ou d'horaires (étape F4.2), qui ne bloque pas l'enregistrement. Rien si libre et
+ * sans avertissement.
  */
 export const TimeSlotStatus = ({ timeSlot }: TimeSlotStatusProps) => {
   const warning = timeSlot.status === "free"
