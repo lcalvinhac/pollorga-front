@@ -26,12 +26,13 @@ export interface AgendaDay {
 }
 
 // Colonnes partagées par l'en-tête et la grille : gouttière des heures puis
-// un jour (téléphone) ou 7 jours de même largeur.
+// un jour (téléphone et tablette) ou 7 jours de même largeur.
 const GRID_COLUMNS_DAY = "grid grid-cols-[4rem_minmax(0,1fr)]";
 const GRID_COLUMNS_WEEK = "grid grid-cols-[4rem_repeat(7,minmax(0,1fr))]";
 
-/** Sous le point de rupture `md` de Tailwind (768px), l'agenda n'affiche qu'un jour. */
-const PHONE_QUERY = "(max-width: 767.98px)";
+/** Sous le point de rupture `lg` de Tailwind (1024px), l'agenda n'affiche qu'un jour :
+ * à 768px, sept colonnes de 45px ne laissent pas lire les noms. */
+const PHONE_QUERY = "(max-width: 1023.98px)";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -212,23 +213,41 @@ const Agenda = () => {
     // ne s'exécute qu'à l'ouverture de l'agenda et quand on change de semaine ou de jour.
     const shownRangeKey = shownDays.map((day) => day.iso).join(",");
 
-    // Si la plage affichée contient aujourd'hui, l'ouvrir une heure avant l'heure actuelle ;
-    // sinon, à 08:00. Sans animation : c'est la position d'ouverture, pas un déplacement.
+    // Plage pour laquelle la position d'ouverture a déjà été appliquée : les mises à jour
+    // suivantes des séances (création, déplacement) ne font pas défiler l'agenda.
+    const openedRangeRef = useRef<string | null>(null);
+
+    // Si la plage affichée contient aujourd'hui, l'ouvrir une heure avant l'heure actuelle,
+    // ou plus haut si la première séance du jour commence avant (étape 37.2) : elle est alors
+    // visible juste sous l'en-tête, avec une marge. Sinon, à 08:00.
+    // Sans animation : c'est la position d'ouverture, pas un déplacement.
     useEffect(() => {
+        if (openedRangeRef.current === shownRangeKey) return;
         const container = scrollRef.current;
         const grid = gridRef.current;
         if (!container || !grid) return;
         const now = new Date();
-        const showsToday = shownRangeKey.split(",").includes(formatDate(now));
+        const todayIso = formatDate(now);
+        const showsToday = shownRangeKey.split(",").includes(todayIso);
         if (!showsToday) {
+            openedRangeRef.current = shownRangeKey;
             container.scrollTo({ top: 0, behavior: "auto" });
             return;
         }
-        const target = offsetOfMinutes(now.getHours() * 60 + now.getMinutes() - SCROLL_LEAD_MINUTES);
+        // Attendre les séances de la semaine pour connaître la première du jour.
+        if (!weekSeances) return;
+        let targetMinutes = now.getHours() * 60 + now.getMinutes() - SCROLL_LEAD_MINUTES;
+        for (const seance of weekSeances) {
+            if (seance.date !== todayIso) continue;
+            targetMinutes = Math.min(targetMinutes, timeToMinutes(seance.time) - SCROLL_MARGIN_MINUTES);
+        }
+        const target = offsetOfMinutes(targetMinutes);
         if (target === null) return;
-        // Avant 09:00, la cible est au-dessus de 08:00 : on reste en haut.
+        openedRangeRef.current = shownRangeKey;
+        // Cible au-dessus de 08:00 (avant 09:00, ou séance à 08:00) : on reste en haut.
         container.scrollTo({ top: Math.max(0, target - grid.offsetTop), behavior: "auto" });
-    }, [shownRangeKey]);
+        // Les mises à jour suivantes de `weekSeances` ne refont pas défiler (voir `openedRangeRef`).
+    }, [shownRangeKey, weekSeances]);
 
     /**
      * Après une création depuis l'agenda : si la (première) séance est dans la plage affichée
@@ -260,7 +279,7 @@ const Agenda = () => {
     };
 
     // Flèches rendues à deux endroits : à côté du titre au téléphone, en bout d'en-tête
-    // à partir de md, où le titre change de largeur d'une semaine à l'autre et les
+    // à partir de lg, où le titre change de largeur d'une semaine à l'autre et les
     // déplacerait sous le curseur. Une seule des deux est affichée (l'autre est en display: none).
     const navArrows = (className: string) => (
         <div className={cn("flex shrink-0 items-center rounded-md border border-input bg-card", className)}>
@@ -281,7 +300,7 @@ const Agenda = () => {
                     <h1 className="text-2xl font-semibold tracking-tight">
                         {capitalize(formatWeekHeader())}
                     </h1>
-                    {navArrows("md:hidden print:hidden")}
+                    {navArrows("lg:hidden print:hidden")}
                 </div>
                 <div className="flex items-center gap-2 print:hidden">
                     <SeanceModal
@@ -312,7 +331,7 @@ const Agenda = () => {
                     <Button variant="outline" onClick={goToToday}>
                         Aujourd&apos;hui
                     </Button>
-                    {navArrows("hidden md:flex")}
+                    {navArrows("hidden lg:flex")}
                 </div>
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-card print:overflow-visible">
