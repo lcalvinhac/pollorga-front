@@ -59,7 +59,7 @@ const PatientSeances = ({ patientId }: PatientSeancesProps) => {
 
     return (
         <section className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">Séances</h2>
+            <h2 className="text-base font-semibold">Séances</h2>
             <SeanceGroup title="À venir" seances={seances.upcoming} empty="Aucune séance prévue." />
             <SeanceGroup title="Passées" seances={seances.past} empty="Aucune séance passée." />
         </section>
