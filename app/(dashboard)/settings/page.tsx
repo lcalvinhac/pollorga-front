@@ -18,6 +18,7 @@ import {
 } from "@/convex/lib/timeZone";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -245,7 +246,7 @@ export default function SettingsPage() {
     const profile = useQuery(api.practitioners.get, {});
 
     return (
-        <div className="flex h-full flex-col gap-6 p-8">
+        <PageContainer>
             <PageHeader
                 title="Paramètres"
                 description="Votre profil de praticien, utilisé sur les factures et les e-mails envoyés aux patients, et vos tarifs."
@@ -293,6 +294,6 @@ export default function SettingsPage() {
                     <TariffsSettings profile={profile} />
                 )}
             </Card>
-        </div>
+        </PageContainer>
     );
 }

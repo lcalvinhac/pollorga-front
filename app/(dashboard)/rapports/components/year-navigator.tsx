@@ -13,7 +13,7 @@ export function YearNavigator({ year, onChange }: YearNavigatorProps) {
       <Button variant="ghost" size="icon" onClick={() => onChange(year - 1)} aria-label="Année précédente" className="rounded-r-none">
         <ChevronLeft />
       </Button>
-      <span className="min-w-[80px] text-center text-sm font-medium tabular" aria-live="polite">
+      <span className="min-w-[80px] flex-1 text-center text-sm font-medium tabular" aria-live="polite">
         {year}
       </span>
       <Button variant="ghost" size="icon" onClick={() => onChange(year + 1)} aria-label="Année suivante" className="rounded-l-none">
