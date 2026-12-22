@@ -55,7 +55,7 @@ function adeliOrRppsLabel(value: string): string {
 }
 
 /** Adresse et identifiants facultatifs du praticien (SIRET, ADELI/RPPS) : une ligne par valeur renseignée, échappée. */
-function renderPractitionerIdentifiers(practitioner: PractitionerProfile): string {
+export function renderPractitionerIdentifiers(practitioner: PractitionerProfile): string {
   const lines: string[] = [];
   if (practitioner.address) lines.push(escapeHtml(practitioner.address));
   if (practitioner.siret) lines.push(`SIRET&nbsp;: ${escapeHtml(practitioner.siret)}`);

@@ -259,3 +259,98 @@ export const remove = mutation({
         return null;
     },
 });
+
+/**
+ * Attestation de paiement annuelle d'un patient (étape F3.4) : séances de l'année (passées ou du
+ * jour) facturées et payées, avec leur prix, pour la mutuelle.
+ *
+ * Une séance compte quand elle est payée (`isPayed`), qu'un règlement la couvre (F3.1) ou non :
+ * une séance en paiement direct, ou marquée payée avant l'étape F3.1, n'a pas de règlement mais
+ * a bien été payée ; l'omettre priverait le patient de son remboursement. Une séance partiellement
+ * couverte n'est pas payée (allocatePayments) : elle n'est pas attestée. Le montant d'une séance
+ * est son prix (règles de get_monthly_billing, priceSeances), car un règlement ne paie une séance
+ * que pour son prix entier.
+ *
+ * `paymentsTotal` (règlements du patient datés de l'année) permet de comparer : il égale `total`
+ * quand toutes les séances attestées ont un règlement, que les règlements de l'année ne portent
+ * que sur des séances de l'année et ne laissent pas de reste non imputé.
+ */
+export const certificate = query({
+    args: {
+        patientId: v.id("patients"),
+        year: v.number(),
+        /** Jour local du client ("YYYY-MM-DD") : les séances à venir ne sont pas attestées. */
+        today: v.string(),
+    },
+    returns: v.object({
+        firstName: v.string(),
+        lastName: v.string(),
+        /** Responsable légal (F1.3), nommé comme payeur. */
+        payer: v.union(v.object({ name: v.string(), relation: v.string() }), v.null()),
+        /** Séances attestées, par date puis heure. Montants en euros. */
+        seances: v.array(v.object({ date: v.string(), amount: v.number() })),
+        total: v.number(),
+        /** Séances attestées sans règlement enregistré (paiement direct, payées avant F3.1). */
+        withoutPaymentCount: v.number(),
+        /** Règlements du patient datés de l'année, en euros. */
+        paymentsTotal: v.number(),
+        /** Séances payées sans tarif : leur montant est inconnu, l'attestation est refusée. */
+        missingTariffDates: v.array(v.string()),
+    }),
+    handler: async (ctx, args) => {
+        const userId = await requireUserId(ctx);
+        if (!Number.isInteger(args.year) || args.year < 2000 || args.year > 9999) throw new ConvexError("Année invalide");
+        if (!isValidDate(args.today)) throw new ConvexError("Date invalide");
+        const patient = await getOwned(ctx, "patients", args.patientId, userId);
+
+        const start = `${args.year}-01-01`;
+        const yearEnd = `${args.year}-12-31`;
+        const end = args.today < yearEnd ? args.today : yearEnd;
+        const pricing = await readPricingContext(ctx.db, userId);
+        const seances = start > end
+            ? []
+            : (
+                await ctx.db
+                    .query("seances")
+                    .withIndex("by_user_patient_date", (q) =>
+                        q.eq("userId", userId).eq("patientId", patient._id).gte("date", start).lte("date", end),
+                    )
+                    .collect()
+            ).filter((seance) => seance.isPayed && isBilledSeance(seance, pricing));
+
+        const patientPayments = await ctx.db
+            .query("payments")
+            .withIndex("by_user_patient", (q) => q.eq("userId", userId).eq("patientId", patient._id))
+            .collect();
+        const covered = new Set(patientPayments.flatMap((payment) => payment.seanceIds));
+        const paymentsCents = patientPayments
+            .filter((payment) => payment.date >= start && payment.date <= yearEnd)
+            .reduce((sum, payment) => sum + toCents(payment.amount), 0);
+
+        const priced = await priceSeances(ctx.db, userId, patient._id, seances, pricing);
+        const certified: { date: string; amount: number }[] = [];
+        const missingTariffDates: string[] = [];
+        let totalCents = 0;
+        let withoutPaymentCount = 0;
+        for (const { seance, priceCents } of priced) {
+            if (priceCents === null) {
+                missingTariffDates.push(seance.date);
+                continue;
+            }
+            certified.push({ date: seance.date, amount: priceCents / 100 });
+            totalCents += priceCents;
+            if (!covered.has(seance._id)) withoutPaymentCount++;
+        }
+
+        return {
+            firstName: patient.firstName,
+            lastName: patient.lastName,
+            payer: patient.guardian ? { name: patient.guardian.name, relation: patient.guardian.relation } : null,
+            seances: certified,
+            total: totalCents / 100,
+            withoutPaymentCount,
+            paymentsTotal: paymentsCents / 100,
+            missingTariffDates,
+        };
+    },
+});
