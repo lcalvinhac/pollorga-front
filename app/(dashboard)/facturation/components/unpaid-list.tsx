@@ -17,6 +17,9 @@ import { capitalize, formatDate } from "@/lib/utils";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const UNKNOWN_OUTCOME =
+  "Résultat de la relance inconnu. Vérifiez « Relancé le … » avant de la renvoyer.";
+
 const formatPeriod = (year: number, month: number) =>
   capitalize(new Date(year, month - 1).toLocaleString("fr-FR", { month: "long", year: "numeric" }));
 
@@ -32,7 +35,9 @@ function ageLabel(issuedAt: number): string {
 /**
  * Filtre « Impayés » de la facturation (étape F3.2) : factures dont une séance facturée n'est pas
  * payée, de la plus ancienne à la plus récente, avec le bouton « Relancer » (app/api/send, mode
- * `reminder`). La relance ne contient que le montant, le numéro de facture et le mois.
+ * `reminder`). Hors signature du praticien, la relance ne contient que le montant, le numéro de
+ * facture et le mois. Les factures de plus de deux ans avant l'année en cours ne sont pas lues
+ * (UNPAID_LOOKBACK_YEARS, convex/invoices.ts).
  */
 export function UnpaidList() {
   // Jour local du client : sert à borner les années lues (Convex tourne en UTC).
@@ -50,7 +55,8 @@ export function UnpaidList() {
       });
       const body = (await response.json().catch(() => ({}))) as { error?: unknown; lastReminderAt?: unknown };
       if (!response.ok) {
-        toast.error(typeof body.error === "string" ? body.error : "L'envoi de la relance a échoué");
+        // Sans message de la route, l'erreur vient de la plateforme : l'e-mail a pu partir.
+        toast.error(typeof body.error === "string" ? body.error : UNKNOWN_OUTCOME);
         return;
       }
       if (body.lastReminderAt === null) {
@@ -60,7 +66,8 @@ export function UnpaidList() {
       }
       toast.success("Relance envoyée");
     } catch {
-      toast.error("L'envoi de la relance a échoué");
+      // Erreur réseau : la relance a pu partir avant la coupure.
+      toast.error(UNKNOWN_OUTCOME);
     } finally {
       setSendingId(null);
     }
@@ -98,7 +105,13 @@ export function UnpaidList() {
       </TableHeader>
       <TableBody>
         {rows.map((row) => {
-          const canRemind = row.hasRecipient && row.amountDue > 0;
+          // Une séance sans tarif compte 0 : pas de relance tant que le montant est incomplet.
+          const canRemind = row.hasRecipient && row.amountDue > 0 && row.missingTariffCount === 0;
+          const disabledReason = !row.hasRecipient
+            ? "Aucune adresse e-mail valide pour ce patient"
+            : row.missingTariffCount > 0
+              ? "Tarif manquant : complétez-le avant de relancer"
+              : undefined;
           return (
             <TableRow key={row.invoiceId}>
               <TableCell className="font-medium tabular">{row.number}</TableCell>
@@ -137,7 +150,7 @@ export function UnpaidList() {
                       variant="outline"
                       size="sm"
                       disabled={!canRemind || sendingId !== null}
-                      title={row.hasRecipient ? undefined : "Aucune adresse e-mail valide pour ce patient"}
+                      title={disabledReason}
                     >
                       <Send />
                       {sendingId === row.invoiceId ? "Envoi…" : "Relancer"}

@@ -12,6 +12,7 @@ import { billingSender } from "@/lib/practitioner";
 import { formatEuros } from "@/lib/billing";
 import { formatMonth } from "@/lib/utils";
 import { invoiceRecipient } from "@/convex/lib/invoiceRecipient";
+import { NOT_FOUND } from "@/convex/lib/auth";
 import { readPractitionerProfile, type PractitionerProfile } from "../_lib/practitioner-profile";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -35,8 +36,9 @@ type InvoiceBody = {
 };
 
 /**
- * Relance d'impayé (étape F3.2) : seul l'id de la facture vient du client. Montant, numéro, mois et
- * destinataire sont lus côté serveur avec le jeton de l'utilisateur (api.invoices.reminder_details).
+ * Relance d'impayé (étape F3.2) : seul l'id de la facture vient du client. Montant, numéro et mois
+ * sont lus côté serveur avec le jeton de l'utilisateur (api.invoices.reminder_details), le
+ * destinataire via patients.get_by_id (invoiceRecipient).
  */
 type ReminderBody = {
   mode: "reminder";
@@ -94,7 +96,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
   }
 
-  // Jeton Convex de l'utilisateur connecté : sert à lire son profil puis le patient.
+  // Jeton Convex de l'utilisateur connecté : sert à lire son profil, la facture (relance), le patient,
+  // et à enregistrer la relance.
   let token: string | null;
   try {
     token = await getToken({ template: "convex" });
@@ -119,8 +122,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 
-  // Relance : montant, numéro et mois de la facture, lus avec l'identité de l'utilisateur
-  // (getOwned lève une ConvexError pour une facture d'un autre compte ou sans reste dû).
+  // Relance : montant, numéro et mois lus par invoices.reminder_details avec l'identité de l'utilisateur.
+  // ConvexError « Facture introuvable » (getOwned : absente ou d'un autre compte) -> 404 ;
+  // « Non autorisé » (requireUserId) -> 401 ; rien à relancer ou tarif manquant -> 422.
   let reminder: { number: string; year: number; month: number; amountDue: number } | null = null;
   let patientId: Id<"patients">;
   if (body.mode === "reminder") {
@@ -130,8 +134,10 @@ export async function POST(req: NextRequest) {
       patientId = details.patientId;
     } catch (error) {
       if (error instanceof ConvexError) {
-        const message = typeof error.data === "string" ? error.data : "Facture introuvable";
-        return NextResponse.json({ error: message }, { status: message === "Facture introuvable" ? 404 : 422 });
+        if (typeof error.data === "string") {
+          const status = error.data === NOT_FOUND.invoices ? 404 : error.data === "Non autorisé" ? 401 : 422;
+          return NextResponse.json({ error: error.data }, { status });
+        }
       }
       console.error("Lecture de la facture échouée", error instanceof Error ? error.name : "unknown");
       return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
@@ -200,7 +206,8 @@ export async function POST(req: NextRequest) {
 
 /**
  * Envoie la relance (étape F3.2) puis enregistre sa date sur la facture (« Relancé le … »).
- * Le message ne contient que le montant, le numéro et le mois : rien sur les séances ni les soins.
+ * Hors signature du praticien, le message ne contient que le montant, le numéro et le mois : rien
+ * sur les séances ni les soins.
  * Une relance ne change jamais l'état « facturé » ni « payé » des séances.
  */
 async function sendReminder(
@@ -228,7 +235,7 @@ async function sendReminder(
       }),
     });
     if (error || !data) {
-      console.error("Envoi de la relance échoué (Resend)", error?.name);
+      console.error("Envoi de la relance échoué (Resend)", error?.name ?? "no_data");
       return NextResponse.json({ error: "L'envoi de l'email a échoué" }, { status: 502 });
     }
   } catch (error) {
@@ -241,7 +248,11 @@ async function sendReminder(
     const lastReminderAt = await fetchMutation(api.invoices.mark_reminded, { id: body.invoiceId }, { token });
     return NextResponse.json({ lastReminderAt });
   } catch (error) {
-    console.error("Enregistrement de la relance échoué", error instanceof Error ? error.name : "unknown");
+    // L'id de facture (opaque, sans donnée de santé) permet de corriger « Relancé le » à la main.
+    console.error("Enregistrement de la relance échoué", {
+      invoiceId: body.invoiceId,
+      error: error instanceof Error ? error.name : "unknown",
+    });
     return NextResponse.json({ lastReminderAt: null });
   }
 }

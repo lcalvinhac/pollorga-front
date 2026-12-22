@@ -77,7 +77,10 @@ export const issue = mutation({
 const UNPAID_LOOKBACK_YEARS = 2;
 
 interface UnpaidBalance {
-  /** Reste dû sur les séances facturées non payées du mois, en centimes. */
+  /**
+   * Reste dû en centimes : prix des séances facturées non payées du mois, moins le crédit des
+   * règlements non imputé ; les séances sans tarif comptent 0 (voir `missingTariffCount`).
+   */
   dueCents: number;
   /** Séances facturées et non payées. */
   unpaidCount: number;
@@ -216,6 +219,10 @@ export const reminder_details = query({
     const balance = await unpaidBalance(ctx.db, userId, invoice, pricing);
     if (!balance || balance.dueCents === 0) {
       throw new ConvexError("Aucun montant à relancer pour cette facture");
+    }
+    // Une séance sans tarif compte 0 : la relance annoncerait un montant trop bas.
+    if (balance.missingTariffCount > 0) {
+      throw new ConvexError("Tarif manquant pour certaines séances : complétez-le avant de relancer");
     }
     return {
       patientId: invoice.patientId,
