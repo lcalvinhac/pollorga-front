@@ -20,6 +20,7 @@ Registre au sens de l'article 30 du RGPD. Une fiche par traitement. Les champs e
 - Gestion de l'agenda des séances (prise de rendez-vous, déplacement, récurrence).
 - Rédaction de notes de séance.
 - Facturation des séances : génération d'une facture PDF à la demande et envoi par e-mail au patient.
+- Rappels de séance par e-mail (étape F4.1), environ 24 h avant, si le praticien les a activés et que le patient n'en est pas désinscrit.
 
 ### Base légale
 
@@ -48,6 +49,7 @@ Données traitées hors de la base :
 - **Clerk** : adresse e-mail et facteurs d'authentification du praticien.
 - **Facture PDF** : générée à la demande, non stockée par Pollorga ; contient le nom du patient, les dates, types et durées des séances du mois et les montants, ainsi que l'identité du praticien.
 - **E-mail de facture** (Resend) : adresse e-mail du patient, message libre du praticien, facture PDF en pièce jointe.
+- **Rappel de séance** (Resend, envoyé depuis Convex) : adresse e-mail du patient ou de son responsable légal, date et heure de la séance, nom, adresse et e-mail de contact du praticien. Pas de type de séance ni de nom de patient.
 
 ### Destinataires
 

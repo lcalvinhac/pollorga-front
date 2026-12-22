@@ -14,6 +14,7 @@ import type {
   FunctionReference,
 } from "convex/server";
 import type * as agenda from "../agenda.js";
+import type * as crons from "../crons.js";
 import type * as invoices from "../invoices.js";
 import type * as lib_attendance from "../lib/attendance.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -25,10 +26,12 @@ import type * as lib_paymentMethod from "../lib/paymentMethod.js";
 import type * as lib_payments from "../lib/payments.js";
 import type * as lib_practitionerValidation from "../lib/practitionerValidation.js";
 import type * as lib_seanceNote from "../lib/seanceNote.js";
+import type * as lib_seanceReminder from "../lib/seanceReminder.js";
 import type * as lib_seanceType from "../lib/seanceType.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_split from "../lib/split.js";
 import type * as lib_tariffs from "../lib/tariffs.js";
+import type * as lib_timeZone from "../lib/timeZone.js";
 import type * as lib_triggers from "../lib/triggers.js";
 import type * as migrateOrphanNotes from "../migrateOrphanNotes.js";
 import type * as migratePatientStatus from "../migratePatientStatus.js";
@@ -43,6 +46,7 @@ import type * as patientList from "../patientList.js";
 import type * as patients from "../patients.js";
 import type * as payments from "../payments.js";
 import type * as practitioners from "../practitioners.js";
+import type * as reminders from "../reminders.js";
 import type * as reports from "../reports.js";
 import type * as seance from "../seance.js";
 import type * as tariffs from "../tariffs.js";
@@ -57,6 +61,7 @@ import type * as tariffs from "../tariffs.js";
  */
 declare const fullApi: ApiFromModules<{
   agenda: typeof agenda;
+  crons: typeof crons;
   invoices: typeof invoices;
   "lib/attendance": typeof lib_attendance;
   "lib/auth": typeof lib_auth;
@@ -68,10 +73,12 @@ declare const fullApi: ApiFromModules<{
   "lib/payments": typeof lib_payments;
   "lib/practitionerValidation": typeof lib_practitionerValidation;
   "lib/seanceNote": typeof lib_seanceNote;
+  "lib/seanceReminder": typeof lib_seanceReminder;
   "lib/seanceType": typeof lib_seanceType;
   "lib/search": typeof lib_search;
   "lib/split": typeof lib_split;
   "lib/tariffs": typeof lib_tariffs;
+  "lib/timeZone": typeof lib_timeZone;
   "lib/triggers": typeof lib_triggers;
   migrateOrphanNotes: typeof migrateOrphanNotes;
   migratePatientStatus: typeof migratePatientStatus;
@@ -86,6 +93,7 @@ declare const fullApi: ApiFromModules<{
   patients: typeof patients;
   payments: typeof payments;
   practitioners: typeof practitioners;
+  reminders: typeof reminders;
   reports: typeof reports;
   seance: typeof seance;
   tariffs: typeof tariffs;

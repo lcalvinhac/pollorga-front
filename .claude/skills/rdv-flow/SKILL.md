@@ -43,9 +43,9 @@ Fichiers : `components/modals/seance-create-modal.tsx` (UI), `store/use-seance-m
 - Pas de gestion des jours fériés, des horaires d'ouverture ni des séances à cheval sur deux jours.
 - `remove` retire le lien de scission de l'autre moitié (elle redevient une séance simple) ; le trigger `"seances"` (`convex/lib/triggers.ts`) supprime les notes de la séance. `split_seance` refuse une séance déjà scindée ; l'agenda masque alors l'action « Séance écourtée ? ». Supprimer un patient supprime ses séances, et donc leurs notes (triggers, `convex/lib/triggers.ts`).
 
-## 2. Pas d'e-mail de rendez-vous
+## 2. Rappels de séance par e-mail (F4.1)
 
-Le seul e-mail envoyé est **l'e-mail de facture mensuelle**. Créer, déplacer ou supprimer une séance n'envoie aucune confirmation ni rappel. Un rappel/une confirmation est une fonctionnalité à créer (nouvelle route `app/api/`, template dans `components/`), pas à retrouver.
+Créer, déplacer ou supprimer une séance n'envoie aucune confirmation. Seul un **rappel** part, environ 24 h avant : `convex/crons.ts` lance chaque heure `internal.reminders.sendDue` (`convex/reminders.ts`), qui envoie par l'API HTTP de Resend (variable d'environnement **Convex** `RESEND_API_KEY`) un e-mail par séance dont le début tombe dans ]maintenant + 2 h, maintenant + 24 h] (fuseau du cabinet `practitioners.timeZone`, liste fermée de `convex/lib/timeZone.ts`, absent = Europe/Paris ; calcul par règle, sans `Intl`), non annulée, sans `reminderSentAt`. Conditions : `practitioners.seanceReminders === true` (réglage « Rappels » de `/settings`, désactivé par défaut) et `patients.reminders !== false` (interrupteur du dossier patient). Destinataire : `invoiceRecipient` (responsable légal s'il a un e-mail). Contenu : date, heure, nom et adresse du praticien, e-mail de contact ; jamais le type de séance ni le nom du patient. `claim` pose `reminderSentAt` avant l'envoi (relit la séance et les réglages), `release` l'efface si Resend échoue de façon transitoire (5xx, 408, 429, réseau) ; un refus 4xx est définitif (pas de nouvel essai) ; `Idempotency-Key` par séance et créneau. `update_date` efface `reminderSentAt` quand le créneau change : la séance déplacée reçoit un nouveau rappel.
 
 ## 3. Facturation et envoi d'e-mail
 

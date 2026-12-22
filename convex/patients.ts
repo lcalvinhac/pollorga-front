@@ -201,3 +201,21 @@ export const updateStatus = mutation({
         })
     }
 });
+
+/**
+ * Rappels de séance pour ce patient (étape F4.1) : `false` le désinscrit, `true` le réinscrit
+ * (le champ est alors retiré : absent, il reçoit les rappels si le praticien les a activés).
+ */
+export const set_reminders = mutation({
+    args: {
+        id: v.id("patients"),
+        reminders: v.boolean(),
+    },
+    returns: v.null(),
+    handler: async (ctx, args) => {
+        const userId = await requireUserId(ctx);
+        await getOwned(ctx, "patients", args.id, userId);
+        await ctx.db.patch(args.id, { reminders: args.reminders ? undefined : false });
+        return null;
+    }
+});

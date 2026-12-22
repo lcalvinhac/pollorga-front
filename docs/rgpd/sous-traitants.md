@@ -13,7 +13,7 @@ Liste des sous-traitants ultérieurs qui traitent des données pour Pollorga. Le
 | Convex | Base de données et fonctions serveur | Toutes les données de l'application : patients, séances, notes, factures (numéros), profil praticien | [région du déploiement de production : à vérifier] | [DPA, clauses contractuelles types, Data Privacy Framework : à vérifier] | Non connu comme certifié (à vérifier) |
 | Vercel | Hébergement de l'application Next.js et des routes `app/api/` | Transit de toutes les requêtes ; génération du PDF de facture en mémoire (nom du patient, séances, montants) ; journaux techniques | [région des fonctions : à vérifier] | [à vérifier] | Non connu comme certifié (à vérifier) |
 | Clerk | Authentification des praticiens | E-mail de connexion, facteurs d'authentification, métadonnées de session du praticien. Aucune donnée patient. | [à vérifier] | [à vérifier] | Non connu comme certifié (à vérifier) |
-| Resend | Envoi des factures par e-mail | Adresse e-mail du patient, nom et profession du praticien, message libre, facture PDF en pièce jointe | [à vérifier] | [à vérifier] | Non connu comme certifié (à vérifier) |
+| Resend | Envoi des factures, des relances d'impayé et des rappels de séance par e-mail | Adresse e-mail du patient (ou de son responsable légal), nom et profession du praticien, message libre, facture PDF en pièce jointe ; pour les rappels : date et heure de la séance, nom, adresse et e-mail de contact du praticien | [à vérifier] | [à vérifier] | Non connu comme certifié (à vérifier) |
 
 ## Détail par prestataire
 
@@ -40,8 +40,8 @@ Liste des sous-traitants ultérieurs qui traitent des données pour Pollorga. Le
 
 ### Resend
 
-- **Usage dans le code** : `app/api/send/route.ts`.
-- **Données** : chaque e-mail envoyé contient l'adresse du patient et la facture du mois. [Durée de conservation des e-mails et des pièces jointes chez Resend : à vérifier.]
+- **Usage dans le code** : `app/api/send/route.ts` (factures, relances), appelé depuis Vercel ; `convex/reminders.ts` (rappels de séance, étape F4.1), appelé depuis Convex par l'API HTTP de Resend avec la variable d'environnement Convex `RESEND_API_KEY`.
+- **Données** : chaque e-mail de facture contient l'adresse du patient et la facture du mois. Un rappel de séance, envoyé environ 24 h avant si le praticien l'a activé et que le patient n'est pas désinscrit, contient seulement l'adresse du destinataire, la date et l'heure de la séance, et le nom, l'adresse et l'e-mail de contact du praticien : ni le type de séance, ni le nom du patient, ni aucune note. Le contenu des rappels transite donc aussi de Convex vers Resend. [Durée de conservation des e-mails et des pièces jointes chez Resend : à vérifier.]
 - **Contrat** : [DPA signé : oui / non, date].
 - **Cible** : remplacer par un prestataire hébergé dans l'UE (phase 33.4).
 
