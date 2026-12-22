@@ -18,7 +18,8 @@ const Seance = ({ seance, isPhone = false, onProposeSlot }: {
     onProposeSlot: ProposeSlotHandler;
 }) => {
     const { patient } = seance;
-    // Étape F2.4 : la couleur vient de la catégorie du tarif (bilan en bleu, suivi en or).
+    // Étape F2.4 : la couleur vient de la catégorie du tarif (bilan en bleu, suivi en marine,
+    // comme la pastille des listes ; le liseré or distingue le suivi dans l'agenda).
     const isBilan = useSeanceCategory()(seance.type) === "bilan";
     const patientName = patient ? `${patient.firstName} ${patient.lastName}` : null;
     const startMinutes = timeToMinutes(seance.time) - timeToMinutes("08:00");
@@ -83,11 +84,9 @@ const Seance = ({ seance, isPhone = false, onProposeSlot }: {
                             )}
                         </div>
                     ) : (
-                        <div className={cn(
-                            "flex flex-col",
-                            // 45 min (3rem, 40px utiles) : trois lignes serrées ; à partir d'1 h, espacées.
-                            heightInRems >= 4 ? "gap-1" : "gap-0.5 leading-none",
-                        )}>
+                        // Même interligne à toutes les durées, contenu calé en haut : 45 min (3rem, 40px utiles)
+                        // n'a de place que pour trois lignes serrées, 1 h et 1 h 30 reprennent le même rythme.
+                        <div className="flex flex-col justify-start gap-0.5 leading-none">
                             <div className="min-w-0 truncate">{displayName}</div>
                             <div className="font-mono opacity-90">
                                 {seance.time}–{endTime}

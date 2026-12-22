@@ -70,7 +70,7 @@ const TodayOverview = () => {
                       aria-hidden="true"
                       className={cn(
                         "size-2 shrink-0 rounded-full",
-                        categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-gold"
+                        categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-primary"
                       )}
                     />
                     <span className="min-w-0 flex-1 truncate font-medium">{patientName}</span>

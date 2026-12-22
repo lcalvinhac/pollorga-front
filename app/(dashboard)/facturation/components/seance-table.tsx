@@ -67,7 +67,7 @@ const SeanceRow = ({ seance, isSelected, isBillable, onSelect }: {
             )}
             <span className={cn(
                 "size-2 shrink-0 rounded-full",
-                categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-gold"
+                categoryOf(seance.type) === "bilan" ? "bg-brand" : "bg-primary"
             )} />
             <span className={cn("font-medium", seance.attendance === "cancelled" && "line-through")}>{seance.type}</span>
             {seance.isBilled && (
