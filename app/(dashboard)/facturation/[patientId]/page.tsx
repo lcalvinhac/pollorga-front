@@ -117,6 +117,8 @@ const BillingPage = () => {
     // Entre le choix et l'arrivée sur la nouvelle page (délai + navigation), la liste nomme déjà le
     // patient suivant mais la page agit encore sur l'actuel.
     const isSwitchingPatient = selectedPatientId !== patientId;
+    // Un seul bouton navy à la fois : « Prévisualiser » tant qu'il n'y a pas d'aperçu, puis « Envoyer ».
+    const hasPreview = invoiceHTML !== null;
 
     // Toute modification de la sélection (ou du changement de mois dans SeanceTable) rend
     // l'aperçu obsolète : on l'efface pour ne pas envoyer une facture qui ne correspond plus
@@ -435,7 +437,7 @@ const BillingPage = () => {
                     >
                         {sortedPatients?.map((patient) => (
                             <option key={patient._id} value={patient._id} className="text-foreground">
-                                {patient.lastName} {patient.firstName}
+                                {patient.firstName} {patient.lastName}
                             </option>
                         ))}
                     </NativeSelect>
@@ -456,9 +458,9 @@ const BillingPage = () => {
                                 billMissedSeances={practitioner === undefined ? undefined : practitioner?.billMissedSeances === true}
                                 />
 
-                            {/* Preview Button */}
+                            {/* Preview Button: the main action until a preview exists, then « Envoyer » takes over. */}
                             <div className="flex items-center justify-end border-t pt-4">
-                                <Button variant="secondary" onClick={handlePreview} disabled={newPatientSeanceIds === undefined || isSwitchingPatient}>
+                                <Button variant={hasPreview ? "outline" : "default"} onClick={handlePreview} disabled={newPatientSeanceIds === undefined || isSwitchingPatient}>
                                     <Eye />
                                     Prévisualiser la facture
                                 </Button>
@@ -473,7 +475,7 @@ const BillingPage = () => {
                                     onConfirm={handleSendEmail}
                                     disabled={!invoiceHTML || !recipient || isSwitchingPatient}
                                 >
-                                    <Button className="w-full">
+                                    <Button variant={hasPreview ? "default" : "outline"} className="w-full">
                                         <Send />
                                         Envoyer par e-mail
                                     </Button>
@@ -527,7 +529,7 @@ const BillingPage = () => {
                                         onConfirm={handleSendEmail}
                                         disabled={!invoiceHTML || !recipient || isSwitchingPatient}
                                     >
-                                        <Button type="button" className="self-start">
+                                        <Button type="button" variant={hasPreview ? "default" : "outline"} className="self-start">
                                             <Send />
                                             Envoyer avec ce message
                                         </Button>
