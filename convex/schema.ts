@@ -24,6 +24,9 @@ export default defineSchema({
         // Absent : séance prévue ou effectuée (étape F1.1, voir convex/lib/attendance.ts).
         // Facultatif : aucun document existant n'a besoin de migration.
         attendance: v.optional(attendanceValidator),
+        // Étape F4.1 : envoi du rappel par e-mail (ms), pour ne pas l'envoyer deux fois. Effacé quand
+        // la séance est déplacée. Facultatif : aucune migration.
+        reminderSentAt: v.optional(v.number()),
     })
     .index("by_patient_by_date", ["patientId", "date"])
     .index("by_user_date", ["userId", "date"])
@@ -49,6 +52,9 @@ export default defineSchema({
         })),
         referrer: v.optional(v.string()),
         reason: v.optional(v.string()),
+        // Étape F4.1 : `false` = le patient ne reçoit pas les rappels de séance. Absent : il les
+        // reçoit si le praticien les a activés. Facultatif : aucune migration.
+        reminders: v.optional(v.boolean()),
     })
     .index("by_user", ["userId"]),
     notes: defineTable({
@@ -78,8 +84,13 @@ export default defineSchema({
       // Étape F2.1 : nombre de premières séances facturées au tarif « nouveau patient ».
       // Absent : NEW_PATIENT_SEANCE_COUNT (lib/pricing.ts). Facultatif : aucune migration.
       newPatientSeanceCount: v.optional(v.number()),
+      // Étape F4.1 : rappels de séance par e-mail (convex/reminders.ts). Absent : désactivés.
+      // Facultatif : aucune migration.
+      seanceReminders: v.optional(v.boolean()),
     })
-    .index("by_user", ["userId"]),
+    .index("by_user", ["userId"])
+    // Comptes qui ont activé les rappels : seuls ceux-là sont lus par le cron (étape F4.1).
+    .index("by_seance_reminders", ["seanceReminders"]),
     // Factures émises (étape 16.2) : une par patient et par mois, numérotées `YYYY-NNNN` par
     // compte et par année (voir convex/invoices.ts). Nouvelle table : aucune migration.
     // Un patient supprimé garde ses factures, pour qu'un numéro émis ne soit jamais réutilisé.

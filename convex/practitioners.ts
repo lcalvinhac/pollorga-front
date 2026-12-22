@@ -111,3 +111,25 @@ export const set_new_patient_seance_count = mutation({
     return null;
   },
 });
+
+/**
+ * Rappels de séance par e-mail (étape F4.1), envoyés environ 24 h avant par convex/reminders.ts.
+ * Porté par le profil, comme set_bill_missed_seances : son nom, son adresse et son e-mail de
+ * contact figurent dans le rappel. Absent : désactivés.
+ */
+export const set_seance_reminders = mutation({
+  args: { seanceReminders: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const existing = await ctx.db
+      .query("practitioners")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+    if (!existing) {
+      throw new ConvexError("Enregistrez d'abord votre profil");
+    }
+    await ctx.db.patch(existing._id, { seanceReminders: args.seanceReminders });
+    return null;
+  },
+});

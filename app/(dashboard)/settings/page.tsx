@@ -152,6 +152,45 @@ const BillingSettings = ({ profile }: { profile: Doc<"practitioners"> | null }) 
     );
 };
 
+/**
+ * Rappels de séance par e-mail (étape F4.1), désactivés par défaut. Envoyés environ 24 h avant
+ * chaque séance non annulée, sauf aux patients désinscrits depuis leur dossier.
+ */
+const ReminderSettings = ({ profile }: { profile: Doc<"practitioners"> | null }) => {
+    const switchId = useId();
+    const hintId = useId();
+    const setReminders = useApiMutation(api.practitioners.set_seance_reminders);
+
+    const onCheckedChange = async (checked: boolean) => {
+        try {
+            await setReminders.mutate({ seanceReminders: checked });
+            toast.success(checked ? "Les rappels de séance sont activés" : "Les rappels de séance sont désactivés");
+        } catch (error) {
+            toast.error(convexErrorMessage(error, "Le réglage n'a pas pu être enregistré. Réessayez."));
+        }
+    };
+
+    return (
+        <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-1">
+                <Label htmlFor={switchId}>Envoyer un rappel par e-mail avant chaque séance</Label>
+                <span id={hintId} className="text-xs text-muted-foreground">
+                    {profile
+                        ? "Environ 24 h avant, le patient (ou son responsable légal) reçoit la date, l'heure, votre nom et votre adresse, et votre e-mail de contact pour prévenir d'un empêchement. Jamais le type de séance. Un patient peut être désinscrit depuis son dossier."
+                        : "Enregistrez d'abord votre profil pour modifier ce réglage."}
+                </span>
+            </div>
+            <Switch
+                id={switchId}
+                aria-describedby={hintId}
+                checked={profile?.seanceReminders === true}
+                disabled={!profile || setReminders.pending}
+                onCheckedChange={(checked) => void onCheckedChange(checked)}
+            />
+        </div>
+    );
+};
+
 export default function SettingsPage() {
     const profile = useQuery(api.practitioners.get, {});
 
@@ -178,6 +217,14 @@ export default function SettingsPage() {
                     <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
                 ) : (
                     <BillingSettings profile={profile} />
+                )}
+            </Card>
+            <Card className="w-full max-w-xl p-6">
+                <h2 className="mb-4 text-lg font-semibold">Rappels</h2>
+                {profile === undefined ? (
+                    <Skeleton aria-busy="true" aria-label="Chargement des réglages" />
+                ) : (
+                    <ReminderSettings profile={profile} />
                 )}
             </Card>
             <Card className="w-full max-w-4xl p-6">

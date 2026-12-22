@@ -286,9 +286,12 @@ export const update_date = mutation({
             throw new ConvexError(`Créneau déjà occupé le ${args.date} (${slotLabel(overlap)})`);
         }
 
+        // Étape F4.1 : une séance déplacée reçoit un nouveau rappel pour son nouveau créneau.
+        const moved = seance.date !== args.date || seance.time !== args.time;
         await ctx.db.patch(args.id, {
             date: args.date,
             time: args.time,
+            ...(moved ? { reminderSentAt: undefined } : {}),
         });
     }
 });
