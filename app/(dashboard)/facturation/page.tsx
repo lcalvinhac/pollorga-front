@@ -70,17 +70,19 @@ const formatMonthParam = ({ year, month }: YearMonth): string =>
 /**
  * État de paiement d'un patient sur le mois (étape F3.1) : « Payé » quand toutes ses séances sont
  * payées ; « Partiellement payé » quand une partie l'est ou qu'un règlement couvre le mois sans
- * suffire à payer une séance entière.
+ * suffire à payer une séance entière. `shortLabel` est affiché sous `sm` (étape 37.1) ; l'`aria-label`
+ * du bouton garde le libellé complet.
  */
 function paymentStatus(billing: { sessionCount: number; paidCount: number; paidAmount: number }): {
   label: string;
+  shortLabel?: string;
   variant: NonNullable<BadgeProps["variant"]>;
 } {
   if (billing.sessionCount > 0 && billing.paidCount === billing.sessionCount) {
     return { label: "Payé", variant: "success" };
   }
   if (billing.paidCount > 0 || billing.paidAmount > 0) {
-    return { label: "Partiellement payé", variant: "warning" };
+    return { label: "Partiellement payé", shortLabel: "Partiel", variant: "warning" };
   }
   return { label: "Non payé", variant: "neutral" };
 }
@@ -337,9 +339,9 @@ export default function BillingPage() {
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Patient</TableHead>
-                  <TableHead className="text-right">Séances</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Séances</TableHead>
                   <TableHead>Payé</TableHead>
-                  <TableHead>Méthode</TableHead>
+                  <TableHead className="hidden whitespace-nowrap lg:table-cell">Méthode</TableHead>
                   <TableHead className="text-right">Total</TableHead>
                 </TableRow>
               </TableHeader>
@@ -357,7 +359,7 @@ export default function BillingPage() {
                           {billing.patientName}
                         </button>
                       </TableCell>
-                      <TableCell className="text-right tabular">
+                      <TableCell className="hidden text-right tabular sm:table-cell">
                         {billing.sessionCount}
                       </TableCell>
                       <TableCell>
@@ -371,13 +373,20 @@ export default function BillingPage() {
                               onClick={() => setPaymentTarget({ patientId: billing.patientId, patientName: billing.patientName })}
                             >
                               <Badge variant={status.variant} dot>
-                                {status.label}
+                                {status.shortLabel ? (
+                                  <>
+                                    <span className="sm:hidden">{status.shortLabel}</span>
+                                    <span className="hidden sm:inline">{status.label}</span>
+                                  </>
+                                ) : (
+                                  status.label
+                                )}
                               </Badge>
                             </button>
                           )
                         }
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="hidden whitespace-nowrap text-muted-foreground lg:table-cell">
                         {billing.directPayment ? "Paiement direct" : "Facturation"}
                       </TableCell>
                       <TableCell className="text-right font-medium tabular">
