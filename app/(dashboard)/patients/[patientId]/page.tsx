@@ -141,7 +141,7 @@ const PatientPage = () => {
     const age = calculateAge(patient.DoB);
 
     return (
-        <div className="grid h-full grid-cols-1 content-start gap-6 overflow-y-auto p-8 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 p-8 lg:grid-cols-2">
             <div className="lg:col-span-2">
                 <Button variant="ghost" size="sm" asChild className="-ml-3">
                     <Link href="/patients">
