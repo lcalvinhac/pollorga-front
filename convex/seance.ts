@@ -223,7 +223,9 @@ export const mark_billed = mutation({
             }
         }
         for (const id of toMark) {
-            await ctx.db.patch(id, { isBilled: true, isPayed: false });
+            // `isPayed` n'est pas touché : il suit les règlements (convex/payments.ts, étape F3.1).
+            // Renvoyer la facture de séances déjà réglées ne doit pas les repasser « non payées ».
+            await ctx.db.patch(id, { isBilled: true });
         }
         return { updatedCount: toMark.size };
     }

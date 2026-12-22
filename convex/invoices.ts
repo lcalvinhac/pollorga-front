@@ -234,6 +234,46 @@ export const reminder_details = query({
   },
 });
 
+/**
+ * Relance possible pour un patient et un mois, pour /facturation/[patientId] : même facture et même
+ * reste dû que la liste « Impayés » (`unpaid`), envoyée par le même chemin (app/api/send, mode
+ * `reminder`). `null` sans facture pour ce mois ou sans séance facturée impayée.
+ */
+export const reminder_status = query({
+  args: { patientId: v.id("patients"), year: v.number(), month: v.number() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      invoiceId: v.id("invoices"),
+      number: v.string(),
+      lastReminderAt: v.optional(v.number()),
+      /** Reste dû, en euros. */
+      amountDue: v.number(),
+      missingTariffCount: v.number(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const patient = await getOwned(ctx, "patients", args.patientId, userId);
+    const invoice = await ctx.db
+      .query("invoices")
+      .withIndex("by_user_patient_month", (q) =>
+        q.eq("userId", userId).eq("patientId", patient._id).eq("year", args.year).eq("month", args.month),
+      )
+      .first();
+    if (!invoice) return null;
+    const balance = await unpaidBalance(ctx.db, userId, invoice, await readPricingContext(ctx.db, userId));
+    if (!balance) return null;
+    return {
+      invoiceId: invoice._id,
+      number: invoice.number,
+      ...(invoice.lastReminderAt !== undefined ? { lastReminderAt: invoice.lastReminderAt } : {}),
+      amountDue: balance.dueCents / 100,
+      missingTariffCount: balance.missingTariffCount,
+    };
+  },
+});
+
 /** Enregistre l'envoi d'une relance (« Relancé le … »), appelé par app/api/send après l'envoi. */
 export const mark_reminded = mutation({
   args: { id: v.id("invoices") },
