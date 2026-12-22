@@ -1,20 +1,20 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Label, PolarRadiusAxis, RadialBar, RadialBarChart, Sector, type SectorProps } from "recharts";
 import MonthNavigator from "./components/month-navigator";
 import PractitionerProfileBanner from "./components/practitioner-profile-banner";
+import { PaymentDialog } from "./components/payment-dialog";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { toast } from "sonner";
-import { Switch } from "@/components/ui/switch";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/components/layout/page-header";
 import { cn, formatDate, toYearMonth, type YearMonth } from "@/lib/utils";
@@ -62,6 +62,24 @@ const parseMonthParam = (value: string | null): YearMonth => {
 const formatMonthParam = ({ year, month }: YearMonth): string =>
   `${year}-${String(month).padStart(2, "0")}`;
 
+/**
+ * État de paiement d'un patient sur le mois (étape F3.1) : « Payé » quand toutes ses séances sont
+ * payées ; « Partiellement payé » quand une partie l'est ou qu'un règlement couvre le mois sans
+ * suffire à payer une séance entière.
+ */
+function paymentStatus(billing: { sessionCount: number; paidCount: number; paidAmount: number }): {
+  label: string;
+  variant: NonNullable<BadgeProps["variant"]>;
+} {
+  if (billing.sessionCount > 0 && billing.paidCount === billing.sessionCount) {
+    return { label: "Payé", variant: "success" };
+  }
+  if (billing.paidCount > 0 || billing.paidAmount > 0) {
+    return { label: "Partiellement payé", variant: "warning" };
+  }
+  return { label: "Non payé", variant: "neutral" };
+}
+
 export default function BillingPage() {
 
   const router = useRouter();
@@ -88,27 +106,8 @@ export default function BillingPage() {
     today,
   });
 
-  // Mise à jour optimiste : le switch est contrôlé par la query, il bascule donc
-  // immédiatement au lieu d'attendre le retour du serveur (annulée en cas d'erreur).
-  const updateBillingStatus = useMutation(api.seance.update_billing_status).withOptimisticUpdate(
-    (localStore, { patientId, month, year, isPayed }) => {
-      const current = localStore.getQuery(api.seance.get_monthly_billing, { month, year, today });
-      if (current === undefined) return;
-      localStore.setQuery(
-        api.seance.get_monthly_billing,
-        { month, year, today },
-        current.map((billing) =>
-          billing.patientId === patientId
-            ? {
-                ...billing,
-                paidCount: isPayed ? billing.sessionCount : 0,
-                seances: billing.seances.map((seance) => ({ ...seance, isPayed })),
-              }
-            : billing
-        )
-      );
-    }
-  );
+  // Patient dont la fenêtre « Paiement » est ouverte (étape F3.1).
+  const [paymentTarget, setPaymentTarget] = useState<{ patientId: Id<"patients">; patientName: string } | null>(null);
 
   // Tant que le mois n'est pas chargé, les cartes affichent des squelettes plutôt qu'un faux zéro.
   const isLoading = monthlySeances === undefined;
@@ -124,23 +123,6 @@ export default function BillingPage() {
   const chartLabel = isLoading
     ? "État de la facturation : chargement en cours"
     : `État de la facturation. Séances du mois : ${stats.total} ; payées : ${stats.paid} ; facturées, en attente : ${stats.billedUnpaid} ; à facturer : ${stats.toBill}`;
-
-  const setBillingState = async (patientId: Id<"patients">, currentPaymentStatus: boolean, patientName: string) => {
-    try {
-      await updateBillingStatus({
-        patientId,
-        month: date.month,
-        year: date.year,
-        isPayed: currentPaymentStatus
-      });
-
-      toast.success("Statut de facturation mis à jour pour " + patientName);
-
-    } catch (error) {
-      console.error("Impossible de mettre à jour le statut de facturation", error);
-      toast.error(`Le statut de facturation de ${patientName} n'a pas pu être mis à jour. Réessayez.`);
-    }
-  }
 
   return (
     <div className="flex flex-col gap-6 p-8">
@@ -324,6 +306,7 @@ export default function BillingPage() {
               </TableHeader>
               <TableBody>
                 {monthlySeances?.map((billing) => {
+                  const status = paymentStatus(billing);
                   return (
                     <TableRow key={billing.patientId}>
                       <TableCell className="font-medium">
@@ -341,22 +324,17 @@ export default function BillingPage() {
                       <TableCell>
                         {billing.directPayment ?
                           <span className="text-muted-foreground">—</span> : (
-                            <div className="flex items-center gap-2">
-                              <Switch
-                                aria-label={`Paiement reçu pour ${billing.patientName}`}
-                                // Payé quand le patient a au moins une séance ce mois-ci et qu'elles sont toutes marquées payées en base.
-                                checked={billing.sessionCount > 0 && billing.paidCount === billing.sessionCount}
-                                onCheckedChange={(checked) => void setBillingState(billing.patientId, checked, billing.patientName)}
-                              />
-                              {billing.paidCount > 0 && billing.paidCount < billing.sessionCount && (
-                                <span
-                                  className={cn("text-xs text-muted-foreground tabular")}
-                                  title={`${billing.paidCount} séance(s) payée(s) sur ${billing.sessionCount}`}
-                                >
-                                  {billing.paidCount}/{billing.sessionCount} payées
-                                </span>
-                              )}
-                            </div>
+                            <button
+                              type="button"
+                              className="rounded-full transition-opacity hover:opacity-80"
+                              aria-label={`Paiement de ${billing.patientName} : ${status.label}. Enregistrer un règlement`}
+                              title={`${billing.paidCount} séance(s) payée(s) sur ${billing.sessionCount}`}
+                              onClick={() => setPaymentTarget({ patientId: billing.patientId, patientName: billing.patientName })}
+                            >
+                              <Badge variant={status.variant} dot>
+                                {status.label}
+                              </Badge>
+                            </button>
                           )
                         }
                       </TableCell>
@@ -389,6 +367,18 @@ export default function BillingPage() {
           )}
         </div>
       </div>
+
+      {paymentTarget && (
+        <PaymentDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setPaymentTarget(null);
+          }}
+          patientId={paymentTarget.patientId}
+          patientName={paymentTarget.patientName}
+          period={date}
+        />
+      )}
     </div>
   );
 };
