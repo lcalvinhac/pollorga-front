@@ -15,6 +15,8 @@ import PractitionerProfileBanner from "./components/practitioner-profile-banner"
 import { PaymentDialog } from "./components/payment-dialog";
 import { UnpaidList } from "./components/unpaid-list";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CalendarX } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -129,6 +131,8 @@ export default function BillingPage() {
   // Tant que le mois n'est pas chargé, les cartes affichent des squelettes plutôt qu'un faux zéro.
   const isLoading = monthlySeances === undefined;
   const stats = computeBillingStats(monthlySeances);
+  // Mois sans séance : les chiffres restent, le diagramme et le tableau laissent place à une seule carte.
+  const isEmpty = !isLoading && stats.total === 0;
   const { monthTotal, amountTotal, billingProgress, paymentProgress } = stats;
   // Trois segments disjoints : une séance facturée puis payée ne compte qu'une fois, dans « Payées ».
   const chartData = [{ unbilledSeances: stats.toBill, billedSeances: stats.billedUnpaid, payedSeances: stats.paid }];
@@ -227,14 +231,14 @@ export default function BillingPage() {
               <CardContent><Skeleton className="h-9 w-16" /></CardContent>
               <CardDescription><Skeleton className="h-5 w-40" /></CardDescription>
             </>
-          ) : stats.total === 0 ? (
-            <CardContent className="text-base font-normal text-muted-foreground">Aucune séance ce mois-ci</CardContent>
           ) : (
             <>
               <CardContent>{stats.paid}</CardContent>
               <CardDescription className="flex flex-col gap-2">
                 <span className="tabular">
-                  {stats.paid} sur {stats.total} {stats.total > 1 ? "séances payées" : "séance payée"}
+                  {stats.total === 0
+                    ? "Aucune séance payée"
+                    : `${stats.paid} sur ${stats.total} ${stats.total > 1 ? "séances payées" : "séance payée"}`}
                 </span>
                 <Progress
                   value={paymentProgress}
@@ -246,13 +250,18 @@ export default function BillingPage() {
           )}
         </Card>
 
-        {/* Diagramme état de facturation */}
-        <Card className="flex flex-col gap-3 self-start p-5">
-          <CardTitle>État de la facturation</CardTitle>
-          {!isLoading && stats.total === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Aucune séance ce mois-ci</p>
-          ) : (
-            <>
+        {isEmpty ? (
+          <EmptyState
+            size="card"
+            icon={CalendarX}
+            title="Aucune séance ce mois-ci"
+            className="md:col-span-3"
+          />
+        ) : (
+          <>
+            {/* Diagramme état de facturation */}
+            <Card className="flex flex-col gap-3 self-start p-5">
+              <CardTitle>État de la facturation</CardTitle>
               <div className="relative flex items-center">
                 {isLoading && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
@@ -325,89 +334,82 @@ export default function BillingPage() {
                   </li>
                 ))}
               </ul>
-            </>
-          )}
-        </Card>
-
-        <div className="md:col-span-2">
-          {monthlySeances?.length === 0 ? (
-            // Pas de tableau vide : une table sans ligne défile seule sur mobile (axe scrollable-region-focusable).
-            <Card>
-              <p className="py-6 text-center text-sm text-muted-foreground">Aucune séance ce mois-ci.</p>
             </Card>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>Patient</TableHead>
-                  <TableHead className="text-right">Séances</TableHead>
-                  <TableHead>Payé</TableHead>
-                  <TableHead>Méthode</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {monthlySeances?.map((billing) => {
-                  const status = paymentStatus(billing);
-                  return (
-                    <TableRow key={billing.patientId}>
-                      <TableCell className="font-medium">
-                        <button
-                          type="button"
-                          className="text-left transition-colors hover:text-brand"
-                          onClick={() => router.push(`/facturation/${billing.patientId}`)}
-                        >
-                          {billing.patientName}
-                        </button>
-                      </TableCell>
-                      <TableCell className="text-right tabular">
-                        {billing.sessionCount}
-                      </TableCell>
-                      <TableCell>
-                        {billing.directPayment ?
-                          <span className="text-muted-foreground">—</span> : (
-                            <button
-                              type="button"
-                              className="rounded-full transition-opacity hover:opacity-80"
-                              aria-label={`Paiement de ${billing.patientName} : ${status.label}. Enregistrer un règlement`}
-                              title={`${billing.paidCount} séance(s) payée(s) sur ${billing.sessionCount}`}
-                              onClick={() => setPaymentTarget({ patientId: billing.patientId, patientName: billing.patientName })}
-                            >
-                              <Badge variant={status.variant} dot>
-                                {status.label}
-                              </Badge>
-                            </button>
-                          )
-                        }
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {billing.directPayment ? "Paiement direct" : "Facturation"}
-                      </TableCell>
-                      <TableCell className="text-right font-medium tabular">
-                        {/* Étape F2.2 : une séance sans tarif n'est jamais affichée à 0 €. */}
-                        {billing.missingTariffCount === billing.sessionCount ? (
-                          <span className="text-destructive">{MISSING_TARIFF_LABEL}</span>
-                        ) : (
-                          <div className="flex flex-col items-end">
-                            <span>{formatEuros(billing.total)}</span>
-                            {billing.missingTariffCount > 0 && (
-                              <span
-                                className="text-xs font-normal text-destructive"
-                                title={`${billing.missingTariffCount} séance(s) sans tarif, non comptée(s) dans le montant`}
+
+            <div className="md:col-span-2">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Patient</TableHead>
+                    <TableHead className="text-right">Séances</TableHead>
+                    <TableHead>Payé</TableHead>
+                    <TableHead>Méthode</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {monthlySeances?.map((billing) => {
+                    const status = paymentStatus(billing);
+                    return (
+                      <TableRow key={billing.patientId}>
+                        <TableCell className="font-medium">
+                          <button
+                            type="button"
+                            className="text-left transition-colors hover:text-brand"
+                            onClick={() => router.push(`/facturation/${billing.patientId}`)}
+                          >
+                            {billing.patientName}
+                          </button>
+                        </TableCell>
+                        <TableCell className="text-right tabular">
+                          {billing.sessionCount}
+                        </TableCell>
+                        <TableCell>
+                          {billing.directPayment ?
+                            <span className="text-muted-foreground">—</span> : (
+                              <button
+                                type="button"
+                                className="rounded-full transition-opacity hover:opacity-80"
+                                aria-label={`Paiement de ${billing.patientName} : ${status.label}. Enregistrer un règlement`}
+                                title={`${billing.paidCount} séance(s) payée(s) sur ${billing.sessionCount}`}
+                                onClick={() => setPaymentTarget({ patientId: billing.patientId, patientName: billing.patientName })}
                               >
-                                {MISSING_TARIFF_LABEL}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </div>
+                                <Badge variant={status.variant} dot>
+                                  {status.label}
+                                </Badge>
+                              </button>
+                            )
+                          }
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {billing.directPayment ? "Paiement direct" : "Facturation"}
+                        </TableCell>
+                        <TableCell className="text-right font-medium tabular">
+                          {/* Étape F2.2 : une séance sans tarif n'est jamais affichée à 0 €. */}
+                          {billing.missingTariffCount === billing.sessionCount ? (
+                            <span className="text-destructive">{MISSING_TARIFF_LABEL}</span>
+                          ) : (
+                            <div className="flex flex-col items-end">
+                              <span>{formatEuros(billing.total)}</span>
+                              {billing.missingTariffCount > 0 && (
+                                <span
+                                  className="text-xs font-normal text-destructive"
+                                  title={`${billing.missingTariffCount} séance(s) sans tarif, non comptée(s) dans le montant`}
+                                >
+                                  {MISSING_TARIFF_LABEL}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </>
+        )}
       </div>
       )}
 

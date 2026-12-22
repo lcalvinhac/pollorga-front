@@ -1,7 +1,9 @@
 "use client"
 
 import { convexErrorMessage } from "@/lib/convex-error";
+import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 
@@ -23,10 +25,11 @@ const DashboardError = ({ error, reset }: DashboardErrorProps) => {
     return (
         <PageContainer>
             <PageHeader title="Une erreur est survenue" />
-            <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed bg-card p-12 text-center">
-                <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
-                <Button onClick={reset}>Réessayer</Button>
-            </div>
+            <EmptyState
+                icon={TriangleAlert}
+                title={message}
+                action={<Button onClick={reset}>Réessayer</Button>}
+            />
         </PageContainer>
     );
 };

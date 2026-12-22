@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
+import { ChartColumn } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatEuros, formatPercent, MISSING_TARIFF_LABEL } from "@/lib/billing";
@@ -56,6 +58,8 @@ export default function ReportsPage() {
   const billedTotal = report?.months.reduce((sum, m) => sum + m.billed, 0) ?? 0;
   const collectedTotal = report?.months.reduce((sum, m) => sum + m.collected, 0) ?? 0;
   const missingTariffCount = report?.months.reduce((sum, m) => sum + m.missingTariffCount, 0) ?? 0;
+  // Année vide : les chiffres restent, le graphique, la répartition et le tableau des mois laissent place à une seule carte.
+  const isEmptyYear = !isLoading && billedTotal === 0 && collectedTotal === 0 && missingTariffCount === 0;
   const attendance = report?.attendance;
   const absenceRate = attendance && attendance.pastCount > 0
     ? (attendance.missedCount / attendance.pastCount) * 100
@@ -142,6 +146,9 @@ export default function ReportsPage() {
         </Card>
       </div>
 
+      {isEmptyYear ? (
+        <EmptyState size="card" icon={ChartColumn} title={`Aucune séance ni règlement en ${year}`} />
+      ) : (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="flex flex-col gap-4 p-5 lg:col-span-2">
           <CardTitle>Facturé et encaissé par mois</CardTitle>
@@ -167,9 +174,10 @@ export default function ReportsPage() {
           )}
         </Card>
       </div>
+      )}
 
       {/* Tableau des mois : valeurs exactes du graphique, comparables aux totaux de la facturation. */}
-      {report && (
+      {report && !isEmptyYear && (
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
