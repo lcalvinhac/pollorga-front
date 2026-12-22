@@ -17,7 +17,7 @@ interface ReminderEmailTemplateProps {
 // est en ligne et la mise en page repose sur des tableaux de présentation imbriqués (carte de 600 px
 // au plus, centrée, pleine largeur sur mobile).
 // Étape F3.2 : la relance ne contient que le montant, le numéro de facture et le mois, rien sur les
-// séances ni sur les soins (données de santé). Même mise en page que email-template.tsx.
+// séances ni sur les soins (données de santé), hors signature du praticien. Même mise en page que email-template.tsx.
 // Palette Pollorga (docs/design-system.md, T16).
 const TEXT_COLOR = '#1D2734';
 const MUTED_COLOR = '#676D74';

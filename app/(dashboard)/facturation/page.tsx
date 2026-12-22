@@ -91,7 +91,8 @@ export default function BillingPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const monthParam = searchParams.get("month");
-  // Étape F3.2 : `?view=impayes` affiche les factures impayées de tous les mois.
+  // Étape F3.2 : `?view=impayes` affiche les factures impayées de l'année en cours et des
+  // UNPAID_LOOKBACK_YEARS années précédentes (convex/invoices.ts), tous mois confondus.
   const showUnpaid = searchParams.get("view") === UNPAID_VIEW;
 
   // Mois affiché, lu dans `?month=YYYY-MM` pour survivre à un rechargement.
