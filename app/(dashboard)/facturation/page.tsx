@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import type { Id } from "@/convex/_generated/dataModel";
+import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { cn, formatDate, toYearMonth, type YearMonth } from "@/lib/utils";
 import { computeBillingStats, formatEuros, formatPercent, MISSING_TARIFF_LABEL } from "@/lib/billing";
@@ -141,18 +142,19 @@ export default function BillingPage() {
     : `État de la facturation. Séances du mois : ${stats.total} ; payées : ${stats.paid} ; facturées, en attente : ${stats.billedUnpaid} ; à facturer : ${stats.toBill}`;
 
   return (
-    <div className="flex flex-col gap-6 p-8">
+    <PageContainer>
       <PageHeader
         title="Facturation"
         description="Séances du mois, factures envoyées et paiements reçus."
         actions={
-          <div className="flex flex-wrap items-center gap-3">
+          <>
             <div className="flex items-center rounded-md border border-input bg-card p-0.5" role="group" aria-label="Affichage">
               <Button
                 variant={showUnpaid ? "ghost" : "secondary"}
                 size="sm"
                 aria-pressed={!showUnpaid}
                 onClick={() => setUnpaidView(false)}
+                className="flex-1"
               >
                 Par mois
               </Button>
@@ -161,6 +163,7 @@ export default function BillingPage() {
                 size="sm"
                 aria-pressed={showUnpaid}
                 onClick={() => setUnpaidView(true)}
+                className="flex-1"
               >
                 Impayés
               </Button>
@@ -171,7 +174,7 @@ export default function BillingPage() {
                 onChange={showMonth}
               />
             )}
-          </div>
+          </>
         }
       />
 
@@ -419,6 +422,6 @@ export default function BillingPage() {
           period={date}
         />
       )}
-    </div>
+    </PageContainer>
   );
 };

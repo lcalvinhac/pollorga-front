@@ -20,6 +20,8 @@ import PatientStatus from "../../_components/patient-status";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { NotFoundState } from "@/components/not-found-state";
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
 import type { PatientFieldErrors } from "@/convex/lib/patientValidation";
 import type { Doc } from "@/convex/_generated/dataModel";
 
@@ -141,73 +143,78 @@ const PatientPage = () => {
     const age = calculateAge(patient.DoB);
 
     return (
-        <div className="grid grid-cols-1 gap-6 p-8 lg:grid-cols-2">
-            <div className="lg:col-span-2">
+        <PageContainer>
+            <div className="flex flex-col items-start gap-2">
                 <Button variant="ghost" size="sm" asChild className="-ml-3">
                     <Link href="/patients">
                         <ArrowLeft />
                         Patients
                     </Link>
                 </Button>
+                <PageHeader
+                    className="w-full"
+                    title={
+                        <>
+                            {patient.firstName} {patient.lastName}
+                            {age !== null && (
+                                <span className="ml-2 font-normal text-muted-foreground tabular">
+                                    {age} ans
+                                </span>
+                            )}
+                        </>
+                    }
+                    description={<PatientStatus status={patient.status} />}
+                />
             </div>
-            {/* Left Section */}
-            <section className="flex flex-col gap-6 rounded-xl border bg-card p-8 shadow-card">
-                <div className="flex flex-col items-start gap-3">
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        {patient?.firstName} {patient?.lastName}
-                        {age !== null && (
-                            <span className="ml-2 font-normal text-muted-foreground tabular">
-                                {age} ans
-                            </span>
-                        )}
-                    </h1>
-                    <PatientStatus status={patient.status} />
-                </div>
-                {editing ? (
-                    <PatientForm disabled={false} errors={errors} onFieldChange={clearError} />
-                ) : (
-                    <>
-                        <PatientDetails patient={patient} isMinor={age !== null && age < 18} />
-                        <PatientReminders patientId={patient._id} reminders={patient.reminders} />
-                        <PatientWaitlist patientId={patient._id} status={patient.status} waitlist={patient.waitlist} />
-                    </>
-                )}
-                <div>
-                    {!editing ? (
-                        <div className="flex flex-wrap gap-3">
-                            <Button onClick={() => setEditing(true)}>
-                                <Pencil />
-                                Modifier les informations personnelles
-                            </Button>
-                            <PaymentCertificateDialog
-                                patientId={patient._id}
-                                firstName={patient.firstName}
-                                lastName={patient.lastName}
-                            />
-                        </div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                {/* Left Section */}
+                <section className="flex flex-col gap-6 rounded-xl border bg-card p-8 shadow-card">
+                    {editing ? (
+                        <PatientForm disabled={false} errors={errors} onFieldChange={clearError} />
                     ) : (
-                        <div className="flex gap-4">
-                            <Button
-                                variant={"outline"}
-                                onClick={() => {
-                                    resetForm();
-                                    setEditing(false);
-                                }}
-                            >
-                                <X />Annuler
-                            </Button>
-
-                            <Button onClick={onUpdatePatient}><Save />Enregistrer</Button>
-                        </div>
+                        <>
+                            <PatientDetails patient={patient} isMinor={age !== null && age < 18} />
+                            <PatientReminders patientId={patient._id} reminders={patient.reminders} />
+                            <PatientWaitlist patientId={patient._id} status={patient.status} waitlist={patient.waitlist} />
+                        </>
                     )}
+                    <div>
+                        {!editing ? (
+                            <div className="flex flex-wrap gap-3">
+                                <Button onClick={() => setEditing(true)}>
+                                    <Pencil />
+                                    Modifier les informations personnelles
+                                </Button>
+                                <PaymentCertificateDialog
+                                    patientId={patient._id}
+                                    firstName={patient.firstName}
+                                    lastName={patient.lastName}
+                                />
+                            </div>
+                        ) : (
+                            <div className="flex gap-4">
+                                <Button
+                                    variant={"outline"}
+                                    onClick={() => {
+                                        resetForm();
+                                        setEditing(false);
+                                    }}
+                                >
+                                    <X />Annuler
+                                </Button>
+
+                                <Button onClick={onUpdatePatient}><Save />Enregistrer</Button>
+                            </div>
+                        )}
+                    </div>
+                </section>
+                {/* Right Section */}
+                <div className="flex min-h-0 flex-col gap-6">
+                    <PatientSeances patientId={patient._id} />
+                    <PatientNotes patientId={patient._id} />
                 </div>
-            </section>
-            {/* Right Section */}
-            <div className="flex min-h-0 flex-col gap-6">
-                <PatientSeances patientId={patient._id} />
-                <PatientNotes patientId={patient._id} />
             </div>
-        </div>
+        </PageContainer>
 
     )
 }

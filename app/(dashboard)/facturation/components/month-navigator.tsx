@@ -33,7 +33,7 @@ export default function MonthNavigator({ currentDate, onChange }: MonthNavigator
         <Button variant="ghost" size="icon" onClick={() => navigateMonth('prev')} aria-label="Mois précédent" className="rounded-r-none">
             <ChevronLeft />
         </Button>
-        <span className="min-w-[150px] text-center text-sm font-medium">
+        <span className="min-w-[150px] flex-1 text-center text-sm font-medium">
             {capitalize(new Date(currentDate.year, currentDate.month - 1).toLocaleString('fr-FR', { month: 'long', year: 'numeric' }))}
         </span>
         <Button variant="ghost" size="icon" onClick={() => navigateMonth('next')} aria-label="Mois suivant" className="rounded-l-none">
