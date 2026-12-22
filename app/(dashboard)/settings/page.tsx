@@ -2,6 +2,7 @@
 
 import { useCallback, useId, useState } from "react";
 import { useQuery } from "convex/react";
+import { UserButton } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -292,6 +293,17 @@ export default function SettingsPage() {
                 ) : (
                     <TariffsSettings profile={profile} />
                 )}
+            </Card>
+            <Card className="w-full max-w-xl p-6">
+                <h2 className="mb-4 text-lg font-semibold">Compte</h2>
+                <div className="flex flex-col gap-3">
+                    <span className="text-xs text-muted-foreground">
+                        Votre compte de connexion : ouvrez le menu pour gérer votre profil ou vous déconnecter.
+                    </span>
+                    <div>
+                        <UserButton showName />
+                    </div>
+                </div>
             </Card>
         </div>
     );
