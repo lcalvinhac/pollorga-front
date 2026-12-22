@@ -48,7 +48,7 @@ const PatientNotes = ({ patientId }: PatientNotesProps) => {
 
     return (
         <section className="flex min-h-0 flex-col gap-4">
-            <h2 className="text-lg font-semibold">Notes de séance</h2>
+            <h2 className="text-base font-semibold">Notes de séance</h2>
             {notes.length === 0 && (
                 <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
                     Aucune note pour ce patient.
