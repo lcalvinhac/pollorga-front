@@ -31,7 +31,7 @@ const TodayOverview = () => {
   const toBill = monthlyBilling ? computeBillingStats(monthlyBilling).toBill : undefined;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <Card className="flex flex-col gap-3 p-5 lg:col-span-2">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Aujourd&apos;hui</h2>
