@@ -2,7 +2,7 @@ import { api } from "@/convex/_generated/api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { usePatientModal } from "@/store/use-patient-modal"
 import React, { useCallback, useEffect, useState } from "react";
-import { Dialog, DialogFooter, DialogClose, DialogContent, DialogTitle } from "../ui/dialog";
+import { Dialog, DialogFooter, DialogClose, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Button } from "../ui/button";
 import PatientForm, { validatePatientForm } from "../patient-form";
 import { toast } from "sonner";
@@ -56,9 +56,11 @@ const PatientCreateModal = () => {
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent>
                 <form onSubmit={handleSubmit} noValidate className="flex flex-col">
-                    <DialogTitle>
-                        Ajouter un patient
-                    </DialogTitle>
+                    <DialogHeader>
+                        <DialogTitle>
+                            Ajouter un patient
+                        </DialogTitle>
+                    </DialogHeader>
                     <PatientForm disabled={!isOpen} errors={errors} onFieldChange={clearError} />
                     <DialogFooter>
                         <DialogClose asChild>
