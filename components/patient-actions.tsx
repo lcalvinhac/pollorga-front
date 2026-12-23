@@ -10,7 +10,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu"
-import { CalendarPlus, Dot, Trash2 } from "lucide-react";
+import { CalendarPlus, CircleDot, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/convex/_generated/api";
@@ -72,6 +72,7 @@ export const PatientActions = ({
         <DropdownMenuContent
           side={side}
           sideOffset={sideOffset}
+          collisionPadding={{ bottom: 72 }}
           className="w-60"
           onClick={(e) => e.stopPropagation()}
         >
@@ -90,7 +91,7 @@ export const PatientActions = ({
           {/* Sous-menu Statut : un Sub (et non un DropdownMenu imbriqué) pour que Flèche bas passe à l'élément suivant au lieu de l'ouvrir ; il s'ouvre avec Flèche droite, Entrée ou Espace. */}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="p-3 cursor-pointer">
-              <Dot className="h-4 w-4 mr-2" />
+              <CircleDot className="h-4 w-4 mr-2" />
               Statut du suivi
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
