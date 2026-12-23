@@ -28,26 +28,27 @@ function HiddenSector(props: SectorProps) {
   return <Sector {...props} aria-hidden="true" />;
 }
 
+// Couleurs de la charte (§2), comme les badges : or = attend le praticien, bleu = en cours, vert = terminé.
 const chartConfig = {
   billedSeances: {
     label: "Facturées, en attente",
-    color: "hsl(var(--chart-2))",
+    color: "hsl(var(--chart-1))",
   },
   payedSeances: {
     label: "Payées",
-    color: "hsl(var(--chart-1))",
+    color: "hsl(var(--chart-4))",
   },
   unbilledSeances: {
     label: "À facturer",
-    color: "hsl(var(--muted))",
+    color: "hsl(var(--chart-2))",
   },
 } satisfies ChartConfig
 
-/** Pastille de la légende, de la couleur du segment ; le gris clair des séances à facturer reçoit un contour. */
+/** Pastille de la légende, de la couleur du segment. */
 const LEGEND_DOT_CLASS: Record<keyof typeof chartConfig, string> = {
-  payedSeances: "bg-chart-1",
-  billedSeances: "bg-chart-2",
-  unbilledSeances: "bg-muted ring-1 ring-inset ring-input",
+  payedSeances: "bg-chart-4",
+  billedSeances: "bg-chart-1",
+  unbilledSeances: "bg-chart-2",
 };
 
 /** Valeur de `?view=` du filtre « Impayés » (étape F3.2). */
