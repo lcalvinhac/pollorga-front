@@ -180,6 +180,7 @@ export const SeanceActions = ({
         <DropdownMenuContent
           side={side}
           sideOffset={sideOffset}
+          collisionPadding={{ bottom: 72 }}
           className="w-60"
           onClick={(e) => e.stopPropagation()}
         >

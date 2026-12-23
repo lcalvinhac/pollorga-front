@@ -119,18 +119,21 @@ const TariffRow = ({ row }: { row: TariffListRow }) => {
         }
     };
 
+    const durationLabel = row.duration !== undefined ? `${row.duration} min` : "Forfait";
+
     return (
         <TableRow className={cn(row.archived && "text-muted-foreground")}>
             <TableCell>
                 <span className="flex items-center gap-2">
                     {row.type}
+                    <span className="tabular sm:hidden">{durationLabel}</span>
                     {row.archived && <Badge variant="neutral">Archivé</Badge>}
                 </span>
             </TableCell>
-            <TableCell className="tabular">{row.duration !== undefined ? `${row.duration} min` : "Forfait"}</TableCell>
+            <TableCell className="tabular hidden sm:table-cell">{durationLabel}</TableCell>
             {editing ? (
                 <>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                         <CategorySelect
                             aria-label={`Catégorie, ${row.type}`}
                             className="w-28"
@@ -172,7 +175,7 @@ const TariffRow = ({ row }: { row: TariffListRow }) => {
                 </>
             ) : (
                 <>
-                    <TableCell>{TARIFF_CATEGORY_LABELS[row.category]}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{TARIFF_CATEGORY_LABELS[row.category]}</TableCell>
                     <TableCell className="tabular">{formatEuros(row.priceNew)}</TableCell>
                     <TableCell className="tabular">{formatEuros(row.priceRegular)}</TableCell>
                     <TableCell>
@@ -491,8 +494,8 @@ export const TariffsSettings = ({ profile }: { profile: Doc<"practitioners"> | n
                 <TableHeader>
                     <TableRow>
                         <TableHead>Type</TableHead>
-                        <TableHead>Durée</TableHead>
-                        <TableHead>Catégorie</TableHead>
+                        <TableHead className="hidden sm:table-cell">Durée</TableHead>
+                        <TableHead className="hidden sm:table-cell">Catégorie</TableHead>
                         <TableHead>Nouveau patient</TableHead>
                         <TableHead>Patient suivi</TableHead>
                         <TableHead className="text-right">Actions</TableHead>

@@ -141,7 +141,7 @@ const PatientPage = () => {
     const age = calculateAge(patient.DoB);
 
     return (
-        <div className="grid grid-cols-1 gap-6 p-8 lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-6 px-4 py-6 md:p-8 lg:grid-cols-2">
             <div className="lg:col-span-2">
                 <Button variant="ghost" size="sm" asChild className="-ml-3">
                     <Link href="/patients">
@@ -151,7 +151,7 @@ const PatientPage = () => {
                 </Button>
             </div>
             {/* Left Section */}
-            <section className="flex flex-col gap-6 rounded-xl border bg-card p-8 shadow-card">
+            <section className="flex flex-col gap-6 rounded-xl border bg-card p-5 shadow-card md:p-8">
                 <div className="flex flex-col items-start gap-3">
                     <h1 className="text-2xl font-semibold tracking-tight">
                         {patient?.firstName} {patient?.lastName}
